@@ -6,10 +6,12 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Container } from "@/components/layout";
 import { Button, SectionLabel } from "@/components/ui";
-import { PROJECTS } from "@/lib/work";
+import { FEATURED_PROJECT_IDS, PROJECTS } from "@/lib/work";
 import { useLocale, useTranslations } from "@/lib/i18n";
 
-const FEATURED = PROJECTS.filter((project) => project.isProduction).slice(0, 3);
+const FEATURED = FEATURED_PROJECT_IDS.map((id) => PROJECTS.find((project) => project.id === id)).filter(
+  (project): project is (typeof PROJECTS)[number] => Boolean(project),
+);
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 export function WorkPreview() {
@@ -22,6 +24,7 @@ export function WorkPreview() {
   const title = translated?.title ?? project.title;
   const category = translated?.category ?? project.category;
   const summary = translated?.summary ?? project.summary;
+  const image = project.gallery?.[0]?.url ?? `/work/${project.id}.png`;
   const move = (direction: -1 | 1) => setActiveIndex((current) => (current + direction + FEATURED.length) % FEATURED.length);
 
   return (
@@ -52,7 +55,7 @@ export function WorkPreview() {
           <div className="relative min-h-[22rem] overflow-hidden bg-surface sm:min-h-[30rem] lg:min-h-[34rem]">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={project.id} initial={reduced ? { opacity: 0 } : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, x: -24 }} transition={{ duration: reduced ? 0 : 0.45, ease: EASE }} className="absolute inset-0">
-                <Image src={`/work/${project.id}.png`} alt={`${title} interface`} fill sizes="(max-width: 1024px) 100vw, 60vw" priority={activeIndex === 0} className="object-cover object-top" />
+                <Image src={image} alt={`${title} interface`} fill sizes="(max-width: 1024px) 100vw, 60vw" priority={activeIndex === 0} className="object-cover object-top" />
                 <div className="qodily-project-image-overlay absolute inset-0" aria-hidden />
               </motion.div>
             </AnimatePresence>

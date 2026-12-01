@@ -6,7 +6,7 @@ import { SectionLabel } from "@/components/ui";
 import { Reveal } from "@/components/motion";
 import { CursorParallax, ProximityGlow, Tilt } from "@/components/interactions";
 import { Preview } from "@/components/sections/work/Preview";
-import { PROJECTS } from "@/lib/work";
+import { FEATURED_PROJECT_IDS, PROJECTS } from "@/lib/work";
 import type { Project } from "@/lib/work";
 import { useTranslations, useLocale } from "@/lib/i18n";
 
@@ -16,7 +16,7 @@ import { useTranslations, useLocale } from "@/lib/i18n";
  * linking to the dedicated /work gallery.
  * ------------------------------------------------------------------------- */
 
-const FEATURED = ["restaurant-management", "saas-dashboard"];
+const FEATURED = FEATURED_PROJECT_IDS;
 
 function FeatureCard({
   project,
@@ -77,7 +77,7 @@ function FeatureCard({
 export function WorkPreview() {
   const dict = useTranslations();
   const locale = useLocale();
-  const featured = PROJECTS.filter((p) => FEATURED.includes(p.id));
+  const featured = PROJECTS.filter((p) => (FEATURED as readonly string[]).includes(p.id));
 
   return (
     <section
