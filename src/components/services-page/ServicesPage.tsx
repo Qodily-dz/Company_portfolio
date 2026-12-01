@@ -1,106 +1,49 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { ComponentType } from "react";
-import { useReducedMotion } from "framer-motion";
-import Link from "next/link";
+import { useState } from "react";
 import { Container } from "@/components/layout";
-import { Button, SectionLabel } from "@/components/ui";
-import { WebGLBoundary } from "@/components/webgl";
-import { supportsWebGL } from "@/lib/webgl";
 import type { PillarId } from "@/lib/services";
 import { ServicesEnvironment } from "@/components/sections/services/ServicesEnvironment";
-import { useTranslations, useLocale } from "@/lib/i18n";
+import { useTranslations } from "@/lib/i18n";
 import { ServicePacks } from "@/components/services-page/ServicePacks";
 
-/**
- * Dedicated /services page — BUILD / DESIGN / GROW, each with its own visual
- * experience. The shared morphing field provides the backdrop; each pillar
- * gets its own signature language (BUILD: architecture + nodes, DESIGN:
- * grids/typography, GROW: data flow + funnel) through the switcher.
- */
+/** A concise services page: explain the offer once, then let the work prove it. */
 export function ServicesPage() {
   const dict = useTranslations();
-  const locale = useLocale();
-  const reduced = useReducedMotion();
   const [active, setActive] = useState<PillarId>("build");
-  const [Field, setField] = useState<ComponentType<{ active: PillarId }> | null>(null);
-
-  useEffect(() => {
-    if (reduced || !supportsWebGL()) return;
-    let alive = true;
-    import("@/components/webgl/PillarField")
-      .then((m) => {
-        if (alive) setField(() => m.default);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [reduced]);
 
   return (
-    <div aria-label={dict.pages.services.title}>
-      {/* Page intro — calm, distinct from the homepage */}
-      <section className="relative overflow-hidden py-24 md:py-32">
-        <div className="absolute inset-0 bg-[radial-gradient(100%_80%_at_50%_0%,#0b1018_0%,#030405_65%)]" />
-        <Container className="relative z-10">
-          <SectionLabel>{dict.pages.services.title}</SectionLabel>
-          <h1 className="mt-6 max-w-6xl text-[clamp(2.2rem,5.6vw,5rem)] font-medium uppercase leading-[0.96] tracking-[-0.03em] text-foreground">
-            <span className="block">{dict.services.heading1}</span>
-            <span className="block text-accent">{dict.services.heading2Accent}</span>
-          </h1>
-          <p className="mt-8 max-w-2xl text-lg leading-relaxed text-muted">
-            {dict.pages.services.intro}
-          </p>
-        </Container>
-      </section>
-
-      {/* Interactive pillars with the shared morphing field */}
-      <section
-        id="services"
-        className="relative overflow-hidden border-t border-border"
-        aria-label={dict.footer.capabilities}
-      >
-        <div className="absolute inset-0">
-          {Field ? (
-            <WebGLBoundary
-              fallback={
-                <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#0b1018_0%,#030405_60%)]" />
-              }
-            >
-              <Field active={active} />
-            </WebGLBoundary>
-          ) : (
-            <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#0b1018_0%,#030405_60%)]" />
-          )}
-        </div>
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_92%_at_50%_50%,rgba(3,4,5,0.92)_0%,rgba(3,4,5,0.5)_55%,rgba(3,4,5,0.06)_80%)]"
-          aria-hidden
-        />
-
-        <Container className="pointer-events-none relative z-10 flex min-h-svh flex-col justify-center py-24 md:py-28">
-          <div className="pointer-events-auto w-full">
-            <ServicesEnvironment active={active} onChange={setActive} dict={dict} />
-          </div>
-
-          <div className="pointer-events-auto mt-14 flex items-center gap-4">
-            <Button href={`/${locale}/contact`} size="md">
-              {dict.pages.home.startProject}
-              <span aria-hidden className="inline-block rtl:rotate-180">→</span>
-            </Button>
-            <Link
-              href={`/${locale}/process`}
-              className="text-sm font-medium uppercase tracking-[0.14em] text-accent-soft transition-colors hover:text-foreground"
-            >
-              {dict.pages.home.exploreProcess}
-            </Link>
+    <div aria-labelledby="services-page-title" className="overflow-hidden bg-background text-foreground">
+      <section className="border-b border-border bg-background py-20 sm:py-28 md:py-36">
+        <Container>
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.7fr)] lg:items-end lg:gap-24">
+            <div>
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-accent">{dict.pages.services.title}</p>
+              <h1 id="services-page-title" className="mt-7 max-w-5xl font-display text-[clamp(3.4rem,8vw,8rem)] font-medium leading-[0.86] tracking-[-0.07em]">
+                {dict.services.heading1} {dict.services.heading2Accent}
+              </h1>
+            </div>
+            <div className="border-s-2 border-accent ps-5 lg:mb-2">
+              <p className="max-w-md text-lg leading-relaxed text-muted">{dict.pages.services.intro}</p>
+              <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-more">{dict.services.footnote}</p>
+            </div>
           </div>
         </Container>
       </section>
 
-      {/* Service packs — live from the backend catalogue */}
+      <section id="services" className="border-b border-border bg-white py-20 sm:py-24 md:py-32" aria-label={dict.footer.capabilities}>
+        <Container>
+          <div className="mb-12 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent">{dict.footer.capabilities}</p>
+              <h2 className="mt-4 max-w-2xl font-display text-4xl font-medium leading-[0.94] tracking-[-0.055em] sm:text-5xl">One partner across the work.</h2>
+            </div>
+            <p className="max-w-sm text-sm leading-relaxed text-muted">Choose a discipline to see the outputs, not just the label.</p>
+          </div>
+          <ServicesEnvironment active={active} onChange={setActive} dict={dict} />
+        </Container>
+      </section>
+
       <ServicePacks />
     </div>
   );
