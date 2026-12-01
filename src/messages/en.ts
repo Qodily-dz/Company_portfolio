@@ -34,6 +34,15 @@ export const en: Dictionary = {
     eyebrow: "Strategy → design → engineering",
     cta1: "START A PROJECT",
     cta2: "EXPLORE OUR WORK",
+    capabilities: ["Software Engineering", "Product Design", "Business Automation"],
+    premiumEyebrow: "Digital products and business systems",
+    premiumHeadline1: "Designed with purpose.",
+    premiumHeadline2: "Engineered to",
+    premiumHeadlineAccent: "last.",
+    premiumSupporting:
+      "We turn business friction into working software, clearer experiences and systems your team can rely on.",
+    premiumCta1: "Start a project",
+    premiumCta2: "View selected work",
     brand: "Qodily-dz",
   },
   story: {
@@ -319,8 +328,6 @@ export const en: Dictionary = {
       "What are you building?",
       "What is your objective?",
       "What do you need?",
-      "Budget range",
-      "Timeline",
       "Contact",
     ],
     buildOptions: [
@@ -344,21 +351,6 @@ export const en: Dictionary = {
       "Brand & identity",
       "Automation",
       "Ongoing support",
-    ],
-    budgetOptions: [
-      "Under 1k",
-      "1k – 5k",
-      "5k – 15k",
-      "15k – 50k",
-      "50k+",
-      "Not sure",
-    ],
-    timelineOptions: [
-      "ASAP",
-      "1–3 months",
-      "3–6 months",
-      "6+ months",
-      "Not sure",
     ],
     objectivePlaceholder:
       "Tell us what you're trying to achieve — the outcome matters more than the tech.",
@@ -388,17 +380,14 @@ export const en: Dictionary = {
       objective:
         "Please describe your objective in a few words (at least 10 characters).",
       needs: "Choose at least one need to continue.",
-      budget: "Please select a budget range to continue.",
-      timeline: "Please pick a timeline to continue.",
       name: "Please tell us your name.",
       email: "Please enter a valid email address.",
     },
-    budgetHint: "Descriptive ranges — we work out the currency with you.",
     website: "Website",
   },
   pages: {
     home: {
-      servicesLabel: "Capabilities",
+      servicesLabel: "What we do",
       workLabel: "Selected work",
       processLabel: "How we work",
       aboutLabel: "About",
@@ -406,11 +395,30 @@ export const en: Dictionary = {
       exploreWork: "View all work",
       exploreProcess: "The full process",
       exploreAbout: "More about us",
+      serviceEntries: [
+        { title: "Digital Products", description: "Web applications, mobile products, SaaS platforms, and e-commerce solutions.", href: "#services" },
+        { title: "Experience & Design", description: "UI/UX design, product strategy, interface systems, and digital experiences.", href: "#services" },
+        { title: "Software & Systems", description: "Enterprise platforms, custom business applications, integrations, and modernization.", href: "#services" },
+        { title: "Intelligence & Automation", description: "AI-powered tools, workflow automation, and intelligent business systems.", href: "#services" },
+      ],
+      processHeading: "From idea to impact.",
+      processEntries: [
+        { num: "01", title: "Discover", description: "Understand the business challenge, objectives, users, and technical requirements." },
+        { num: "02", title: "Design", description: "Define the product experience, architecture, and solution direction." },
+        { num: "03", title: "Engineer", description: "Build, integrate, test, and refine the software." },
+        { num: "04", title: "Launch & Evolve", description: "Deploy, monitor, support, and continuously improve the product." },
+      ],
+      aboutHeading: "Built with purpose.",
+      aboutBody: "Qodily brings together design thinking, engineering expertise, and a practical understanding of business challenges to create digital solutions built for lasting value.",
+      aboutStrengths: [
+        { title: "Engineering Excellence", description: "Reliable systems engineered for real use, clear ownership, and long-term change." },
+        { title: "Design-Led Thinking", description: "Product decisions shaped around people, context, and the work the software must support." },
+        { title: "Reliable Collaboration", description: "A transparent senior team that keeps decisions visible from first brief to launch." },
+      ],
       finalCtaLabel: "Start",
-      finalCtaHeading: "Have an idea?",
-      finalCtaBody:
-        "Tell us what you are building — we'll map the fastest honest route to real impact.",
-      startProject: "START A PROJECT",
+      finalCtaHeading: "Let's build what's next.",
+      finalCtaBody: "Have an idea, a challenge, or an ambitious project? Let's turn it into something meaningful.",
+      startProject: "Start a Project",
     },
     work: {
       title: "Work",
@@ -478,6 +486,8 @@ export const en: Dictionary = {
     language: "Language",
     breadcrumb: "Breadcrumb",
     articleNav: "Article navigation",
+    lightMode: "Switch to light mode",
+    darkMode: "Switch to dark mode",
   },
   seo: {
     keywords: [

@@ -32,6 +32,14 @@ export type Dictionary = {
     eyebrow: string;
     cta1: string;
     cta2: string;
+    capabilities: string[];
+    premiumEyebrow: string;
+    premiumHeadline1: string;
+    premiumHeadline2: string;
+    premiumHeadlineAccent: string;
+    premiumSupporting: string;
+    premiumCta1: string;
+    premiumCta2: string;
     brand: string;
   };
   story: {
@@ -197,8 +205,6 @@ export type Dictionary = {
     stepTitles: string[];
     buildOptions: string[];
     needOptions: string[];
-    budgetOptions: string[];
-    timelineOptions: string[];
     objectivePlaceholder: string;
     objectiveMinHint: string;
     objectiveGoodHint: string;
@@ -219,15 +225,12 @@ export type Dictionary = {
     whatsappCta: string;
     whatsappPrefill: string;
     submitError: string;
-    budgetHint: string;
     /** Label of the honeypot field (never seen by real users). */
     website: string;
     errors: {
       build: string;
       objective: string;
       needs: string;
-      budget: string;
-      timeline: string;
       name: string;
       email: string;
     };
@@ -248,6 +251,12 @@ export type Dictionary = {
       exploreWork: string;
       exploreProcess: string;
       exploreAbout: string;
+      serviceEntries: { title: string; description: string; href: string }[];
+      processHeading: string;
+      processEntries: { num: string; title: string; description: string }[];
+      aboutHeading: string;
+      aboutBody: string;
+      aboutStrengths: { title: string; description: string }[];
       finalCtaLabel: string;
       finalCtaHeading: string;
       finalCtaBody: string;
@@ -300,6 +309,8 @@ export type Dictionary = {
     language: string;
     breadcrumb: string;
     articleNav: string;
+    lightMode: string;
+    darkMode: string;
   };
   seo: {
     keywords: string[];

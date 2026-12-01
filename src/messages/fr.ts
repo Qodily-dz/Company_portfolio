@@ -34,6 +34,15 @@ export const fr: Dictionary = {
     eyebrow: "Stratégie → design → ingénierie",
     cta1: "DÉMARRER UN PROJET",
     cta2: "DÉCOUVRIR NOS TRAVAUX",
+    capabilities: ["Ingénierie logicielle", "Design produit", "Automatisation métier"],
+    premiumEyebrow: "Produits numériques et systèmes métier",
+    premiumHeadline1: "Conçus avec intention.",
+    premiumHeadline2: "Pensés pour",
+    premiumHeadlineAccent: "durer.",
+    premiumSupporting:
+      "Nous transformons les frictions métier en logiciels utiles, expériences claires et systèmes fiables.",
+    premiumCta1: "Démarrer un projet",
+    premiumCta2: "Voir nos travaux",
     brand: "Qodily-dz",
   },
   story: {
@@ -319,8 +328,6 @@ export const fr: Dictionary = {
       "Que construisez-vous ?",
       "Quel est votre objectif ?",
       "De quoi avez-vous besoin ?",
-      "Budget",
-      "Calendrier",
       "Contact",
     ],
     buildOptions: [
@@ -344,21 +351,6 @@ export const fr: Dictionary = {
       "Marque et identité",
       "Automatisation",
       "Support continu",
-    ],
-    budgetOptions: [
-      "Moins de 1k",
-      "1k – 5k",
-      "5k – 15k",
-      "15k – 50k",
-      "50k+",
-      "Pas sûr",
-    ],
-    timelineOptions: [
-      "ASAP",
-      "1–3 mois",
-      "3–6 mois",
-      "6+ mois",
-      "Pas sûr",
     ],
     objectivePlaceholder:
       "Dites-nous ce que vous essayez d'atteindre — le résultat compte plus que la technologie.",
@@ -388,17 +380,14 @@ export const fr: Dictionary = {
       objective:
         "Veuillez décrire votre objectif en quelques mots (10 caractères minimum).",
       needs: "Choisissez au moins un besoin pour continuer.",
-      budget: "Veuillez sélectionner une fourchette budgétaire pour continuer.",
-      timeline: "Veuillez choisir un calendrier pour continuer.",
       name: "Veuillez nous indiquer votre nom.",
       email: "Veuillez saisir une adresse e-mail valide.",
     },
-    budgetHint: "Fourchettes descriptives — nous définissons la devise avec vous.",
     website: "Site web",
   },
   pages: {
     home: {
-      servicesLabel: "Capacités",
+      servicesLabel: "Ce que nous faisons",
       workLabel: "Travaux sélectionnés",
       processLabel: "Notre méthode",
       aboutLabel: "À propos",
@@ -406,11 +395,30 @@ export const fr: Dictionary = {
       exploreWork: "Voir tous les travaux",
       exploreProcess: "La méthode complète",
       exploreAbout: "En savoir plus",
+      serviceEntries: [
+        { title: "Produits numériques", description: "Applications web et mobiles, plateformes SaaS et solutions e-commerce.", href: "#services" },
+        { title: "Expérience & design", description: "Design UI/UX, stratégie produit, systèmes d'interface et expériences numériques.", href: "#services" },
+        { title: "Logiciels & systèmes", description: "Plateformes métier, applications sur mesure, intégrations et modernisation.", href: "#services" },
+        { title: "Intelligence & automatisation", description: "Outils propulsés par l'IA, automatisation des flux et systèmes métier intelligents.", href: "#services" },
+      ],
+      processHeading: "De l'idée à l'impact.",
+      processEntries: [
+        { num: "01", title: "Découvrir", description: "Comprendre le défi, les objectifs, les utilisateurs et les exigences techniques." },
+        { num: "02", title: "Concevoir", description: "Définir l'expérience produit, l'architecture et la direction de la solution." },
+        { num: "03", title: "Ingénierie", description: "Construire, intégrer, tester et affiner le logiciel." },
+        { num: "04", title: "Lancer & évoluer", description: "Déployer, suivre, accompagner et améliorer continuellement le produit." },
+      ],
+      aboutHeading: "Conçu avec intention.",
+      aboutBody: "Qodily réunit la pensée design, l'expertise technique et une compréhension concrète des défis métier pour créer des solutions numériques pensées pour durer.",
+      aboutStrengths: [
+        { title: "Excellence technique", description: "Des systèmes fiables, conçus pour l'usage réel, la clarté et l'évolution à long terme." },
+        { title: "Pensée guidée par le design", description: "Des décisions produit centrées sur les personnes, le contexte et le travail à accomplir." },
+        { title: "Collaboration fiable", description: "Une équipe senior transparente qui rend les décisions visibles du brief au lancement." },
+      ],
       finalCtaLabel: "Démarrer",
-      finalCtaHeading: "Vous avez une idée ?",
-      finalCtaBody:
-        "Dites-nous ce que vous construisez — nous tracerons la voie la plus honnête et rapide vers un impact réel.",
-      startProject: "DÉMARRER UN PROJET",
+      finalCtaHeading: "Construisons la suite.",
+      finalCtaBody: "Une idée, un défi ou un projet ambitieux ? Créons ensemble une solution numérique qui compte.",
+      startProject: "Démarrer un projet",
     },
     work: {
       title: "Travaux",
@@ -478,6 +486,8 @@ export const fr: Dictionary = {
     language: "Langue",
     breadcrumb: "Fil d'Ariane",
     articleNav: "Navigation de l'article",
+    lightMode: "Activer le mode clair",
+    darkMode: "Activer le mode sombre",
   },
   seo: {
     keywords: [
