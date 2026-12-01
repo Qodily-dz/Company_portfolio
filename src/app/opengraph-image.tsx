@@ -1,22 +1,29 @@
+/* eslint-disable @next/next/no-img-element -- next/og requires a plain image element. */
 import { ImageResponse } from "next/og";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 export const alt = "Qodily — Digital Solutions Agency";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+const monogramDataUrl = `data:image/svg+xml;base64,${readFileSync(
+  join(process.cwd(), "public", "brand", "qodily-monogram-white.svg"),
+).toString("base64")}`;
 
 export default function OpenGraphImage() {
   return new ImageResponse(
     (
       <div
         style={{
-          background: "#030405",
+          background: "#F7F7F9",
           width: "100%",
           height: "100%",
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
           justifyContent: "center",
-          padding: "80px",
+          padding: "72px",
           position: "relative",
           fontFamily: "sans-serif",
         }}
@@ -31,25 +38,21 @@ export default function OpenGraphImage() {
         >
           <div
             style={{
-              width: "56px",
-              height: "56px",
-              borderRadius: "12px",
-              background: "#2b6cb5",
+              width: "72px",
+              height: "72px",
+              background: "#201A8B",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: "32px",
-              fontWeight: 700,
-              color: "#ffffff",
             }}
           >
-            Q
+            <img src={monogramDataUrl} width={52} height={52} alt="" />
           </div>
           <span
             style={{
               fontSize: "28px",
               fontWeight: 600,
-              color: "#ffffff",
+              color: "#000000",
               letterSpacing: "-0.02em",
             }}
           >
@@ -68,20 +71,20 @@ export default function OpenGraphImage() {
             display: "flex",
           }}
         >
-          Build. Design. Grow.
+            Designed with purpose. Engineered to last.
         </div>
 
         <div
           style={{
             fontSize: "24px",
-            color: "#8c96a6",
+            color: "#55565D",
             lineHeight: 1.4,
             maxWidth: "800px",
             display: "flex",
           }}
         >
-          From idea to impact — digital solutions for businesses, startups and
-          entrepreneurs.
+          Digital products and business systems for organizations that need the
+          work to hold together.
         </div>
 
         <div
@@ -90,7 +93,7 @@ export default function OpenGraphImage() {
             bottom: "80px",
             right: "80px",
             fontSize: "18px",
-            color: "#6b7686",
+            color: "#201A8B",
             display: "flex",
           }}
         >

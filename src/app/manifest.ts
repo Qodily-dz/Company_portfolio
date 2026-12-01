@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Qodily-dz builds software, digital experiences and growth solutions for businesses, startups and entrepreneurs.",
     start_url: "/en",
     display: "standalone",
-    background_color: "#030405",
-    theme_color: "#030405",
+    background_color: "#F7F7F9",
+    theme_color: "#201A8B",
     icons: [
       {
         src: "/favicon.ico",
