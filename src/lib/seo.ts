@@ -1,5 +1,5 @@
 import { siteConfig } from "@/config/site";
-import type { Locale } from "@/lib/i18n/config";
+import { defaultLocale, locales, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/types";
 import type { Article } from "@/lib/insights";
 
@@ -12,6 +12,24 @@ import type { Article } from "@/lib/insights";
  * ------------------------------------------------------------------------- */
 
 export type JsonLdItem = Record<string, unknown> | Record<string, unknown>[];
+
+/**
+ * Keep canonical and language alternate URLs consistent across every locale
+ * route. The default locale intentionally points x-default at the redirecting
+ * root so search engines have one stable entry point.
+ */
+export function localeAlternates(locale: Locale, pathname = "") {
+  const suffix = pathname ? `/${pathname.replace(/^\/+/, "")}` : "";
+  const languages = Object.fromEntries([
+    ...locales.map((item) => [item, `/${item}${suffix}`]),
+    ["x-default", suffix ? `/${defaultLocale}${suffix}` : "/"],
+  ]);
+
+  return {
+    canonical: `/${locale}${suffix}`,
+    languages,
+  };
+}
 
 export function organizationSchema(dict: Dictionary): JsonLdItem {
   return {

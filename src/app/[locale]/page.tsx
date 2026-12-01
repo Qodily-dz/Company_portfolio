@@ -9,6 +9,7 @@ import {
   organizationSchema,
   websiteSchema,
   servicesSchema,
+  localeAlternates,
 } from "@/lib/seo";
 
 export function generateStaticParams() {
@@ -31,7 +32,7 @@ export async function generateMetadata({
   }
   return {
     alternates: {
-      canonical: locale === defaultLocale ? "/" : `/${locale}`,
+      ...localeAlternates(locale),
       languages,
     },
     openGraph: {

@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { locales, toLocale } from "@/lib/i18n/config";
-import { breadcrumbSchema, organizationSchema } from "@/lib/seo";
+import { breadcrumbSchema, localeAlternates, organizationSchema } from "@/lib/seo";
 import { fetchProjects } from "@/lib/work-api";
 
 type Props = {
@@ -40,9 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: dict.pages.work.description,
       images: [siteConfig.ogImage],
     },
-    alternates: {
-      canonical: `/${locale}/work`,
-    },
+    alternates: localeAlternates(locale, "work"),
   };
 }
 

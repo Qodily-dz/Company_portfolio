@@ -11,6 +11,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import {
   articleSchema,
   breadcrumbSchema,
+  localeAlternates,
   organizationSchema,
 } from "@/lib/seo";
 
@@ -64,9 +65,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: summary,
       images: [siteConfig.ogImage],
     },
-    alternates: {
-      canonical: `/${locale}/insights/${slug}`,
-    },
+    alternates: localeAlternates(locale, `insights/${slug}`),
     robots: {
       index: true,
       follow: true,

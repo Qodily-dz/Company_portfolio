@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { locales, toLocale } from "@/lib/i18n/config";
-import { breadcrumbSchema, organizationSchema } from "@/lib/seo";
+import { breadcrumbSchema, localeAlternates, organizationSchema } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -39,9 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: dict.pages.contact.description,
       images: [siteConfig.ogImage],
     },
-    alternates: {
-      canonical: `/${locale}/contact`,
-    },
+    alternates: localeAlternates(locale, "contact"),
   };
 }
 

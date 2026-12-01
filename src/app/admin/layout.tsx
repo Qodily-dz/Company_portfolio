@@ -4,6 +4,10 @@ import "../globals.css";
 export const metadata: Metadata = {
   title: "Control Center — Qodily-dz",
   description: "Qodily-dz internal content and operations dashboard.",
+  robots: {
+    index: false,
+    follow: false,
+  },
   icons: {
     icon: [
       { url: "/favicon.ico?v=2" },

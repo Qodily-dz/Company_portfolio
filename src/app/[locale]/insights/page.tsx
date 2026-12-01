@@ -7,7 +7,7 @@ import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { dateLocales, locales, toLocale, type Locale } from "@/lib/i18n/config";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { breadcrumbSchema, organizationSchema } from "@/lib/seo";
+import { breadcrumbSchema, localeAlternates, organizationSchema } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -47,9 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: dict.insights.note,
       images: [siteConfig.ogImage],
     },
-    alternates: {
-      canonical: `/${locale}/insights`,
-    },
+    alternates: localeAlternates(locale, "insights"),
   };
 }
 

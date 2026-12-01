@@ -7,7 +7,7 @@ import { PROJECTS, getProjectBySlug } from "@/lib/work";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { locales, toLocale } from "@/lib/i18n/config";
-import { breadcrumbSchema, organizationSchema } from "@/lib/seo";
+import { breadcrumbSchema, localeAlternates, organizationSchema } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -56,9 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: summary,
       images: [siteConfig.ogImage],
     },
-    alternates: {
-      canonical: `/${locale}/work/${slug}`,
-    },
+    alternates: localeAlternates(locale, `work/${slug}`),
     robots: {
       index: true,
       follow: true,

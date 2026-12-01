@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/Tooltip";
 import { I18nProvider } from "./i18n-provider";
 import { Plausible } from "@/components/analytics/Plausible";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { localeAlternates } from "@/lib/seo";
 import { isRtl, ogLocales, toLocale } from "@/lib/i18n/config";
 import "../globals.css";
 
@@ -52,6 +53,7 @@ export async function generateMetadata({ params }: LayoutMetaProps): Promise<Met
 
   return {
     metadataBase: new URL(siteConfig.url),
+    alternates: localeAlternates(locale),
     title: {
       default: dict.meta.title,
       template: `%s — ${siteConfig.name}`,
@@ -63,7 +65,7 @@ export async function generateMetadata({ params }: LayoutMetaProps): Promise<Met
       type: "website",
       locale: dict.meta.ogLocale,
       alternateLocale: Object.values(ogLocales).filter((l) => l !== dict.meta.ogLocale),
-      url: siteConfig.url,
+      url: `${siteConfig.url}/${locale}`,
       siteName: siteConfig.name,
       title: dict.meta.title,
       description: dict.meta.description,
