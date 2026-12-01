@@ -29,7 +29,7 @@ export function Container({
     Component,
     {
       className: cn(
-        "mx-auto w-full px-5 sm:px-6 md:px-8 lg:px-12",
+        "mx-auto w-full px-4 sm:px-6 md:px-8 lg:px-12",
         !fluid && sizeClasses[size],
         className
       ),

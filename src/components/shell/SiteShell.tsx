@@ -18,7 +18,7 @@ export function SiteShell({ children, variant = "default" }: SiteShellProps) {
     >
       <Header editorial />
       {/* Fixed header spacer so in-page content starts below it. */}
-      <div className="h-[88px] md:h-[88px]" aria-hidden />
+      <div className="h-[var(--header-height)]" aria-hidden />
       <main id="main" className="flex-1">{children}</main>
       <Footer />
     </div>

@@ -55,7 +55,7 @@ export function Header({ editorial = false }: { editorial?: boolean }) {
       <motion.header
         initial={false}
         animate={{
-          height: scrolled ? 64 : 88,
+          height: scrolled ? 64 : "var(--header-height)",
           /* Slight inset when scrolled, but keep it essentially full width. */
           left: scrolled ? "max(0.75rem, env(safe-area-inset-left))" : "0px",
           right: scrolled ? "max(0.75rem, env(safe-area-inset-right))" : "0px",
@@ -75,7 +75,7 @@ export function Header({ editorial = false }: { editorial?: boolean }) {
         )}
       >
         <div
-          className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-6 md:px-8 lg:px-12"
+          className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 md:px-8 lg:px-12"
         >
           {/* LEFT — logo stays FULL, never icon-only or cropped */}
           <Link href={`/${locale}`} className="shrink-0" aria-label="Qodily-dz">
@@ -116,7 +116,7 @@ export function Header({ editorial = false }: { editorial?: boolean }) {
           {/* RIGHT — language + CTA */}
           <div className="flex items-center gap-2 sm:gap-2.5">
             {!editorial && <ThemeToggle />}
-            <LanguageSwitcher />
+            <LanguageSwitcher className="header-language" />
 
             <motion.div
               animate={{ scale: scrolled ? 0.94 : 1 }}
