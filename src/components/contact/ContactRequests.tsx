@@ -13,23 +13,19 @@ import {
   OBJECTIVE_MIN_LENGTH,
   TOTAL_STEPS,
   type BuildOption,
-  type BudgetOption,
   type ContactDetails,
   type NeedOption,
   type ProjectRequest,
-  type TimelineOption,
 } from "@/lib/contact";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-type StepKey = "build" | "objective" | "needs" | "budget" | "timeline" | "contact";
+type StepKey = "build" | "objective" | "needs" | "contact";
 
 const STEP_FIELDS: StepKey[] = [
   "build",
   "objective",
   "needs",
-  "budget",
-  "timeline",
   "contact",
 ];
 
@@ -126,8 +122,6 @@ export function ContactRequests() {
       track("contact_completed", {
         build: request.build,
         needs: request.needs,
-        budget: request.budget,
-        timeline: request.timeline,
       });
     } catch {
       setStatus("error");
@@ -221,27 +215,6 @@ export function ContactRequests() {
                     selected={request.needs}
                     onToggle={toggleNeed}
                     options={dict.contact.needOptions}
-                  />
-                )}
-
-                {stepKey === "budget" && (
-                  <OptionGrid
-                    options={dict.contact.budgetOptions as unknown as readonly string[]}
-                    selected={request.budget}
-                    onSelect={(o) =>
-                      updateRequest({ budget: o as BudgetOption })
-                    }
-                    hint={dict.contact.budgetHint}
-                  />
-                )}
-
-                {stepKey === "timeline" && (
-                  <OptionGrid
-                    options={dict.contact.timelineOptions as unknown as readonly string[]}
-                    selected={request.timeline}
-                    onSelect={(o) =>
-                      updateRequest({ timeline: o as TimelineOption })
-                    }
                   />
                 )}
 
@@ -651,10 +624,6 @@ function errorForStep(
         : dict.contact.errors.objective;
     case "needs":
       return request.needs.length > 0 ? null : dict.contact.errors.needs;
-    case "budget":
-      return request.budget ? null : dict.contact.errors.budget;
-    case "timeline":
-      return request.timeline ? null : dict.contact.errors.timeline;
     case "contact": {
       const c = request.contact;
       if (!c.name.trim()) return dict.contact.errors.name;

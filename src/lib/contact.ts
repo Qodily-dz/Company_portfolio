@@ -2,7 +2,7 @@
  * Project request discovery.
  *
  * A multi-step lead form: what they're building → objective → needs →
- * budget range → timeline → contact details.
+ * contact details.
  *
  * The WhatsApp phone number is intentionally read from siteConfig so it
  * stays configurable in one place.
@@ -54,43 +54,6 @@ export const NEED_OPTIONS: NeedOption[] = [
   "Ongoing support",
 ];
 
-/**
- * Budget ranges. Deliberately currency-neutral — the market/monetization
- * strategy is not finalized, so we use descriptive bands rather than
- * locking in a fixed currency.
- */
-export type BudgetOption =
-  | "Under 1k"
-  | "1k – 5k"
-  | "5k – 15k"
-  | "15k – 50k"
-  | "50k+"
-  | "Not sure";
-
-export const BUDGET_OPTIONS: BudgetOption[] = [
-  "Under 1k",
-  "1k – 5k",
-  "5k – 15k",
-  "15k – 50k",
-  "50k+",
-  "Not sure",
-];
-
-export type TimelineOption =
-  | "ASAP"
-  | "1–3 months"
-  | "3–6 months"
-  | "6+ months"
-  | "Not sure";
-
-export const TIMELINE_OPTIONS: TimelineOption[] = [
-  "ASAP",
-  "1–3 months",
-  "3–6 months",
-  "6+ months",
-  "Not sure",
-];
-
 /** Contact information for the final step. */
 export type ContactDetails = {
   name: string;
@@ -106,8 +69,6 @@ export type ProjectRequest = {
   build: BuildOption | "";
   objective: string;
   needs: NeedOption[];
-  budget: BudgetOption | "";
-  timeline: TimelineOption | "";
   contact: ContactDetails;
 };
 
@@ -116,8 +77,6 @@ export const EMPTY_REQUEST: ProjectRequest = {
   build: "",
   objective: "",
   needs: [],
-  budget: "",
-  timeline: "",
   contact: {
     name: "",
     company: "",
@@ -128,14 +87,12 @@ export const EMPTY_REQUEST: ProjectRequest = {
   },
 };
 
-export const TOTAL_STEPS = 6;
+export const TOTAL_STEPS = 4;
 
 export const STEP_TITLES = [
   "What are you building?",
   "What is your objective?",
   "What do you need?",
-  "Budget range",
-  "Timeline",
   "Contact",
 ] as const;
 
