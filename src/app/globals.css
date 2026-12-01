@@ -58,6 +58,7 @@
  * the brand variables so every public route shares the same visual language.
  * -------------------------------------------------------------------------- */
 .qodily-editorial-site {
+  --header-height: 88px;
   --color-background: #f7f7f9;
   --color-secondary: #ffffff;
   --color-surface: #ffffff;
@@ -78,6 +79,17 @@
   --theme-menu-bg: rgba(247, 247, 248, 0.98);
   background: var(--color-background);
   color: var(--color-foreground);
+}
+
+/* Keep every public route inside the viewport before individual page layouts
+ * add their own composition rules. */
+.qodily-editorial-site main > *,
+.qodily-editorial-site main > * > * {
+  min-width: 0;
+}
+
+body {
+  overflow-x: clip;
 }
 
 .qodily-editorial-home .precision-home {
@@ -520,6 +532,14 @@
   max-width: 43rem;
 }
 
+.precision-section__body {
+  max-width: 31rem;
+  margin-top: 2rem;
+  color: var(--color-muted);
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  line-height: 1.65;
+}
+
 .precision-section--solutions {
   background: #ffffff;
 }
@@ -537,35 +557,47 @@
 
 .precision-solution {
   display: grid;
-  grid-template-columns: 1fr 5rem 1fr;
-  gap: 1rem;
-  align-items: center;
-  padding: 1.2rem 0;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: start;
+  padding: 1.35rem 0;
   border-bottom: 1px solid var(--color-border);
+  color: var(--color-foreground);
+}
+
+.precision-solution__index {
+  padding-top: 0.25rem;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+}
+
+.precision-solution__copy {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.precision-solution__copy > span {
   color: var(--color-muted);
-  font-size: clamp(1rem, 1.6vw, 1.35rem);
+  font-size: clamp(1rem, 1.45vw, 1.2rem);
 }
 
 .precision-solution strong {
   color: var(--color-foreground);
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem);
   font-weight: 600;
 }
 
-.precision-solution__rule {
-  position: relative;
-  height: 1px;
-  background: var(--color-accent);
+.precision-solution__mark {
+  padding-top: 0.1rem;
+  color: var(--color-accent);
+  font-size: 1.25rem;
+  transition: transform 300ms ease;
 }
 
-.precision-solution__rule::after {
-  position: absolute;
-  right: 0;
-  top: -2px;
-  width: 5px;
-  height: 5px;
-  content: "";
-  background: var(--color-accent);
-  transform: rotate(45deg);
+.precision-solution:hover .precision-solution__mark {
+  transform: translate(0.2rem, -0.2rem);
 }
 
 .precision-section--work,
@@ -590,13 +622,18 @@
 
 .precision-work-list {
   display: grid;
-  grid-template-columns: 1.18fr 0.82fr;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: clamp(1.25rem, 3vw, 3rem);
   margin-top: 5rem;
 }
 
+.precision-work-item--1 {
+  grid-column: span 7;
+}
+
 .precision-work-item--2 {
   margin-top: 8rem;
+  grid-column: span 5;
 }
 
 .precision-work-item__link {
@@ -923,6 +960,11 @@
     grid-template-columns: 1fr 1fr;
   }
 
+  .precision-work-item--1,
+  .precision-work-item--2 {
+    grid-column: span 1;
+  }
+
   .precision-work-item--2 {
     margin-top: 4rem;
   }
@@ -1037,9 +1079,8 @@
   }
 
   .precision-solution {
-    grid-template-columns: 1fr 2.5rem 1fr;
-    gap: 0.5rem;
-    font-size: 0.94rem;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
   }
 
   .precision-work-list {
@@ -1111,6 +1152,11 @@
     grid-template-columns: 1fr;
   }
 
+  .precision-work-item--1,
+  .precision-work-item--2 {
+    grid-column: 1;
+  }
+
   .precision-work-item--2 {
     margin-top: 0;
   }
@@ -1127,6 +1173,85 @@
   .precision-hero__cut:hover .precision-hero__cut-image,
   .precision-work-item__link:hover .precision-work-item__media img {
     transform: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .qodily-editorial-site {
+    --header-height: 72px;
+  }
+
+  .qodily-editorial-site main > section,
+  .qodily-editorial-site main > article,
+  .qodily-editorial-site main > div:not(.precision-home) > section {
+    padding-block: clamp(4rem, 13vw, 5.5rem);
+  }
+
+  .qodily-editorial-site .precision-hero,
+  .qodily-editorial-site .precision-section,
+  .qodily-editorial-site .precision-cta {
+    padding-block: 0;
+  }
+
+  .qodily-editorial-site main h1,
+  .qodily-editorial-site main h2,
+  .qodily-editorial-site main h3 {
+    overflow-wrap: anywhere;
+  }
+
+  .qodily-editorial-site .precision-hero__inner {
+    width: min(100% - 2rem, 560px);
+    padding-top: 2.5rem;
+  }
+
+  .qodily-editorial-site .precision-section__inner {
+    padding-block: clamp(4rem, 13vw, 5rem);
+  }
+
+  .qodily-editorial-site .precision-cta__inner {
+    min-height: auto;
+    gap: 3.5rem;
+    padding-block: 4.5rem 2rem;
+  }
+
+  .qodily-editorial-site .precision-cta__email {
+    overflow-wrap: anywhere;
+  }
+
+  .qodily-editorial-site .precision-system-board__topline {
+    flex-wrap: wrap;
+  }
+
+  .qodily-editorial-site .precision-section__heading-row {
+    gap: 1rem;
+  }
+
+  .qodily-editorial-site .header-language button {
+    padding-inline: 0.5rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.1em;
+  }
+}
+
+@media (max-width: 420px) {
+  .qodily-editorial-site .precision-hero__inner,
+  .qodily-editorial-site .precision-section__inner,
+  .qodily-editorial-site .precision-cta__inner {
+    width: min(100% - 1.5rem, 560px);
+  }
+
+  .qodily-editorial-site .precision-hero h1 {
+    font-size: clamp(2.75rem, 14.5vw, 4.4rem);
+  }
+
+  .qodily-editorial-site .precision-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .qodily-editorial-site .precision-system-board {
+    padding: 0.9rem;
   }
 }
 
