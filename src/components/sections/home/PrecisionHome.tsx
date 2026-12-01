@@ -76,7 +76,7 @@ export function PrecisionHome() {
               </div>
               <div className="precision-hero__layers-media">
                 <Image
-                  src="/brand/qodily-system-map-clean.png"
+                  src="/brand/qodily-system-map-transparent.png"
                   alt="Annotated isometric map of Qodily's Build, Design, and Grow operating system layers"
                   fill
                   priority

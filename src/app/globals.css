@@ -379,8 +379,6 @@ body {
   z-index: 0;
   object-fit: contain;
   object-position: center;
-  mix-blend-mode: multiply;
-  filter: brightness(1.035) contrast(1.02);
 }
 
 .precision-hero__cut {
