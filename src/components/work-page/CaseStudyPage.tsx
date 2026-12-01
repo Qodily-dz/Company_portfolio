@@ -60,19 +60,13 @@ export function CaseStudyPage({ project, dict }: CaseStudyPageProps) {
     <div className="bg-[#f7f7f9] text-[#000]">
       <section className="relative overflow-hidden border-b border-[#d8d8df] bg-[#f7f7f9]">
         <Container className="relative z-10 py-16 md:py-24 lg:py-28">
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(22rem,1.1fr)] lg:items-center lg:gap-20">
+          <div className="grid gap-14 lg:grid-cols-[minmax(0,0.86fr)_minmax(22rem,1.14fr)] lg:items-center lg:gap-20">
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#d8d8df] pb-4 font-mono text-[10px] uppercase tracking-[0.16em]">
-                <span className="text-[#201a8b]">Qodily / {dict.work.label}</span>
-                <span className="text-[#74757d]">
-                  {project.isProduction
-                    ? project.badge
-                      ? dict.work.productionBadges[project.badge] ?? dict.work.production
-                      : dict.work.production
-                    : dict.work.concept}
-                </span>
+                <span className="text-[#201a8b]">01 / {dict.work.label}</span>
+                <span className="text-[#74757d]">{project.isProduction ? dict.work.production : dict.work.concept}</span>
               </div>
-              <h1 className="mt-8 max-w-4xl text-[clamp(3rem,8vw,7.5rem)] font-semibold uppercase leading-[0.88] tracking-[-0.085em]">{title}</h1>
+              <h1 className="mt-8 max-w-3xl text-[clamp(3rem,7vw,6.75rem)] font-semibold uppercase leading-[0.88] tracking-[-0.085em]">{title}</h1>
               <p className="mt-7 max-w-xl text-lg leading-relaxed text-[#55565d] md:text-xl">{short}</p>
               <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-semibold uppercase tracking-[0.14em]">
                 <Link href={`/${locale}/work`} className="group inline-flex items-center gap-2 text-[#201a8b] underline decoration-[#201a8b]/35 underline-offset-4 transition-colors hover:text-[#000] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#201a8b]">
@@ -83,22 +77,27 @@ export function CaseStudyPage({ project, dict }: CaseStudyPageProps) {
               </div>
             </motion.div>
 
-            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.1 }} className="relative">
-              <div aria-hidden className="absolute -bottom-4 -left-4 h-24 w-24 bg-[#201a8b] md:-bottom-5 md:-left-5" />
-              <div className="relative overflow-hidden border border-[#000] bg-[#101114] p-3 shadow-[14px_14px_0_0_#201a8b]">
-                <div className="mb-3 flex h-7 items-center gap-1.5 border-b border-white/15 px-1">
-                  <span className="size-2 rounded-full bg-[#ff5f57]" />
-                  <span className="size-2 rounded-full bg-[#febc2e]" />
-                  <span className="size-2 rounded-full bg-[#28c840]" />
-                  <span className="ml-2 truncate font-mono text-[9px] tracking-[0.08em] text-white/55">{title}</span>
-                </div>
-                <div className="relative aspect-[16/10] overflow-hidden bg-[#08090b]">
-                  <Image src={image} alt={title} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover object-top" />
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.1 }} className="relative lg:pe-8">
+              <div aria-hidden className="absolute -inset-x-3 -bottom-3 top-3 border border-[#d8d8df] bg-white/45 lg:-inset-x-5 lg:-bottom-5 lg:top-5" />
+              <div className="relative border border-[#000] bg-[#101114] p-2 shadow-[12px_12px_0_0_#201a8b]">
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#08090b]">
+                  <Image src={image} alt={title} fill priority sizes="(max-width: 1024px) 100vw, 52vw" className="object-cover object-top transition-transform duration-700 hover:scale-[1.02]" />
+                  <div aria-hidden className="absolute inset-0 bg-gradient-to-tr from-black/35 via-transparent to-white/10" />
+                  <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-4 border-t border-white/25 pt-3 font-mono text-[9px] uppercase tracking-[0.15em] text-white/75">
+                    <span>System proof</span>
+                    <span>01 / 01</span>
+                  </div>
                 </div>
               </div>
-              <div className="relative mt-7 flex items-start justify-between gap-6 border-t border-[#d8d8df] pt-4 text-xs text-[#55565d]">
-                <span className="max-w-[14rem] leading-relaxed">{short}</span>
-                <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-[#201a8b]">01 / System proof</span>
+              <div className="relative mt-8 grid grid-cols-2 gap-5 border-t border-[#d8d8df] pt-4 text-xs text-[#55565d]">
+                <div>
+                  <span className="block font-mono text-[9px] uppercase tracking-[0.16em] text-[#74757d]">Focus</span>
+                  <span className="mt-2 block leading-relaxed">{category}</span>
+                </div>
+                <div>
+                  <span className="block font-mono text-[9px] uppercase tracking-[0.16em] text-[#74757d]">Status</span>
+                  <span className="mt-2 block leading-relaxed">{project.isProduction ? dict.work.production : dict.work.concept}</span>
+                </div>
               </div>
             </motion.div>
           </div>
@@ -169,7 +168,7 @@ export function CaseStudyPage({ project, dict }: CaseStudyPageProps) {
         </section>
       )}
 
-      <section className="border-b border-[#d8d8df] bg-[#201a8b] text-white">
+      <section className="border-b border-[#d8d8df] bg-[#101114] text-white">
         <Container>
           <div className="grid gap-px sm:grid-cols-2">
             {prev ? (
