@@ -1,15 +1,14 @@
 "use client";
 
 import { Container } from "@/components/layout";
-import { SectionLabel } from "@/components/ui";
 import { ProjectCard } from "@/components/work/ProjectCard";
 import { PROJECTS, type Project } from "@/lib/work";
 import { useTranslations } from "@/lib/i18n";
 
 /**
- * Dedicated /work gallery — a numbered card index. Each project carries the
- * same information in the same order (index, discipline, name, what it covers,
- * stack), so the grid reads as one body of work. Cards link to the case study.
+ * The work index is intentionally closer to an editorial portfolio than a
+ * catalogue: the image proves the system exists, while the copy explains the
+ * operational problem it was designed to solve.
  */
 export function WorkPage({
   projects = PROJECTS,
@@ -26,68 +25,91 @@ export function WorkPage({
   return (
     <>
       <section
-        className="relative overflow-hidden py-24 md:py-32 lg:py-36"
+        className="relative overflow-hidden border-b border-[#d8d8df] bg-[#f7f7f9] py-20 text-[#000] md:py-28 lg:py-32"
         aria-label={dict.pages.work.title}
       >
-        <div className="absolute inset-0 bg-[radial-gradient(100%_80%_at_50%_0%,#0b1018_0%,#030405_65%)]" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-70 [background-image:linear-gradient(to_right,rgba(8,9,11,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(8,9,11,0.06)_1px,transparent_1px)] [background-size:12.5%_100%,100%_25%]"
+        />
         <Container className="relative z-10">
-          <SectionLabel>{dict.pages.work.title}</SectionLabel>
-          <h1 className="mt-6 max-w-4xl text-[clamp(2.6rem,9vw,7rem)] font-medium uppercase leading-[0.92] tracking-[-0.03em] text-foreground">
-            {dict.work.heading1}
-            <span className="block text-accent">{dict.work.heading2}</span>
-          </h1>
-          <p className="mt-8 max-w-2xl text-lg leading-relaxed text-muted">
-            {dict.pages.work.intro}
-          </p>
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)] lg:items-end lg:gap-20">
+            <div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#d8d8df] pb-4 font-mono text-[10px] uppercase tracking-[0.18em] text-[#201a8b]">
+                <span>Qodily / {dict.pages.work.title}</span>
+                <span className="text-[#74757d]">Portfolio / 2026</span>
+              </div>
+              <h1 className="mt-8 max-w-5xl text-[clamp(3.25rem,9vw,8rem)] font-semibold uppercase leading-[0.88] tracking-[-0.085em]">
+                {dict.work.heading1}
+                <span className="block text-[#201a8b]">{dict.work.heading2}</span>
+              </h1>
+            </div>
+
+            <div className="border-l-2 border-[#201a8b] pl-6 lg:mb-2">
+              <p className="max-w-md text-base leading-relaxed text-[#55565d] md:text-lg">
+                {dict.pages.work.intro}
+              </p>
+              <div className="mt-8 grid grid-cols-2 gap-6 border-t border-[#d8d8df] pt-5">
+                <div>
+                  <span className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#74757d]">
+                    {dict.work.sections.productionBadge}
+                  </span>
+                  <strong className="mt-2 block text-2xl font-semibold tracking-[-0.04em]">
+                    {String(productionProjects.length).padStart(2, "0")}
+                  </strong>
+                </div>
+                <div>
+                  <span className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#74757d]">
+                    {dict.work.sections.conceptBadge}
+                  </span>
+                  <strong className="mt-2 block text-2xl font-semibold tracking-[-0.04em]">
+                    {String(conceptProjects.length).padStart(2, "0")}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </div>
         </Container>
       </section>
 
-      <section className="relative pb-28 md:pb-36" aria-label={dict.work.label}>
+      <section className="bg-[#f7f7f9] pb-24 pt-16 text-[#000] md:pb-32 md:pt-24" aria-label={dict.work.label}>
         <Container>
-          {/* Production Projects */}
-          <div className="mb-24">
-            <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
+          <div className="mb-20">
+            <div className="mb-10 grid gap-6 border-b border-[#d8d8df] pb-6 lg:grid-cols-[minmax(13rem,0.35fr)_minmax(0,1fr)] lg:items-end lg:gap-12">
               <div>
-                <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#201a8b]">
                   {dict.work.sections.productionBadge}
                 </span>
-                <h2 className="mt-2 text-2xl md:text-3xl font-medium tracking-tight text-foreground">
+                <h2 className="mt-3 max-w-xl text-[clamp(2rem,4vw,3.7rem)] font-semibold leading-[0.94] tracking-[-0.06em]">
                   {dict.work.sections.productionTitle}
                 </h2>
               </div>
-              <p className="max-w-md text-sm text-muted">
+              <p className="max-w-xl text-base leading-relaxed text-[#55565d] lg:justify-self-end">
                 {dict.work.sections.productionBody}
               </p>
             </div>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
               {productionProjects.map((p, i) => (
-                <ProjectCard
-                  key={p.id}
-                  project={p}
-                  index={i}
-                  showNumber
-                  priority={true}
-                />
+                <ProjectCard key={p.id} project={p} index={i} showNumber priority={i < 2} />
               ))}
             </div>
           </div>
 
-          {/* Conceptual / Lab Projects */}
-          <div>
-            <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6">
+          <div className="border-t border-[#d8d8df] pt-16">
+            <div className="mb-10 grid gap-6 border-b border-[#d8d8df] pb-6 lg:grid-cols-[minmax(13rem,0.35fr)_minmax(0,1fr)] lg:items-end lg:gap-12">
               <div>
-                <span className="font-mono text-xs uppercase tracking-[0.2em] text-muted-more">
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#74757d]">
                   {dict.work.sections.conceptBadge}
                 </span>
-                <h2 className="mt-2 text-2xl md:text-3xl font-medium tracking-tight text-foreground">
+                <h2 className="mt-3 max-w-xl text-[clamp(2rem,4vw,3.7rem)] font-semibold leading-[0.94] tracking-[-0.06em]">
                   {dict.work.sections.conceptTitle}
                 </h2>
               </div>
-              <p className="max-w-md text-sm text-muted">
+              <p className="max-w-xl text-base leading-relaxed text-[#55565d] lg:justify-self-end">
                 {dict.work.sections.conceptBody}
               </p>
             </div>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
               {conceptProjects.map((p, i) => (
                 <ProjectCard
                   key={p.id}
@@ -100,10 +122,8 @@ export function WorkPage({
             </div>
           </div>
 
-          <div className="mt-16 space-y-3 border-t border-border pt-8">
-            <p className="max-w-2xl text-xs leading-relaxed text-muted-more">
-              {dict.work.imageNote}
-            </p>
+          <div className="mt-16 border-t border-[#d8d8df] pt-6">
+            <p className="max-w-2xl text-xs leading-relaxed text-[#74757d]">{dict.work.imageNote}</p>
           </div>
         </Container>
       </section>
