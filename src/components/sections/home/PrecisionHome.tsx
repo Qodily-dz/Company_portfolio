@@ -77,8 +77,20 @@ export function PrecisionHome() {
                   alt="Three connected isometric layers representing Qodily's operating system"
                   fill
                   priority
+                  quality={92}
                   sizes="(max-width: 900px) 100vw, 55vw"
                 />
+              </div>
+              <div className="precision-hero__annotations" aria-label="Qodily capability annotations">
+                {capabilities.map((capability, index) => (
+                  <div className={`precision-hero__annotation precision-hero__annotation--${index + 1}`} key={capability.label}>
+                    <span>0{index + 1}</span>
+                    <span>
+                      <strong>{capability.label}</strong>
+                      <small>{capability.tagline}</small>
+                    </span>
+                  </div>
+                ))}
               </div>
               <div className="precision-hero__layers-caption">
                 <span>One connected system</span>
@@ -136,7 +148,7 @@ export function PrecisionHome() {
                 <motion.article className={`precision-work-item precision-work-item--${index + 1}`} key={project.id} {...reveal} transition={{ ...reveal.transition, delay: index * 0.08 }}>
                   <Link href={`/${locale}/work/${project.id}`} className="precision-work-item__link">
                     <div className="precision-work-item__media">
-                      <Image src={image} alt={`${title} — ${dict.work.gallery}`} fill sizes="(max-width: 900px) 100vw, 52vw" />
+                      <Image src={image} alt={`${title} — ${dict.work.gallery}`} fill quality={88} sizes="(max-width: 900px) 100vw, 52vw" />
                       <div className="precision-work-item__cut" aria-hidden />
                       <span className="precision-work-item__number">0{index + 1}</span>
                     </div>
