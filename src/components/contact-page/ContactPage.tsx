@@ -1,10 +1,26 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Container } from "@/components/layout";
 import { Link } from "@/components/ui";
-import { ContactRequests } from "@/components/contact/ContactRequests";
+import { SkeletonBlock } from "@/components/ui/Skeleton";
 import { siteConfig } from "@/config/site";
 import { useTranslations } from "@/lib/i18n";
+
+const ContactRequests = dynamic(
+  () => import("@/components/contact/ContactRequests").then((m) => m.ContactRequests),
+  {
+    loading: () => (
+      <div className="space-y-6 border border-border bg-white p-6 md:p-8">
+        <SkeletonBlock className="h-6 w-48" />
+        <SkeletonBlock className="h-11 w-full" />
+        <SkeletonBlock className="h-11 w-full" />
+        <SkeletonBlock className="h-32 w-full" />
+        <SkeletonBlock className="h-11 w-40" />
+      </div>
+    ),
+  },
+);
 
 /**
  * Dedicated /contact page — a focused conversion environment. The interactive

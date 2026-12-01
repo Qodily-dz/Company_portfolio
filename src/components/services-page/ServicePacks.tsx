@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Container } from "@/components/layout";
+import { SkeletonBlock } from "@/components/ui/Skeleton";
 import { useLocale, useTranslations } from "@/lib/i18n";
 
 type PublicPack = {
@@ -61,7 +62,11 @@ export function ServicePacks() {
 
           <div>
             {packs === null ? (
-              <div className="grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-3"><div className="h-64 animate-pulse bg-white" /><div className="hidden h-64 animate-pulse bg-white sm:block" /><div className="hidden h-64 animate-pulse bg-white lg:block" /></div>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <SkeletonBlock className="min-h-[22rem] bg-white" />
+                <SkeletonBlock className="hidden min-h-[22rem] bg-white md:block" />
+                <SkeletonBlock className="hidden min-h-[22rem] bg-white xl:block" />
+              </div>
             ) : packs.length > 0 ? (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {packs.map((pack) => (

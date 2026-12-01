@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
@@ -7,7 +8,12 @@ import { useLocale, useTranslations } from "@/lib/i18n";
 import { siteConfig } from "@/config/site";
 import { FEATURED_PROJECT_IDS, PROJECTS } from "@/lib/work";
 import { ARTICLES } from "@/lib/insights";
-import { FaqSection } from "@/components/sections/faq/FaqSection";
+import { SectionListSkeleton } from "@/components/ui/Skeleton";
+
+const FaqSection = dynamic(
+  () => import("@/components/sections/faq/FaqSection").then((m) => m.FaqSection),
+  { loading: () => <SectionListSkeleton rows={4} /> },
+);
 
 const FEATURED_IDS = FEATURED_PROJECT_IDS;
 

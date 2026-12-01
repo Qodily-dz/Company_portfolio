@@ -58,7 +58,7 @@
  * the brand variables so every public route shares the same visual language.
  * -------------------------------------------------------------------------- */
 .qodily-editorial-site {
-  --header-height: 88px;
+  --header-height: 76px;
   --color-background: #f7f7f9;
   --color-secondary: #ffffff;
   --color-surface: #ffffff;
@@ -1341,6 +1341,35 @@ body {
   }
   100% {
     transform: translateX(320%);
+  }
+}
+
+/* Precision editorial skeleton shimmer */
+@keyframes precision-skeleton {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.precision-skeleton {
+  background: linear-gradient(
+    90deg,
+    #ececf1 0%,
+    #f6f6f9 45%,
+    #e4e4ec 55%,
+    #ececf1 100%
+  );
+  background-size: 200% 100%;
+  animation: precision-skeleton 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .precision-skeleton {
+    animation: none;
+    background: #ececf1;
   }
 }
 

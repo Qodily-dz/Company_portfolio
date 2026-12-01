@@ -114,7 +114,7 @@ export function MobileMenu() {
         aria-expanded={open}
         aria-controls="site-mobile-menu"
         aria-label={open ? dict.common.close : dict.common.openMenu}
-        className="mobile-menu-trigger inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors lg:hidden"
+        className="mobile-menu-trigger inline-flex h-9 w-9 items-center justify-center text-foreground transition-colors hover:text-accent lg:hidden"
       >
         {open ? <CloseIcon /> : <MenuIcon />}
       </button>

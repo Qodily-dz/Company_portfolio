@@ -6,6 +6,7 @@ import { siteConfig } from "@/config/site";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { I18nProvider } from "./i18n-provider";
 import { Plausible } from "@/components/analytics/Plausible";
+import { PageTransitionLoader } from "@/components/shell/PageTransitionLoader";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { localeAlternates } from "@/lib/seo";
 import { isRtl, ogLocales, toLocale } from "@/lib/i18n/config";
@@ -126,7 +127,7 @@ export default async function LocaleLayout({
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
             <I18nProvider locale={locale} dict={dict}>
-              {children}
+              <PageTransitionLoader>{children}</PageTransitionLoader>
             </I18nProvider>
           </TooltipProvider>
         </MotionConfig>

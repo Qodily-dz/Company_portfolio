@@ -62,8 +62,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         aria-haspopup="menu"
         aria-label={dict.common.language}
         className={cn(
-          "inline-flex h-9 items-center gap-1.5 rounded-full border border-transparent px-3 text-xs font-semibold uppercase tracking-wider transition-colors",
-          "text-muted hover:border-border-strong hover:text-foreground"
+          "inline-flex h-9 items-center gap-1.5 px-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] transition-colors",
+          "text-muted hover:text-foreground"
         )}
       >
         {localeNames[currentLocale]}
@@ -95,7 +95,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={{ duration: reduced ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute right-0 top-full z-[2000] mt-2 w-28 overflow-hidden rounded-xl border border-border bg-surface-elevated shadow-[0_10px_40px_rgba(0,0,0,0.5)] p-1"
+            className="absolute end-0 top-full z-[2000] mt-1.5 w-28 overflow-hidden border border-border bg-white p-1 shadow-sm"
           >
             {locales.map((locale) => {
               const isActive = locale === currentLocale;
@@ -109,15 +109,15 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                   onClick={() => setOpen(false)}
                   aria-label={`Switch to ${localeNames[locale]}`}
                   className={cn(
-                    "flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors",
+                    "flex items-center justify-between px-3 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] transition-colors",
                     isActive
-                      ? "theme-menu-option-active text-foreground"
-                      : "theme-menu-option text-muted hover:text-foreground"
+                      ? "bg-background text-accent"
+                      : "text-muted hover:bg-background hover:text-foreground"
                   )}
                 >
                   {localeNames[locale]}
                   {isActive && (
-                    <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent-soft" />
+                    <span aria-hidden className="size-1.5 bg-accent" />
                   )}
                 </Link>
               );
