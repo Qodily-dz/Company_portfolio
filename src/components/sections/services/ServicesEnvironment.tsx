@@ -29,7 +29,7 @@ export function ServicesEnvironment({ active, onChange, dict }: ServicesEnvironm
           const isActive = pillar.id === active;
           const copy = getPillar(dict, pillar.id);
           return (
-            <button key={pillar.id} type="button" onClick={() => onChange(pillar.id)} aria-pressed={isActive} className={`group grid w-full gap-4 border-b border-[#d8d8df] py-7 text-left transition-colors md:grid-cols-[4rem_minmax(12rem,0.45fr)_1fr_auto] md:items-baseline md:gap-8 md:py-9 ${isActive ? "bg-[#f7f7f9]" : "hover:bg-[#f7f7f9]"}`}>
+            <button key={pillar.id} type="button" onClick={() => onChange(pillar.id)} aria-pressed={isActive} className={`group grid w-full gap-4 border-b border-[#d8d8df] py-7 text-start transition-colors md:grid-cols-[4rem_minmax(12rem,0.45fr)_1fr_auto] md:items-baseline md:gap-8 md:py-9 ${isActive ? "bg-[#f7f7f9]" : "hover:bg-[#f7f7f9]"}`}>
               <span className={`font-mono text-xs ${isActive ? "text-[#201a8b]" : "text-[#777883]"}`}>{pillar.index}</span>
               <span className={`text-3xl font-medium uppercase tracking-[-0.055em] ${isActive ? "text-[#000]" : "text-[#55565d]"}`}>{copy.label}</span>
               <span className="max-w-md text-sm leading-relaxed text-[#74757d]">{copy.tagline}</span>

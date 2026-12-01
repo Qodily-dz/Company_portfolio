@@ -37,26 +37,18 @@ export function ProjectCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.45, ease: EASE, delay: (index % 3) * 0.05 }}
-      className="group relative flex h-full flex-col overflow-hidden border border-[#d8d8df] bg-white text-[#000] transition-[border-color,box-shadow,transform] duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-[#201a8b] hover:shadow-[0_24px_60px_-28px_rgba(32,26,139,0.48)]"
+      className="group relative flex h-full flex-col overflow-hidden border border-border bg-white text-foreground transition-colors duration-300 hover:border-accent"
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#d8d8df] bg-[#101114]">
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-0 z-10 flex h-8 items-center gap-1.5 border-b border-white/15 bg-[#08090b]/90 px-3 backdrop-blur"
-        >
-          <span className="size-2 rounded-full bg-[#ff5f57]" />
-          <span className="size-2 rounded-full bg-[#febc2e]" />
-          <span className="size-2 rounded-full bg-[#28c840]" />
-          <span className="ml-2 truncate font-mono text-[9px] tracking-[0.08em] text-white/55">{title}</span>
-        </div>
+      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-[#101114]">
         <Image
           src={image}
           alt={`${title} — ${category}`}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           priority={priority}
-          className="object-cover object-top pt-8 transition-transform duration-700 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:scale-[1.035]"
+          className="object-cover object-top transition-transform duration-700 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:scale-[1.035]"
         />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-accent/15 mix-blend-multiply opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#000]/35 to-transparent" />
       </div>
 

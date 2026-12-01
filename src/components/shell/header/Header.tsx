@@ -60,7 +60,7 @@ export function Header({ editorial = false }: { editorial?: boolean }) {
           left: scrolled ? "max(0.75rem, env(safe-area-inset-left))" : "0px",
           right: scrolled ? "max(0.75rem, env(safe-area-inset-right))" : "0px",
           top: scrolled ? "max(0.5rem, env(safe-area-inset-top))" : "0px",
-          borderRadius: scrolled ? 20 : 0,
+          borderRadius: 0,
           backgroundColor: scrolled ? "var(--theme-header-bg)" : "transparent",
           boxShadow: scrolled
             ? "var(--theme-header-shadow)"

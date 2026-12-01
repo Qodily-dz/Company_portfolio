@@ -25,27 +25,24 @@ export function WorkPage({
   return (
     <>
       <section
-        className="relative overflow-hidden border-b border-[#d8d8df] bg-[#f7f7f9] py-20 text-[#000] md:py-28 lg:py-32"
+        className="relative overflow-hidden border-b border-border bg-background py-20 text-foreground md:py-28 lg:py-32"
         aria-label={dict.pages.work.title}
       >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-70 [background-image:linear-gradient(to_right,rgba(8,9,11,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(8,9,11,0.06)_1px,transparent_1px)] [background-size:12.5%_100%,100%_25%]"
-        />
+        <div className="precision-hero__grid" aria-hidden />
         <Container className="relative z-10">
           <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)] lg:items-end lg:gap-20">
             <div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#d8d8df] pb-4 font-mono text-[10px] uppercase tracking-[0.18em] text-[#201a8b]">
-                <span>Qodily / {dict.pages.work.title}</span>
-                <span className="text-[#74757d]">Portfolio / 2026</span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border pb-4 font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
+                <span>01 / {dict.pages.work.title}</span>
+                <span className="text-muted-more">Portfolio / 2026</span>
               </div>
-              <h1 className="mt-8 max-w-5xl text-[clamp(3.25rem,9vw,8rem)] font-semibold uppercase leading-[0.88] tracking-[-0.085em]">
+              <h1 className="mt-8 max-w-5xl font-display text-[clamp(3.25rem,9vw,8rem)] font-semibold uppercase leading-[0.88] tracking-[-0.085em]">
                 {dict.work.heading1}
-                <span className="block text-[#201a8b]">{dict.work.heading2}</span>
+                <span className="block text-accent">{dict.work.heading2}</span>
               </h1>
             </div>
 
-            <div className="border-l-2 border-[#201a8b] pl-6 lg:mb-2">
+            <div className="border-s-2 border-accent ps-6 lg:mb-2">
               <p className="max-w-md text-base leading-relaxed text-[#55565d] md:text-lg">
                 {dict.pages.work.intro}
               </p>

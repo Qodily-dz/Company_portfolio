@@ -1,7 +1,7 @@
 "use client";
 
 import { Container } from "@/components/layout";
-import { Link, SectionLabel } from "@/components/ui";
+import { Link } from "@/components/ui";
 import { ContactRequests } from "@/components/contact/ContactRequests";
 import { siteConfig } from "@/config/site";
 import { useTranslations } from "@/lib/i18n";
@@ -18,12 +18,14 @@ export function ContactPage() {
     <div aria-label={dict.pages.contact.title}>
       {/* Intro */}
       <section className="relative overflow-hidden border-b border-border bg-background py-20 md:py-28 lg:py-32">
-        <div className="pointer-events-none absolute inset-y-0 end-0 w-1/3 bg-[linear-gradient(135deg,transparent_0%,transparent_42%,#e9e6f4_42%,#e9e6f4_100%)] opacity-80" aria-hidden />
+        <div className="precision-hero__grid" aria-hidden />
         <Container className="relative z-10">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(18rem,0.55fr)] lg:items-end lg:gap-20">
             <div>
-              <SectionLabel>{dict.pages.contact.title}</SectionLabel>
-              <h1 className="mt-6 max-w-4xl text-[clamp(2.8rem,8vw,6.8rem)] font-medium leading-[0.9] tracking-[-0.065em] text-foreground">
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-accent">
+                01 / {dict.pages.contact.title}
+              </p>
+              <h1 className="mt-7 max-w-4xl font-display text-[clamp(2.8rem,8vw,6.8rem)] font-medium leading-[0.9] tracking-[-0.065em] text-foreground">
                 {dict.contact.heading1}
                 <span className="block text-accent">{dict.contact.heading2Accent}</span>
               </h1>
@@ -70,7 +72,7 @@ export function ContactPage() {
                 <ul className="mt-4 flex flex-col gap-3 text-sm text-muted">
                   {dict.about.valuesList.slice(0, 3).map((v: { name: string }) => (
                     <li key={v.name} className="flex items-baseline gap-3">
-                      <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                      <span aria-hidden className="size-1.5 shrink-0 bg-accent" />
                       <span>{v.name}</span>
                     </li>
                   ))}

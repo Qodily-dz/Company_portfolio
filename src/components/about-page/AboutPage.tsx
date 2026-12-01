@@ -15,8 +15,9 @@ export function AboutPage() {
 
   return (
     <div aria-labelledby="about-page-title" className="overflow-hidden bg-background text-foreground">
-      <section className="border-b border-border bg-background py-20 sm:py-28 md:py-36">
-        <Container>
+      <section className="relative overflow-hidden border-b border-border bg-background py-20 sm:py-28 md:py-36">
+        <div className="precision-hero__grid" aria-hidden />
+        <Container className="relative z-10">
           <div className="grid gap-14 lg:grid-cols-[minmax(0,1.25fr)_minmax(16rem,0.75fr)] lg:gap-24">
             <div>
               <p className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-accent">
@@ -83,11 +84,11 @@ export function AboutPage() {
               <p className="mt-5 max-w-[12rem] text-sm leading-relaxed text-muted-more">{dict.pages.about.intro}</p>
             </div>
             <div className="grid border-t border-border md:grid-cols-2">
-              <article className="border-b border-border py-8 md:border-b-0 md:border-r md:pr-12 md:py-10">
+              <article className="border-b border-border py-8 md:border-b-0 md:border-e md:pe-12 md:py-10">
                 <h2 className="font-display text-4xl font-medium tracking-[-0.05em] text-accent sm:text-5xl">{dict.about.vision}</h2>
                 <p className="mt-8 max-w-lg text-xl leading-relaxed text-foreground">{dict.about.visionText}</p>
               </article>
-              <article className="py-8 md:pl-12 md:py-10">
+              <article className="py-8 md:ps-12 md:py-10">
                 <h2 className="font-display text-4xl font-medium tracking-[-0.05em] text-foreground sm:text-5xl">{dict.about.mission}</h2>
                 <p className="mt-8 max-w-lg text-xl leading-relaxed text-muted">{dict.about.missionText}</p>
               </article>

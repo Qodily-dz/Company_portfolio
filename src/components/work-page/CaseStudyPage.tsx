@@ -57,8 +57,9 @@ export function CaseStudyPage({ project, dict }: CaseStudyPageProps) {
   const { prev, next } = getAdjacentProjects(project.id);
 
   return (
-    <div className="bg-[#f7f7f9] text-[#000]">
-      <section className="relative overflow-hidden border-b border-[#d8d8df] bg-[#f7f7f9]">
+    <div className="bg-background text-foreground">
+      <section className="relative overflow-hidden border-b border-border bg-background">
+        <div className="precision-hero__grid" aria-hidden />
         <Container className="relative z-10 py-16 md:py-24 lg:py-28">
           <div className="grid gap-14 lg:grid-cols-[minmax(0,0.86fr)_minmax(22rem,1.14fr)] lg:items-center lg:gap-20">
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}>
@@ -77,9 +78,8 @@ export function CaseStudyPage({ project, dict }: CaseStudyPageProps) {
               </div>
             </motion.div>
 
-            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.1 }} className="relative lg:pe-8">
-              <div aria-hidden className="absolute -inset-x-3 -bottom-3 top-3 border border-[#d8d8df] bg-white/45 lg:-inset-x-5 lg:-bottom-5 lg:top-5" />
-              <div className="relative border border-[#000] bg-[#101114] p-2 shadow-[12px_12px_0_0_#201a8b]">
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.1 }} className="relative">
+              <div className="relative border border-border bg-white p-2">
                 <div className="relative aspect-[4/3] overflow-hidden bg-[#08090b]">
                   <Image src={image} alt={title} fill priority sizes="(max-width: 1024px) 100vw, 52vw" className="object-cover object-top transition-transform duration-700 hover:scale-[1.02]" />
                   <div aria-hidden className="absolute inset-0 bg-gradient-to-tr from-black/35 via-transparent to-white/10" />

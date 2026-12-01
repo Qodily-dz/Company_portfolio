@@ -14,11 +14,12 @@ export function ServicesPage() {
 
   return (
     <div aria-labelledby="services-page-title" className="overflow-hidden bg-background text-foreground">
-      <section className="border-b border-border bg-background py-20 sm:py-28 md:py-36">
-        <Container>
+      <section className="relative overflow-hidden border-b border-border bg-background py-20 sm:py-28 md:py-36">
+        <div className="precision-hero__grid" aria-hidden />
+        <Container className="relative z-10">
           <div className="grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.7fr)] lg:items-end lg:gap-24">
             <div>
-              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-accent">{dict.pages.services.title}</p>
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-accent">01 / {dict.pages.services.title}</p>
               <h1 id="services-page-title" className="mt-7 max-w-5xl font-display text-[clamp(3.4rem,8vw,8rem)] font-medium leading-[0.86] tracking-[-0.07em]">
                 {dict.services.heading1} {dict.services.heading2Accent}
               </h1>

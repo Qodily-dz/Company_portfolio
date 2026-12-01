@@ -66,7 +66,7 @@ export function ServicePacks() {
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {packs.map((pack) => (
                   <article key={pack.id} className={`relative flex min-h-[22rem] flex-col border p-6 transition-transform hover:-translate-y-1 ${pack.featured ? "border-[#000] bg-[#000] text-white" : "border-border bg-white text-foreground"}`}>
-                    {pack.featured && <span className="absolute right-5 top-5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/65">Selected plan</span>}
+                    {pack.featured && <span className="absolute end-5 top-5 font-mono text-[9px] uppercase tracking-[0.16em] text-white/65">Selected plan</span>}
                     <div className={`font-mono text-[10px] uppercase tracking-[0.18em] ${pack.featured ? "text-white/65" : "text-accent"}`}>{pack.featured ? "01" : "PLAN"}</div>
                     <h3 className="mt-7 max-w-[12rem] text-2xl font-semibold leading-none tracking-[-0.045em]">{pack.name}</h3>
                     <p className={`mt-5 text-sm leading-relaxed ${pack.featured ? "text-white/75" : "text-muted"}`}>{pack.description}</p>
