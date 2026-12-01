@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/shell/SiteShell";
-import { Container } from "@/components/layout";
-import { SectionLabel } from "@/components/ui";
 import { Process } from "@/components/sections/process";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
@@ -62,21 +60,6 @@ export default async function ProcessRoute({ params }: Props) {
         ])}
       />
       <JsonLd data={organizationSchema(dict)} />
-      {/* Page intro */}
-      <section className="relative overflow-hidden pt-24 md:pt-32">
-        <div className="absolute inset-0 bg-[radial-gradient(100%_80%_at_50%_0%,#0b1018_0%,#030405_65%)]" />
-        <Container className="relative z-10">
-          <SectionLabel>{dict.pages.process.title}</SectionLabel>
-          <h1 className="mt-6 max-w-4xl text-[clamp(2.6rem,9vw,7rem)] font-medium uppercase leading-[0.92] tracking-[-0.03em] text-foreground">
-            {dict.process.heading1}
-            <span className="block text-accent">{dict.process.heading2}</span>
-          </h1>
-          <p className="mt-8 max-w-2xl text-lg leading-relaxed text-muted">
-            {dict.pages.process.intro}
-          </p>
-        </Container>
-      </section>
-      {/* The sequential interactive process */}
       <Process />
     </SiteShell>
   );
