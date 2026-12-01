@@ -326,6 +326,13 @@ body {
   color: #000000;
   background: #ffffff;
   border: 1px solid #d8d8df;
+  box-shadow: 0 1.5rem 3.5rem rgba(32, 26, 139, 0.045);
+  transition: border-color 400ms ease, box-shadow 400ms ease;
+}
+
+.precision-hero__layers:hover {
+  border-color: rgba(41, 33, 143, 0.35);
+  box-shadow: 0 1.75rem 4rem rgba(32, 26, 139, 0.09);
 }
 
 .precision-hero__layers-header,
@@ -366,9 +373,50 @@ body {
   overflow: hidden;
 }
 
+.precision-hero__layers-media::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(105deg, transparent 38%, rgba(41, 33, 143, 0.12) 50%, transparent 62%);
+  opacity: 0.35;
+  transform: translateX(-115%);
+  animation: precision-map-scan 10s ease-in-out 1.2s infinite;
+}
+
 .precision-hero__layers-media img {
   object-fit: contain;
   object-position: center;
+  animation: precision-map-float 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes precision-map-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate3d(0, -0.3rem, 0) scale(1.008);
+  }
+}
+
+@keyframes precision-map-scan {
+  0%,
+  18% {
+    transform: translateX(-115%);
+  }
+
+  52%,
+  68% {
+    transform: translateX(115%);
+  }
+
+  100% {
+    transform: translateX(115%);
+  }
 }
 
 .precision-hero__cut {
@@ -1095,6 +1143,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .precision-hero__layers,
+  .precision-hero__layers-media img,
+  .precision-hero__layers-media::after,
   .precision-hero__cut-image,
   .precision-work-item__media img,
   .precision-button,
@@ -1103,8 +1154,13 @@ body {
   }
 
   .precision-hero__cut:hover .precision-hero__cut-image,
-  .precision-work-item__link:hover .precision-work-item__media img {
+  .precision-work-item__link:hover .precision-work-item__media img,
+  .precision-hero__layers-media img {
     transform: none !important;
+  }
+
+  .precision-hero__layers-media::after {
+    opacity: 0;
   }
 }
 
