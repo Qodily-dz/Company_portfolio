@@ -71,20 +71,16 @@ export function PrecisionHome() {
               <div className="precision-hero__artifact-orbit" aria-hidden />
               <div className="precision-hero__artifact-cut" aria-hidden />
               <div className="precision-hero__artifact-mark">
-                <Image src="/brand/qodily-monogram-white.svg" alt="Qodily" width={440} height={440} priority />
-              </div>
-              <div className="precision-hero__artifact-wordmark" aria-hidden>
-                <span>Qodily</span>
-                <small>Build / Design / Scale</small>
+                <Image src="/brand/qodily-monogram-black.svg" alt="Qodily" width={440} height={440} priority />
               </div>
               <div className="precision-hero__artifact-caption" aria-hidden>
-                <span>Systems for real work</span>
-                <span>01 / 01</span>
+                <span>Qodily brand mark</span>
+                <span>Build / Design / Scale</span>
               </div>
             </div>
             <div className="precision-hero__folio" aria-hidden>
               <span>Qodily / Brand system</span>
-              <span>Build · Design · Scale</span>
+              <span>01 / 01</span>
             </div>
           </motion.div>
         </div>
