@@ -1,141 +1,156 @@
 "use client";
 
+import Link from "next/link";
 import { Container } from "@/components/layout";
-import { SectionLabel } from "@/components/ui";
-import { useTranslations } from "@/lib/i18n";
+import { useLocale, useTranslations } from "@/lib/i18n";
 
 /**
- * Dedicated /about page — editorial and human, deliberately free of heavy
- * WebGL. Vision, mission, values, story and approach read as a long-form
- * narrative with a distinct personality from the homepage.
+ * About page — a reading-led expression of the Qodily editorial system.
+ * The page uses rules, alignment and scale to create hierarchy; content does
+ * the visual work instead of gradients or a grid of decorative cards.
  */
 export function AboutPage() {
   const dict = useTranslations();
+  const locale = useLocale();
 
   return (
-    <div aria-label={dict.pages.about.title}>
-      {/* Editorial intro */}
-      <section className="relative overflow-hidden py-24 md:py-32">
-        <div className="absolute inset-0 bg-[radial-gradient(100%_80%_at_50%_0%,#0b1018_0%,#030405_65%)]" />
-        <Container className="relative z-10">
-          <SectionLabel>{dict.pages.about.title}</SectionLabel>
-          <h1 className="mt-6 max-w-4xl text-[clamp(2.6rem,8vw,6.5rem)] font-medium uppercase leading-[0.95] tracking-[-0.03em] text-foreground">
-            {dict.about.headingLines[0]}
-            <span className="block">{dict.about.headingLines[1]}</span>
-            <span className="block text-accent">{dict.about.headingLines[2]}</span>
-          </h1>
-          <p className="mt-10 max-w-2xl text-xl leading-relaxed text-muted">
-            {dict.pages.about.intro}
-          </p>
-          <div className="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xl font-medium uppercase tracking-[0.04em] text-foreground">
-            {Object.values(dict.pillars).map((pillar, i) => (
-              <span key={pillar} className="inline-flex items-baseline gap-3">
-                {i > 0 && (
-                  <span aria-hidden className="text-accent">
-                    +
-                  </span>
-                )}
-                <span>{pillar}</span>
-              </span>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Story / body */}
-      <section className="border-t border-border py-20 md:py-28">
+    <div aria-labelledby="about-page-title" className="overflow-hidden bg-background text-foreground">
+      <section className="border-b border-border bg-background py-20 sm:py-28 md:py-36">
         <Container>
-          <div className="grid gap-12 md:grid-cols-5">
-            <div className="text-xs font-medium uppercase tracking-[0.2em] text-muted md:col-span-1">
-              + 01
-            </div>
-            <div className="md:col-span-4">
-              <p className="max-w-3xl text-lg leading-relaxed text-muted">
-                {dict.about.body}
+          <div className="grid gap-14 lg:grid-cols-[minmax(0,1.25fr)_minmax(16rem,0.75fr)] lg:gap-24">
+            <div>
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-accent">
+                01 / {dict.pages.about.title}
               </p>
+              <h1
+                id="about-page-title"
+                className="mt-7 max-w-5xl font-display text-[clamp(3rem,8vw,7.5rem)] font-medium leading-[0.9] tracking-[-0.065em] text-foreground"
+              >
+                {dict.about.headingLines[0]}
+                <span className="block">{dict.about.headingLines[1]}</span>
+                <span className="block text-accent">{dict.about.headingLines[2]}</span>
+              </h1>
             </div>
-          </div>
-        </Container>
-      </section>
 
-      {/* Vision & Mission */}
-      <section className="border-t border-border py-20 md:py-28">
-        <Container>
-          <div className="grid gap-12 md:grid-cols-2 md:gap-16">
-            <div className="group relative overflow-hidden rounded-2xl border border-accent/30 bg-[linear-gradient(135deg,rgba(43,108,181,0.13),rgba(11,16,24,0.25)_55%,rgba(3,4,5,0.7))] p-7 md:p-9">
-              <span className="pointer-events-none absolute -right-2 -top-7 font-mono text-[9rem] font-medium leading-none text-accent/[0.07] transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1" aria-hidden>
-                02
-              </span>
-              <div className="relative text-xs font-medium uppercase tracking-[0.2em] text-accent">
-                02 / {dict.about.vision}
-              </div>
-              <p className="relative mt-12 max-w-md text-[clamp(1.3rem,2.6vw,2rem)] font-light leading-relaxed tracking-[-0.01em] text-foreground">
-                {dict.about.visionText}
+            <div className="flex flex-col justify-end lg:pb-2">
+              <p className="max-w-md text-lg leading-relaxed text-muted">
+                {dict.pages.about.intro}
               </p>
-            </div>
-            <div className="group relative overflow-hidden rounded-2xl border border-border bg-surface/45 p-7 md:p-9">
-              <span className="pointer-events-none absolute -right-2 -top-7 font-mono text-[9rem] font-medium leading-none text-foreground/[0.035] transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1" aria-hidden>
-                03
-              </span>
-              <div className="relative text-xs font-medium uppercase tracking-[0.2em] text-muted">
-                03 / {dict.about.mission}
-              </div>
-              <p className="relative mt-12 max-w-md text-[clamp(1.3rem,2.6vw,2rem)] font-light leading-relaxed tracking-[-0.01em] text-muted">
-                {dict.about.missionText}
-              </p>
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      {/* Approach */}
-      <section className="border-t border-border py-20 md:py-28">
-        <Container>
-          <div className="text-xs font-medium uppercase tracking-[0.2em] text-muted">
-            + 04
-          </div>
-          <h2 className="mt-4 max-w-3xl text-[clamp(2.2rem,6vw,4rem)] font-medium uppercase leading-[0.95] tracking-[-0.03em] text-foreground">
-            {dict.pages.about.approachHeading}
-          </h2>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {dict.pages.about.approach.map((a, i) => (
-              <div key={i} className="group rounded-xl border border-border bg-surface/30 p-6 transition-colors duration-300 hover:border-accent/50 hover:bg-surface/60">
-                <div className="font-mono text-sm text-accent">
-                  {String(i + 1).padStart(2, "0")}
-                </div>
-                <div className="mt-8 h-px w-8 bg-border-strong transition-all duration-300 group-hover:w-full group-hover:bg-accent/70" aria-hidden />
-                <p className="mt-5 text-[15px] leading-relaxed text-muted">{a}</p>
-              </div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* Values */}
-      <section className="border-t border-border py-20 md:py-28">
-        <Container>
-          <div className="text-xs font-medium uppercase tracking-[0.2em] text-muted">
-            + 05
-          </div>
-          <h2 className="mt-4 text-[clamp(2.2rem,6vw,4rem)] font-medium uppercase leading-[0.95] tracking-[-0.03em] text-foreground">
-            {dict.about.values}
-          </h2>
-          <div className="mt-10">
-            {dict.about.valuesList.map((v: { name: string; meaning: string }, i: number) => (
-              <div key={v.name} className="border-b border-border py-6">
-                <div className="flex items-baseline gap-4 md:gap-6">
-                  <span className="font-mono text-sm text-accent">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="text-[clamp(1.9rem,5vw,3.5rem)] font-medium uppercase leading-none tracking-[-0.02em] text-foreground">
-                    {v.name}
-                  </span>
-                </div>
-                <p className="mt-4 max-w-2xl pl-8 text-[15px] leading-relaxed text-muted md:pl-14">
-                  {v.meaning}
+              <div className="mt-10 border-t border-border pt-5">
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-more">
+                  {dict.about.disciplinesIntro}
                 </p>
+                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-foreground">
+                  {Object.values(dict.pillars).map((pillar, index) => (
+                    <span key={pillar} className="inline-flex items-center gap-4">
+                      {index > 0 && <span className="text-accent" aria-hidden>+</span>}
+                      {pillar}
+                    </span>
+                  ))}
+                </div>
               </div>
-            ))}
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-b border-border py-20 sm:py-24 md:py-32">
+        <Container>
+          <div className="grid gap-12 lg:grid-cols-[minmax(12rem,0.34fr)_minmax(0,1fr)] lg:gap-24">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent">02 / {dict.pages.about.storyHeading}</p>
+              <p className="mt-5 max-w-[14rem] text-sm leading-relaxed text-muted-more">{dict.about.body}</p>
+            </div>
+            <div className="max-w-3xl">
+              {dict.pages.about.story.map((paragraph, index) => (
+                <p
+                  key={paragraph}
+                  className={`text-[clamp(1.35rem,2.6vw,2.35rem)] leading-[1.15] tracking-[-0.035em] text-foreground ${index > 0 ? "mt-10 border-t border-border pt-10" : ""}`}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-b border-border py-20 sm:py-24 md:py-32">
+        <Container>
+          <div className="grid gap-10 lg:grid-cols-[0.34fr_1fr] lg:gap-24">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent">03 / {dict.about.vision}</p>
+              <p className="mt-5 max-w-[12rem] text-sm leading-relaxed text-muted-more">{dict.pages.about.intro}</p>
+            </div>
+            <div className="grid border-t border-border md:grid-cols-2">
+              <article className="border-b border-border py-8 md:border-b-0 md:border-r md:pr-12 md:py-10">
+                <h2 className="font-display text-4xl font-medium tracking-[-0.05em] text-accent sm:text-5xl">{dict.about.vision}</h2>
+                <p className="mt-8 max-w-lg text-xl leading-relaxed text-foreground">{dict.about.visionText}</p>
+              </article>
+              <article className="py-8 md:pl-12 md:py-10">
+                <h2 className="font-display text-4xl font-medium tracking-[-0.05em] text-foreground sm:text-5xl">{dict.about.mission}</h2>
+                <p className="mt-8 max-w-lg text-xl leading-relaxed text-muted">{dict.about.missionText}</p>
+              </article>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-b border-border py-20 sm:py-24 md:py-32">
+        <Container>
+          <div className="grid gap-12 lg:grid-cols-[0.34fr_1fr] lg:gap-24">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent">04 / {dict.pages.about.approachHeading}</p>
+              <h2 className="mt-5 max-w-xs font-display text-4xl font-medium leading-[0.95] tracking-[-0.055em] text-foreground sm:text-5xl">
+                {dict.pages.about.approachHeading}
+              </h2>
+            </div>
+            <div className="border-t border-border">
+              {dict.pages.about.approach.map((item, index) => (
+                <div key={item} className="grid gap-4 border-b border-border py-7 md:grid-cols-[5rem_1fr] md:gap-8 md:py-9">
+                  <span className="font-mono text-xs text-accent">0{index + 1}</span>
+                  <p className="max-w-2xl text-xl leading-relaxed text-foreground">{item}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-b border-border py-20 sm:py-24 md:py-32">
+        <Container>
+          <div className="grid gap-12 lg:grid-cols-[0.34fr_1fr] lg:gap-24">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent">05 / {dict.about.values}</p>
+              <h2 className="mt-5 font-display text-4xl font-medium leading-[0.95] tracking-[-0.055em] text-foreground sm:text-5xl">{dict.about.values}</h2>
+            </div>
+            <div className="border-t border-border">
+              {dict.about.valuesList.map((value, index) => (
+                <div key={value.name} className="grid gap-4 border-b border-border py-7 md:grid-cols-[5rem_minmax(11rem,0.7fr)_1fr] md:items-baseline md:gap-8 md:py-9">
+                  <span className="font-mono text-xs text-accent">0{index + 1}</span>
+                  <h3 className="font-display text-3xl font-medium tracking-[-0.045em] text-foreground sm:text-4xl">{value.name}</h3>
+                  <p className="max-w-xl text-base leading-relaxed text-muted">{value.meaning}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <section className="bg-[#201A8B] py-16 text-white sm:py-20 md:py-24">
+        <Container>
+          <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/70">06 / {dict.pages.home.finalCtaLabel}</p>
+              <h2 className="mt-5 max-w-2xl font-display text-[clamp(2.5rem,6vw,5rem)] font-medium leading-[0.92] tracking-[-0.06em]">{dict.pages.home.finalCtaHeading}</h2>
+            </div>
+            <Link
+              href={`/${locale}/contact`}
+              className="inline-flex w-fit items-center gap-4 border border-white bg-white px-5 py-3 text-sm font-semibold text-[#201A8B] transition-colors hover:bg-transparent hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              {dict.pages.home.startProject}
+              <span aria-hidden>↗</span>
+            </Link>
           </div>
         </Container>
       </section>
