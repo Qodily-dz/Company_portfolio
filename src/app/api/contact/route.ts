@@ -2,12 +2,10 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { siteConfig } from "@/config/site";
 import {
-  BUDGET_OPTIONS,
   BUILD_OPTIONS,
   NEED_OPTIONS,
   OBJECTIVE_MAX_LENGTH,
   OBJECTIVE_MIN_LENGTH,
-  TIMELINE_OPTIONS,
 } from "@/lib/contact";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -59,9 +57,6 @@ export async function POST(request: Request) {
   ) {
     faults.push("needs");
   }
-  if (!isOneOf(body.budget, BUDGET_OPTIONS)) faults.push("budget");
-  if (!isOneOf(body.timeline, TIMELINE_OPTIONS)) faults.push("timeline");
-
   const contact = body.contact as Record<string, unknown> | undefined;
   if (!contact || !isStr(contact.name, MAX_NAME) || !contact.name.trim()) {
     faults.push("name");
@@ -116,8 +111,6 @@ export async function POST(request: Request) {
         `What are you building: ${body.build as string}`,
         `Objective: ${body.objective as string}`,
         `Needs: ${needs}`,
-        `Budget: ${body.budget as string}`,
-        `Timeline: ${body.timeline as string}`,
         ``,
         `Name: ${contact?.name as string}`,
         `Email: ${contact?.email as string}`,
