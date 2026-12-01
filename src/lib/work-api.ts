@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { PROJECTS, type Project } from "@/lib/work";
+import { PROJECTS, sortProjectsByImportance, type Project } from "@/lib/work";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -69,7 +69,10 @@ export async function fetchProjects(
     const seen = new Set(fromApi.map((p) => p.id));
     const bundledOnly = PROJECTS.filter((p) => !seen.has(p.id));
 
-    return { items: [...fromApi, ...bundledOnly], source: "api" };
+    return {
+      items: sortProjectsByImportance([...fromApi, ...bundledOnly]),
+      source: "api",
+    };
   } catch {
     return { items: PROJECTS, source: "static" };
   }

@@ -29,7 +29,57 @@ export type Project = {
   isProduction?: boolean;
 };
 
-export const PROJECTS: Project[] = [
+/**
+ * The work index is curated by business impact and proof of delivery rather
+ * than by import order. Keep this list explicit so new projects cannot jump
+ * into the featured area just because they were appended to the data file.
+ */
+const PROJECT_IMPORTANCE = [
+  "business-portal",
+  "qoomily",
+  "ecommerce-suite",
+  "geststock",
+  "my-voucher-booking",
+  "tcs-informatique",
+  "permata-bangun-indo",
+  "fedelo",
+  "geststock-simple",
+  "le-100-studio",
+  "parasante",
+  "oubeats-records",
+  "mohamed-cherif-bouanaka",
+  "raid-vision",
+  "restaurant-management",
+  "e-commerce",
+  "saas-dashboard",
+  "business-crm",
+  "medical-appointments",
+  "school-management",
+] as const;
+
+const PROJECT_IMPORTANCE_MAP: ReadonlyMap<string, number> = new Map(
+  PROJECT_IMPORTANCE.map((id, index) => [id, index] as const),
+);
+
+export const FEATURED_PROJECT_IDS = [
+  "business-portal",
+  "qoomily",
+] as const;
+
+export function sortProjectsByImportance<T extends Pick<Project, "id">>(
+  projects: T[],
+): T[] {
+  return projects
+    .map((project, index) => ({ project, index }))
+    .sort((a, b) => {
+      const aRank = PROJECT_IMPORTANCE_MAP.get(a.project.id) ?? Number.MAX_SAFE_INTEGER;
+      const bRank = PROJECT_IMPORTANCE_MAP.get(b.project.id) ?? Number.MAX_SAFE_INTEGER;
+      return aRank - bRank || a.index - b.index;
+    })
+    .map(({ project }) => project);
+}
+
+const PROJECT_SOURCE: Project[] = [
   {
     id: "geststock-simple",
     title: "GestStock Simple",
@@ -323,6 +373,8 @@ export const PROJECTS: Project[] = [
   },
   ...PORTFOLIO_PROJECTS,
 ];
+
+export const PROJECTS: Project[] = sortProjectsByImportance(PROJECT_SOURCE);
 
 /** Resolves a project by its route slug (the id doubles as the slug). */
 export function getProjectBySlug(slug: string): Project | undefined {
