@@ -1,10 +1,8 @@
+import { PORTFOLIO_PROJECTS } from "./portfolio-projects";
+
 /**
- * Qodily Lab — a collection of conceptual projects.
- *
- * IMPORTANT: These are clearly-labelled conceptual explorations owned by
- * Qodily Lab, NOT commissioned client work. No clients, results or metrics
- * are fabricated. Outcomes are written qualitatively and the status of every
- * project is "Concept".
+ * Qodily's project index combines the original product work with the
+ * screenshot-backed projects imported from the companion portfolio.
  */
 export type Project = {
   id: string;
@@ -53,7 +51,7 @@ export const PROJECTS: Project[] = [
     technology: ["React 19", "TypeScript", "Laravel", "MySQL", "TanStack Query"],
     outcome:
       "The entry tier of a two-edition product line: a small store runs the simple build and moves to the detailed one without relearning the system.",
-    accent: { a: "#4a8fd8", b: "#2b6cb5" },
+    accent: { a: "#201a8b", b: "#8b83d8" },
     span: "md:col-span-6",
     badge: "Produit",
     isProduction: true,
@@ -79,7 +77,7 @@ export const PROJECTS: Project[] = [
     technology: ["React 19", "TypeScript", "Laravel", "MySQL", "TanStack Query"],
     outcome:
       "A complete stock-and-till system for medical retail: the full edition, adding a returns desk and per-shop configuration on top of the shared core.",
-    accent: { a: "#2b6cb5", b: "#4a8fd8" },
+    accent: { a: "#201a8b", b: "#b7a9d2" },
     span: "md:col-span-6",
     badge: "Produit",
     isProduction: true,
@@ -205,7 +203,7 @@ export const PROJECTS: Project[] = [
     technology: ["Next.js", "Node.js", "PostgreSQL", "WebSockets"],
     outcome:
       "Concept: the design removes the shared friction of a busy service by replacing paper and phone with one ordered workflow. To be validated with a live venue before build.",
-    accent: { a: "#2b6cb5", b: "#5fa3e0" },
+    accent: { a: "#201a8b", b: "#8b83d8" },
     span: "md:col-span-7",
   },
   {
@@ -228,7 +226,7 @@ export const PROJECTS: Project[] = [
     technology: ["Next.js", "Stripe", "PostgreSQL", "TypeScript"],
     outcome:
       "Concept: the flow turns a manual, chat-based sales process into a self-serve store, freeing the team to focus on products rather than re-keying orders.",
-    accent: { a: "#4a8fd8", b: "#2b6cb5" },
+    accent: { a: "#201a8b", b: "#b7a9d2" },
     span: "md:col-span-5",
   },
   {
@@ -251,7 +249,7 @@ export const PROJECTS: Project[] = [
     technology: ["Next.js", "Supabase", "Tailwind", "OpenAI API"],
     outcome:
       "Concept: focuses a sales team on follow-up consistency — a reliably recorded next step for every relationship — rather than reporting busywork.",
-    accent: { a: "#2b6cb5", b: "#5fa3e0" },
+    accent: { a: "#201a8b", b: "#8b83d8" },
     span: "md:col-span-4",
   },
   {
@@ -274,7 +272,7 @@ export const PROJECTS: Project[] = [
     technology: ["Next.js", "PostgreSQL", "Node.js"],
     outcome:
       "Concept: aims to reduce no-shows and phone time by shifting booking and reminders to self-service — to be measured with a pilot clinic.",
-    accent: { a: "#142a4a", b: "#2b6cb5" },
+    accent: { a: "#201a8b", b: "#b7a9d2" },
     span: "md:col-span-4",
   },
   {
@@ -297,7 +295,7 @@ export const PROJECTS: Project[] = [
     technology: ["Next.js", "PostgreSQL", "React"],
     outcome:
       "Concept: replaces duplicated paper records with one structured source of truth for a school — to be piloted with staff feedback.",
-    accent: { a: "#142a4a", b: "#4a8fd8" },
+    accent: { a: "#201a8b", b: "#8b83d8" },
     span: "md:col-span-4",
   },
   {
@@ -320,9 +318,10 @@ export const PROJECTS: Project[] = [
     technology: ["Next.js", "D3", "TypeScript"],
     outcome:
       "Concept: reframes reporting from more data to usable clarity — the usefulness to be confirmed with the team in early sessions.",
-    accent: { a: "#4a8fd8", b: "#2b6cb5" },
+    accent: { a: "#201a8b", b: "#b7a9d2" },
     span: "md:col-span-7",
   },
+  ...PORTFOLIO_PROJECTS,
 ];
 
 /** Resolves a project by its route slug (the id doubles as the slug). */
