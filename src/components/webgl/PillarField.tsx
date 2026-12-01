@@ -97,13 +97,13 @@ const GROW_INT = /* glsl */ `
 `;
 
 const STATES: MorphState[] = [
-  { body: BUILD, color: "#173b68", interact: BUILD_INT },
-  { body: DESIGN, color: "#2b5c91", interact: DESIGN_INT },
-  { body: GROW, color: "#0b1d35", interact: GROW_INT },
+  { body: BUILD, color: "#201a8b", interact: BUILD_INT },
+  { body: DESIGN, color: "#8b83d8", interact: DESIGN_INT },
+  { body: GROW, color: "#4037b7", interact: GROW_INT },
 ];
 
 const FALLBACK = (
-  <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#0b1018_0%,#030405_60%)]" />
+  <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#201a8b_0%,#000000_58%)]" />
 );
 
 function Morpher({ quality, reduced, target }: { quality: Quality; reduced: boolean; target: number }) {
