@@ -67,34 +67,15 @@ export function PrecisionHome() {
             transition={{ duration: reduceMotion ? 0 : 0.9, delay: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
           >
             <div className="precision-hero__layers" role="img" aria-label="Qodily operating system layers">
-              <div className="precision-hero__layers-heading" aria-hidden>
-                <span>Qodily system map</span>
-                <span>01 / 03</span>
-              </div>
               <div className="precision-hero__layers-media">
                 <Image
-                  src="/brand/qodily-system-map.png"
-                  alt="Three connected isometric layers representing Qodily's operating system"
+                  src="/brand/qodily-system-map-annotated.png"
+                  alt="Annotated isometric map of Qodily's Build, Design, and Grow operating system layers"
                   fill
                   priority
                   quality={92}
                   sizes="(max-width: 900px) 100vw, 55vw"
                 />
-              </div>
-              <div className="precision-hero__annotations" aria-label="Qodily capability annotations">
-                {capabilities.map((capability, index) => (
-                  <div className={`precision-hero__annotation precision-hero__annotation--${index + 1}`} key={capability.label}>
-                    <span>0{index + 1}</span>
-                    <span>
-                      <strong>{capability.label}</strong>
-                      <small>{capability.tagline}</small>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="precision-hero__layers-caption">
-                <span>One connected system</span>
-                <span>Build · Design · Grow</span>
               </div>
             </div>
           </motion.div>
