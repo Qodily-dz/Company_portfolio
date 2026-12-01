@@ -577,13 +577,13 @@ body {
 
 .precision-work-item__media {
   position: relative;
-  aspect-ratio: 1.18 / 1;
+  aspect-ratio: 1876 / 770;
   overflow: hidden;
   background: #111216;
 }
 
 .precision-work-item--2 .precision-work-item__media {
-  aspect-ratio: 0.96 / 1;
+  aspect-ratio: 2392 / 1425;
 }
 
 .precision-work-item__media img {
