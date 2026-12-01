@@ -1,24 +1,25 @@
 export const colors = {
-  background: "#030405",
-  secondary: "#070A0F",
-  surface: "#0B1018",
-  surfaceElevated: "#101722",
+  background: "#08090B",
+  secondary: "#101114",
+  surface: "#15161A",
+  surfaceElevated: "#242529",
   foreground: "#FFFFFF",
   foregroundSoft: "#D5DAE1",
   muted: "#7D8795",
   mutedMore: "#5B6470",
-  accent: "#173B68",
-  accentSoft: "#2B5C91",
-  accentDim: "#0B1D35",
-  deepBlue: "#071426",
-  darkBlue: "#0B1D35",
-  border: "#1A2130",
-  borderStrong: "#273247",
+  accent: "#29238C",
+  accentSoft: "#B7A9D2",
+  accentDim: "#1B185D",
+  deepBlue: "#29238C",
+  darkBlue: "#29238C",
+  border: "#292A2F",
+  borderStrong: "#404148",
 } as const;
 
 export const fontFamily = {
-  sans: "var(--font-geist-sans), system-ui, -apple-system, 'Segoe UI', sans-serif",
-  mono: "var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace",
+  sans: "var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif",
+  display: "var(--font-space-grotesk), system-ui, sans-serif",
+  mono: "var(--font-plex-mono), ui-monospace, 'SF Mono', Menlo, monospace",
 } as const;
 
 export const fontSize = {
