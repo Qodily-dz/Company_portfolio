@@ -111,8 +111,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                   className={cn(
                     "flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors",
                     isActive
-                      ? "bg-white/[.06] text-foreground"
-                      : "text-muted hover:bg-white/[.04] hover:text-foreground"
+                      ? "theme-menu-option-active text-foreground"
+                      : "theme-menu-option text-muted hover:text-foreground"
                   )}
                 >
                   {localeNames[locale]}

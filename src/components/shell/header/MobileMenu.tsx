@@ -41,8 +41,8 @@ function MenuIcon() {
 /**
  * A premium fullscreen mobile navigation.
  *
- * Editorial large-typography links (WORK / SERVICES / PROCESS / ABOUT /
- * INSIGHTS), a prominent START A PROJECT CTA, and social links — presented
+ * Editorial large-typography landing links (WORK / SERVICES / PROCESS /
+ * ABOUT), a prominent START A PROJECT CTA, and social links — presented
  * as an extension of the brand over a deep near-black surface. Rendered as an
  * overlay with staggered reveals, body scroll lock, and focus trapping. The
  * trigger button and the language dropdown live in the header row.
@@ -55,7 +55,7 @@ export function MobileMenu() {
   const prefersReducedMotion = useReducedMotion();
   const dict = useTranslations();
   const locale = useLocale();
-  const navItems = getMainNav(dict, locale).slice(0, 5); // Work, Services, Process, About, Insights
+  const navItems = getMainNav(dict, locale);
 
   const toggle = () => setOpen((v) => !v);
 
@@ -114,7 +114,7 @@ export function MobileMenu() {
         aria-expanded={open}
         aria-controls="site-mobile-menu"
         aria-label={open ? dict.common.close : dict.common.openMenu}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white/[.06] lg:hidden"
+        className="mobile-menu-trigger inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors lg:hidden"
       >
         {open ? <CloseIcon /> : <MenuIcon />}
       </button>
@@ -129,15 +129,24 @@ export function MobileMenu() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.3, ease: EASE }}
-            style={{ backgroundColor: "rgba(3,4,5,0.98)" }}
+            style={{ backgroundColor: "var(--theme-menu-bg)" }}
             role="dialog"
             aria-modal="true"
             aria-label={dict.common.mainMenu}
           >
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label={dict.common.close}
+              className="absolute right-6 top-6 z-10 inline-flex h-12 w-12 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:border-accent hover:text-accent"
+            >
+              <CloseIcon />
+            </button>
+
             {/* Ambient radial accent top-center */}
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 -top-40 h-96 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(23,59,104,0.28),transparent)]"
+              className="mobile-menu-ambient pointer-events-none absolute inset-x-0 -top-40 h-96"
             />
 
             <div className="relative flex h-full flex-col overflow-y-auto px-7 pb-10 pt-28">
@@ -191,7 +200,7 @@ export function MobileMenu() {
                     href={`/${locale}/contact`}
                     ref={firstFocusRef}
                     onClick={() => setOpen(false)}
-                    className="inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-7 text-sm font-semibold text-background transition-colors hover:bg-white/90"
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-7 text-sm font-semibold text-background transition-colors hover:bg-foreground-soft"
                   >
                     {dict.nav.startAProject}
                     <span aria-hidden>→</span>

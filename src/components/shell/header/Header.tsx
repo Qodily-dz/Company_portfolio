@@ -10,27 +10,26 @@ import { useTranslations, useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { MobileMenu } from "./MobileMenu";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /**
- * Header — two states.
+ * Landing-page header — two quiet states.
  *
  * TOP (scrollY <= 48): full-height (88px) transparent bar integrated with the
  * hero — full logo, text nav, language dropdown, START A PROJECT → CTA.
  *
- * SCROLLED: a gently compacted floating glass bar. Not icon-only and never
- * pushes content: the full logo stays, only slightly smaller, so it is never
- * cropped. Height ~64px, translucent blur + subtle border, CTA becomes the
- * compact "GET STARTED →" pill.
+ * SCROLLED: a compact dark brand rail with the same logo, section anchors,
+ * language switcher, and one clear project CTA.
  */
 
-export function Header() {
+export function Header({ editorial = false }: { editorial?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const dict = useTranslations();
   const locale = useLocale();
-  const navItems = getMainNav(dict, locale).slice(0, 5);
+  const navItems = getMainNav(dict, locale);
 
   useEffect(() => {
     const onScroll = () => {
@@ -62,15 +61,11 @@ export function Header() {
           right: scrolled ? "max(0.75rem, env(safe-area-inset-right))" : "0px",
           top: scrolled ? "max(0.5rem, env(safe-area-inset-top))" : "0px",
           borderRadius: scrolled ? 20 : 0,
-          backgroundColor: scrolled
-            ? "rgba(7,10,15,0.78)"
-            : "rgba(3,4,5,0)",
+          backgroundColor: scrolled ? "var(--theme-header-bg)" : "transparent",
           boxShadow: scrolled
-            ? "0 8px 32px rgba(0,0,0,0.35)"
+            ? "var(--theme-header-shadow)"
             : "0 0 0 rgba(0,0,0,0)",
-          borderColor: scrolled
-            ? "rgba(39,50,71,0.6)"
-            : "rgba(39,50,71,0)",
+          borderColor: scrolled ? "var(--theme-header-border)" : "transparent",
         }}
         transition={{ duration: dur, ease: EASE }}
         className={cn(
@@ -78,7 +73,6 @@ export function Header() {
           "transition-[backdrop-filter] duration-500",
           scrolled ? "backdrop-blur-xl" : "backdrop-blur-none",
         )}
-        style={{ borderColor: "transparent" }}
       >
         <div
           className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-6 md:px-8 lg:px-12"
@@ -121,6 +115,7 @@ export function Header() {
 
           {/* RIGHT — language + CTA */}
           <div className="flex items-center gap-2 sm:gap-2.5">
+            {!editorial && <ThemeToggle />}
             <LanguageSwitcher />
 
             <motion.div
@@ -131,13 +126,14 @@ export function Header() {
               <Link
                 href={`/${locale}/contact`}
                 className={cn(
-                  "group inline-flex items-center gap-2 rounded-full transition-all duration-300",
+                  "group inline-flex items-center gap-2 transition-all duration-300",
+                  editorial ? "rounded-none" : "rounded-full",
                   scrolled
-                    ? "h-9 px-5 text-xs font-semibold bg-foreground text-background hover:bg-white/90"
+                    ? "h-9 px-5 text-xs font-semibold bg-foreground text-background hover:bg-foreground-soft"
                     : "h-10 px-6 text-sm font-medium border border-border-strong text-foreground hover:border-accent hover:text-accent-soft",
                 )}
               >
-                <span>{scrolled ? dict.nav.getStarted : dict.nav.startAProject}</span>
+                <span>{dict.nav.startAProject}</span>
                 <span
                   aria-hidden
                   className="transition-transform duration-200 group-hover:translate-x-0.5"

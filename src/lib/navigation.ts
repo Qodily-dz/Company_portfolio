@@ -3,14 +3,12 @@ export type NavItem = {
   href: string;
 };
 
-/** Primary site navigation shared by the header, mobile menu, and footer. */
+/** Primary landing-page navigation shared by the header, mobile menu, and footer. */
 export const mainNav: NavItem[] = [
   { label: "Work", href: "/work" },
-  { label: "Services", href: "/services" },
-  { label: "Process", href: "/process" },
-  { label: "About", href: "/about" },
-  { label: "Insights", href: "/insights" },
-  { label: "Contact", href: "/contact" },
+  { label: "Services", href: "#services" },
+  { label: "Process", href: "#process" },
+  { label: "About", href: "#about" },
 ];
 
 /** The three capability pillars, reused in nav and footer. */
@@ -38,7 +36,7 @@ export type Dictionary = {
   };
 };
 
-/** Locale-aware main navigation — dictionary labels with real route paths. */
+/** Locale-aware landing navigation. Work remains the only detail destination. */
 export function getMainNav(dict: Dictionary, locale?: string): NavItem[] {
   const base = locale ? `/${locale}` : "";
   return [
@@ -46,8 +44,6 @@ export function getMainNav(dict: Dictionary, locale?: string): NavItem[] {
     { label: dict.nav.services, href: `${base}/services` },
     { label: dict.nav.process, href: `${base}/process` },
     { label: dict.nav.about, href: `${base}/about` },
-    { label: dict.nav.insights, href: `${base}/insights` },
-    { label: dict.nav.contact, href: `${base}/contact` },
   ];
 }
 

@@ -10,7 +10,7 @@ export function SectionLabel({ children, className }: SectionLabelProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted",
+        "inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-accent-soft",
         className
       )}
     >
