@@ -16,6 +16,8 @@ export function PrecisionHome() {
   const featured = PROJECTS.filter((project) =>
     (FEATURED_IDS as readonly string[]).includes(project.id),
   );
+  const heroProject = featured[0];
+  const heroProjectCopy = heroProject ? dict.projects[heroProject.id] : undefined;
   const solutions = dict.transformation.rows.slice(0, 3);
   const capabilities = dict.servicesData.pillars.slice(0, 3);
   const approach = dict.process.stages.slice(0, 4);
@@ -66,22 +68,30 @@ export function PrecisionHome() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: reduceMotion ? 0 : 0.9, delay: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="precision-hero__artifact" aria-label="Qodily brand mark and operating principles">
-              <div className="precision-hero__artifact-grid" aria-hidden />
-              <div className="precision-hero__artifact-orbit" aria-hidden />
-              <div className="precision-hero__artifact-cut" aria-hidden />
-              <div className="precision-hero__artifact-mark">
-                <Image src="/brand/qodily-monogram-black.svg" alt="Qodily" width={440} height={440} priority />
-              </div>
-              <div className="precision-hero__artifact-caption" aria-hidden>
-                <span>Qodily brand mark</span>
-                <span>Build / Design / Scale</span>
-              </div>
-            </div>
-            <div className="precision-hero__folio" aria-hidden>
-              <span>Qodily / Brand system</span>
-              <span>01 / 01</span>
-            </div>
+            {heroProject ? (
+              <figure className="precision-hero__case">
+                <div className="precision-hero__case-head" aria-hidden>
+                  <span>Selected work</span>
+                  <span>01 / {heroProjectCopy?.category ?? heroProject.category}</span>
+                </div>
+                <div className="precision-hero__case-media">
+                  <Image
+                    src={heroProject.gallery?.[0]?.url ?? `/work/${heroProject.id}.png`}
+                    alt={`${heroProjectCopy?.title ?? heroProject.title} project preview`}
+                    fill
+                    priority
+                    sizes="(max-width: 900px) 100vw, 55vw"
+                  />
+                </div>
+                <figcaption className="precision-hero__case-caption">
+                  <div>
+                    <span className="precision-hero__case-kicker">{heroProjectCopy?.category ?? heroProject.category}</span>
+                    <strong>{heroProjectCopy?.title ?? heroProject.title}</strong>
+                  </div>
+                  <span className="precision-hero__case-summary">{heroProjectCopy?.summary ?? heroProject.summary}</span>
+                </figcaption>
+              </figure>
+            ) : null}
           </motion.div>
         </div>
         <a className="precision-scroll-cue" href="#work">

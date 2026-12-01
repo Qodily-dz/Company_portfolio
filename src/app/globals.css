@@ -173,7 +173,6 @@ body {
 .precision-section__index,
 .precision-capability__detail,
 .precision-hero__cut-note,
-.precision-hero__folio,
 .precision-work-item__meta > div > p {
   font-family: var(--font-plex-mono), ui-monospace, monospace;
   font-size: 0.68rem;
@@ -312,117 +311,122 @@ body {
 
 .precision-hero__visual {
   position: relative;
-  min-height: auto;
+  min-width: 0;
   padding: 1.5rem 0 2rem;
 }
 
-.precision-hero__artifact {
+.precision-hero__case {
   position: relative;
   z-index: 1;
-  min-height: clamp(24rem, 56vh, 36rem);
+  min-height: clamp(30rem, 66vh, 44rem);
+  margin: 0;
   overflow: hidden;
-  color: #000000;
-  background: #ffffff;
-  border: 1px solid #d8d8df;
-  isolation: isolate;
+  color: #ffffff;
+  background: #0b0b0d;
 }
 
-.precision-hero__artifact::before {
-  position: absolute;
-  top: -30%;
-  right: -18%;
-  z-index: -1;
-  width: 90%;
-  height: 90%;
-  content: "";
-  border: 1px solid rgba(32, 26, 139, 0.24);
-  border-radius: 50%;
-  transform: rotate(-26deg);
-}
-
-.precision-hero__artifact::after {
+.precision-hero__case::before {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
   content: "";
-  background: linear-gradient(135deg, transparent 0 62%, rgba(32, 26, 139, 0.12) 62.2% 62.6%, transparent 62.8%);
-  opacity: 1;
-}
-
-.precision-hero__artifact-grid {
-  position: absolute;
-  inset: 0;
-  opacity: 0.4;
-  background-image: linear-gradient(to right, rgba(8, 9, 11, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(8, 9, 11, 0.06) 1px, transparent 1px);
-  background-size: 20% 100%, 100% 20%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.58), transparent 30%, transparent 55%, rgba(0, 0, 0, 0.84));
   pointer-events: none;
 }
 
-.precision-hero__artifact-orbit {
+.precision-hero__case::after {
   position: absolute;
-  inset: 14% 8%;
-  border: 1px solid rgba(32, 26, 139, 0.16);
-  border-radius: 50%;
-  transform: rotate(28deg) skewX(-12deg);
-}
-
-.precision-hero__artifact-cut {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(145deg, transparent 0 58%, rgba(32, 26, 139, 0.38) 58.2% 58.5%, transparent 58.7%);
+  top: 0;
+  right: 1.25rem;
+  bottom: 0;
+  width: 1px;
+  z-index: 2;
+  content: "";
+  background: rgba(255, 255, 255, 0.35);
   pointer-events: none;
 }
 
-.precision-hero__artifact-mark {
+.precision-hero__case-head {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(48%, 16rem);
-  transform: translate(-50%, -54%);
-}
-
-.precision-hero__artifact-mark img {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-  filter: none;
-}
-
-.precision-hero__artifact-caption {
-  font-family: var(--font-plex-mono), ui-monospace, monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.precision-hero__artifact-caption {
-  position: absolute;
-  right: clamp(1.25rem, 4vw, 3rem);
-  bottom: 1.35rem;
-  left: clamp(1.25rem, 4vw, 3rem);
+  top: 1.3rem;
+  right: 1.75rem;
+  left: 1.5rem;
+  z-index: 3;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding-top: 0.8rem;
-  color: var(--color-muted-more);
-  border-top: 1px solid #d8d8df;
-}
-
-.precision-hero__artifact-caption span:last-child {
-  color: var(--color-accent-soft);
-}
-
-.precision-hero__folio {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 0.2rem 0;
-  color: var(--color-muted-more);
   font-family: var(--font-plex-mono), ui-monospace, monospace;
   font-size: 0.62rem;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
+}
+
+.precision-hero__case-media {
+  position: absolute;
+  inset: 0;
+}
+
+.precision-hero__case-media img {
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.94;
+  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.precision-hero__case:hover .precision-hero__case-media img {
+  transform: scale(1.035);
+}
+
+.precision-hero__case-caption {
+  position: absolute;
+  right: 2.5rem;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  z-index: 3;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.precision-hero__case-caption > div {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.precision-hero__case-kicker {
+  color: rgba(255, 255, 255, 0.68);
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.precision-hero__case-caption strong {
+  max-width: 10ch;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: clamp(1.6rem, 3vw, 3rem);
+  letter-spacing: -0.07em;
+  line-height: 0.95;
+}
+
+.precision-hero__case-summary {
+  max-width: 18rem;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-align: right;
+}
+
+.precision-hero__case-caption::before {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 1rem);
+  left: 0;
+  height: 1px;
+  content: "";
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
 }
 
 .precision-hero__cut {
@@ -934,6 +938,30 @@ body {
     min-height: auto;
   }
 
+  .precision-hero__case {
+    min-height: clamp(23rem, 110vw, 36rem);
+  }
+
+  .precision-hero__case-head {
+    top: 1rem;
+    right: 1.25rem;
+    left: 1rem;
+    font-size: 0.56rem;
+  }
+
+  .precision-hero__case-caption {
+    right: 2rem;
+    bottom: 1rem;
+    left: 1rem;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .precision-hero__case-summary {
+    max-width: 24rem;
+    text-align: left;
+  }
+
   .precision-section__heading-row {
     grid-template-columns: 1fr;
     gap: 1.5rem;
@@ -1224,8 +1252,8 @@ body {
     gap: 1.1rem;
   }
 
-  .qodily-editorial-site .precision-hero__artifact {
-    min-height: 24rem;
+  .qodily-editorial-site .precision-hero__case {
+    min-height: 22rem;
   }
 }
 
