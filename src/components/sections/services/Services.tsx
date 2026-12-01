@@ -59,13 +59,13 @@ export function Services() {
         {Field ? (
           <WebGLBoundary
             fallback={
-              <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#0b1018_0%,#030405_60%)]" />
+              <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#201a8b_0%,#000000_58%)]" />
             }
           >
             <Field active={active} />
           </WebGLBoundary>
         ) : (
-          <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#0b1018_0%,#030405_60%)]" />
+          <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#201a8b_0%,#000000_58%)]" />
         )}
       </div>
 
