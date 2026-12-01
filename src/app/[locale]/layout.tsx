@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Sora, Space_Grotesk } from "next/font/google";
 import { MotionConfig } from "framer-motion";
 import { notoSansArabic } from "./fonts";
 import { siteConfig } from "@/config/site";
@@ -10,16 +10,29 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isRtl, ogLocales, toLocale } from "@/lib/i18n/config";
 import "../globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
+});
+
+const sora = Sora({
+  variable: "--font-sora",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const plexMono = JetBrains_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["400", "500", "600"],
 });
 
 type LayoutMetaProps = {
@@ -27,7 +40,7 @@ type LayoutMetaProps = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#030405",
+  themeColor: "#F7F7F9",
   width: "device-width",
   initialScale: 1,
 };
@@ -92,10 +105,15 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={rtl ? "rtl" : "ltr"}
-      className={`${geistSans.variable} ${geistMono.variable} ${notoSansArabic} scrollbar-thin antialiased`}
+      className={`${spaceGrotesk.variable} ${sora.variable} ${inter.variable} ${plexMono.variable} ${notoSansArabic} scrollbar-thin antialiased`}
       suppressHydrationWarning
     >
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(() => { try { const stored = localStorage.getItem("qodily-theme"); const preferred = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; const theme = stored === "light" || stored === "dark" ? stored : preferred; document.documentElement.dataset.theme = theme; document.documentElement.style.colorScheme = theme; } catch (_) {} })();`,
+          }}
+        />
         <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2" />
