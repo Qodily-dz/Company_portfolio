@@ -67,6 +67,10 @@ export function PrecisionHome() {
             transition={{ duration: reduceMotion ? 0 : 0.9, delay: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
           >
             <div className="precision-hero__layers" role="img" aria-label="Qodily operating system layers">
+              <div className="precision-hero__layers-header" aria-hidden="true">
+                <span>QODILY SYSTEM MAP</span>
+                <span>01 / 03</span>
+              </div>
               <div className="precision-hero__layers-media">
                 <Image
                   src="/brand/qodily-system-map-clean.png"
@@ -76,6 +80,10 @@ export function PrecisionHome() {
                   quality={92}
                   sizes="(max-width: 900px) 100vw, 55vw"
                 />
+              </div>
+              <div className="precision-hero__layers-footer" aria-hidden="true">
+                <span>ONE CONNECTED SYSTEM</span>
+                <span>BUILD · DESIGN · GROW</span>
               </div>
             </div>
           </motion.div>
