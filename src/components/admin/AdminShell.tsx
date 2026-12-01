@@ -122,7 +122,7 @@ export function AdminShell({
                     collapsed ? "justify-center px-0" : "gap-3 px-3"
                   } h-10 rounded-lg border-0 bg-transparent text-left text-[13px] transition-colors duration-150 ${
                     active === id
-                      ? "bg-accent/10 text-accent-soft shadow-[inset_2px_0_0_var(--accent-soft,#2B5C91)]"
+                      ? "bg-accent/10 text-accent-soft shadow-[inset_2px_0_0_var(--accent-soft,#B7A9D2)]"
                       : "text-muted hover:bg-white/[.04] hover:text-white"
                   }`}
                 >
@@ -155,7 +155,7 @@ export function AdminShell({
                   collapsed ? "justify-center px-0" : "gap-3 px-3"
                 } h-10 rounded-lg border-0 bg-transparent text-left text-[13px] transition-colors duration-150 ${
                   active === "users"
-                    ? "bg-accent/10 text-accent-soft shadow-[inset_2px_0_0_var(--accent-soft,#2B5C91)]"
+                    ? "bg-accent/10 text-accent-soft shadow-[inset_2px_0_0_var(--accent-soft,#B7A9D2)]"
                     : "text-muted hover:bg-white/[.04] hover:text-white"
                 }`}
               >
@@ -173,7 +173,7 @@ export function AdminShell({
                 collapsed ? "justify-center px-0" : "gap-3 px-3"
               } h-10 rounded-lg border-0 bg-transparent text-left text-[13px] transition-colors duration-150 ${
                 active === "settings"
-                  ? "bg-accent/10 text-accent-soft shadow-[inset_2px_0_0_var(--accent-soft,#2B5C91)]"
+                  ? "bg-accent/10 text-accent-soft shadow-[inset_2px_0_0_var(--accent-soft,#B7A9D2)]"
                   : "text-muted hover:bg-white/[.04] hover:text-white"
               }`}
             >

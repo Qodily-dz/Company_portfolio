@@ -39,7 +39,7 @@ function toPackDraft(p?: PackRecord): PackDraft {
     name: p?.name || "",
     price: p?.price ?? null,
     priceLabel: p?.priceLabel || "",
-    currency: p?.currency || "$",
+    currency: p?.currency || "DZD",
     period: p?.period || "one-off",
     featured: p?.featured || false,
     order: p?.order || 0,
@@ -256,7 +256,7 @@ export default function Services() {
       <PageHeader
         eyebrow="Offerings"
         title="Services"
-        description="Capabilities pillar content and the fixed-price service packs clients can pick."
+        description="Manage the service menu, package pricing, currency, delivery period and localized pack copy shown on the public Services page."
       />
 
       {error && <div className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}
@@ -358,9 +358,11 @@ export default function Services() {
                   <Field label="Name (base)">
                     <input className={fieldCls} value={packDraft.name} onChange={(e) => setPackBase("name", e.target.value)} />
                   </Field>
-                  <Field label="Price" hint="leave blank for custom">
+                  <Field label="Price" hint="leave blank for custom scope">
                     <input
                       type="number"
+                      min="0"
+                      step="1"
                       className={fieldCls}
                       value={packDraft.price ?? ""}
                       onChange={(e) => setPackBase("price", e.target.value === "" ? null : Number(e.target.value))}
@@ -369,11 +371,16 @@ export default function Services() {
                   <Field label="Price label" hint="shown when price is blank">
                     <input className={fieldCls} value={packDraft.priceLabel} onChange={(e) => setPackBase("priceLabel", e.target.value)} placeholder="Custom" />
                   </Field>
-                  <Field label="Currency">
-                    <input className={fieldCls} value={packDraft.currency} onChange={(e) => setPackBase("currency", e.target.value)} placeholder="$" />
+                  <Field label="Currency" hint="ISO code, e.g. DZD">
+                    <input className={fieldCls} value={packDraft.currency} onChange={(e) => setPackBase("currency", e.target.value.toUpperCase())} placeholder="DZD" />
                   </Field>
-                  <Field label="Period">
-                    <input className={fieldCls} value={packDraft.period} onChange={(e) => setPackBase("period", e.target.value)} placeholder="one-off" />
+                  <Field label="Delivery period">
+                    <select className={fieldCls} value={packDraft.period} onChange={(e) => setPackBase("period", e.target.value)}>
+                      <option value="one-off">One-off</option>
+                      <option value="per project">Per project</option>
+                      <option value="per month">Per month</option>
+                      <option value="custom">Custom scope</option>
+                    </select>
                   </Field>
                   <Field label="Order">
                     <input type="number" className={fieldCls} value={packDraft.order} onChange={(e) => setPackBase("order", Number(e.target.value))} />
