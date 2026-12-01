@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/shell/SiteShell";
 import { Container } from "@/components/layout";
-import { Link, SectionLabel } from "@/components/ui";
+import { Link } from "@/components/ui";
 import { ARTICLES, CATEGORIES } from "@/lib/insights";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -76,75 +76,67 @@ export default async function InsightsPage({ params }: Props) {
         ])}
       />
       <JsonLd data={organizationSchema(dict)} />
-      <section className="py-28 md:py-36">
-        <Container>
-          {/* Header */}
-          <div className="max-w-4xl">
-            <SectionLabel>{dict.insights.label}</SectionLabel>
-            <h1 className="mt-6 text-[clamp(2.6rem,8vw,6.5rem)] font-medium uppercase leading-[0.9] tracking-[-0.03em] text-foreground">
-              <span className="block">{dict.insights.heading1}</span>
-              <span className="block text-accent">{dict.insights.heading2}</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-muted">
-              {dict.insights.note}
-            </p>
-
-            {/* Category pills */}
-            <div className="mt-8 flex flex-wrap gap-2">
-              {CATEGORIES.map((cat) => (
-                <span
-                  key={cat}
-                  className="rounded-full border border-border bg-surface/40 px-3.5 py-1.5 text-xs text-muted"
-                >
-                  {dict.insights.categories[cat] ?? cat}
-                </span>
-              ))}
+      <section className="relative overflow-hidden bg-[#f7f7f9] py-24 text-[#08090b] md:py-32">
+        <div className="pointer-events-none absolute -left-40 top-28 h-96 w-96 rounded-full bg-[#e9e6f4] blur-3xl" aria-hidden />
+        <Container className="relative z-10" size="xl">
+          <header className="grid gap-12 border-b border-[#d8d8df] pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.45fr)] lg:gap-20 lg:pb-24">
+            <div>
+              <div className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#201a8b]"><span className="h-px w-8 bg-[#201a8b]" aria-hidden />{dict.insights.label}</div>
+              <h1 className="mt-7 max-w-5xl text-[clamp(3.7rem,10vw,9rem)] font-medium leading-[0.82] tracking-[-0.08em] text-[#08090b]">
+                <span className="block">{dict.insights.heading1}</span>
+                <span className="block text-[#201a8b]">{dict.insights.heading2}</span>
+              </h1>
             </div>
-          </div>
+            <div className="border-s border-[#b7b6c2] ps-6 lg:mb-2 lg:ps-8">
+              <p className="max-w-sm text-base leading-relaxed text-[#55565d]">{dict.insights.note}</p>
+              <div className="mt-8 flex flex-wrap gap-x-3 gap-y-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[#777883]" aria-label={dict.insights.label}>
+                {CATEGORIES.map((cat, index) => <span key={cat} className="flex items-center gap-3"><span className="text-[#201a8b]">{index ? "/" : "—"}</span>{dict.insights.categories[cat] ?? cat}</span>)}
+              </div>
+            </div>
+          </header>
 
-          {/* Article list */}
-          <div className="mt-16 border-b border-border/60">
-            {ARTICLES.map((article, i) => {
+          {(() => {
+            const lead = ARTICLES[0];
+            const translated = dict.articles[lead.slug];
+            const title = translated?.title ?? lead.title;
+            const summary = translated?.summary ?? lead.summary;
+
+            return <article className="grid gap-8 border-b border-[#d8d8df] py-12 md:py-16 lg:grid-cols-[minmax(0,0.7fr)_minmax(18rem,0.3fr)] lg:gap-20">
+              <div>
+                <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.16em] text-[#201a8b]"><span>01</span><span className="h-px w-8 bg-[#201a8b]" aria-hidden /><span>{dict.insights.categories[lead.category] ?? lead.category}</span></div>
+                <h2 className="mt-6 max-w-4xl text-[clamp(2.2rem,5vw,5rem)] font-medium leading-[0.92] tracking-[-0.06em] text-[#08090b]"><Link href={`/${locale}/insights/${lead.slug}`} className="text-[#08090b] no-underline transition-colors hover:text-[#201a8b]">{title}</Link></h2>
+              </div>
+              <div className="flex flex-col justify-between gap-8 border-s border-[#d8d8df] ps-6 lg:ps-8">
+                <p className="text-base leading-relaxed text-[#55565d]">{summary}</p>
+                <div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[#777883]"><time dateTime={lead.date}>{formatDate(lead.date, locale)}</time><span>{lead.readTime.replace(/(\d+).*/, "$1")} {dict.insights.readTime}</span></div>
+                  <Link href={`/${locale}/insights/${lead.slug}`} className="group mt-6 inline-flex items-center gap-3 border-b border-[#201a8b] pb-2 text-xs font-medium uppercase tracking-[0.14em] text-[#201a8b] no-underline hover:text-[#6f5c95]">{dict.insights.viewAll}<span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">↗</span></Link>
+                </div>
+              </div>
+            </article>;
+          })()}
+
+          <div className="border-b border-[#d8d8df]">
+            {ARTICLES.slice(1).map((article, i) => {
               const translated = dict.articles[article.slug];
               const title = translated?.title ?? article.title;
               const summary = translated?.summary ?? article.summary;
 
-              return (
-                <div key={article.slug} className="border-t border-border/60">
-                  <Link
-                    href={`/${locale}/insights/${article.slug}`}
-                    className="group flex w-full items-start gap-5 py-6 text-left md:items-center md:py-7"
-                  >
-                    <span className="hidden w-10 shrink-0 font-mono text-sm tabular-nums text-muted-more md:block">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="shrink-0 rounded-full border border-accent/40 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-accent">
-                      {dict.insights.categories[article.category] ?? article.category}
-                    </span>
-                    <span className="flex-1">
-                      <span className="block text-[clamp(1.3rem,3vw,2rem)] font-medium leading-tight tracking-[-0.02em] text-foreground transition-colors group-hover:text-accent">
-                        {title}
-                      </span>
-                      <span className="mt-1 block text-sm leading-relaxed text-muted">
-                        {summary}
-                      </span>
-                    </span>
-                    <span className="hidden shrink-0 flex-col items-end text-xs text-muted-more sm:flex">
-                      <span>{formatDate(article.date, locale)}</span>
-                      <span>
-                        {article.readTime.replace(/(\d+).*/, "$1")} {dict.insights.readTime}
-                      </span>
-                    </span>
-                  </Link>
-                </div>
-              );
+              return <article key={article.slug} className="border-t border-[#d8d8df]">
+                <Link href={`/${locale}/insights/${article.slug}`} className="group grid gap-4 py-7 no-underline md:grid-cols-[3rem_minmax(8rem,0.2fr)_minmax(0,1fr)_auto] md:items-center md:gap-6 md:py-8">
+                  <span className="font-mono text-sm tabular-nums text-[#777883]">{String(i + 2).padStart(2, "0")}</span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#201a8b]">{dict.insights.categories[article.category] ?? article.category}</span>
+                  <span><span className="block text-[clamp(1.35rem,2.6vw,2.1rem)] font-medium leading-tight tracking-[-0.035em] text-[#08090b] transition-colors group-hover:text-[#201a8b]">{title}</span><span className="mt-2 block max-w-2xl text-sm leading-relaxed text-[#55565d]">{summary}</span></span>
+                  <span className="flex items-center justify-between gap-6 text-xs text-[#777883] md:flex-col md:items-end"><time dateTime={article.date}>{formatDate(article.date, locale)}</time><span>{article.readTime.replace(/(\d+).*/, "$1")} {dict.insights.readTime}</span></span>
+                </Link>
+              </article>;
             })}
           </div>
 
-          {/* Footer note */}
-          <div className="mt-6 text-xs text-muted-more">
-            {dict.insights.writtenBy}
-          </div>
+          <footer className="flex flex-col gap-6 pt-8 text-xs text-[#777883] sm:flex-row sm:items-end sm:justify-between">
+            <p className="max-w-xl leading-relaxed">{dict.insights.writtenBy}</p>
+            <Link href={`/${locale}/contact`} className="group inline-flex shrink-0 items-center gap-3 border-b border-[#201a8b] pb-2 text-xs font-medium uppercase tracking-[0.14em] text-[#201a8b] no-underline hover:text-[#6f5c95]">{dict.nav.contact}<span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">↗</span></Link>
+          </footer>
         </Container>
       </section>
     </SiteShell>
