@@ -316,116 +316,135 @@ body {
   padding: 1.5rem 0 2rem;
 }
 
-.precision-system-board {
+.precision-hero__artifact {
   position: relative;
   z-index: 1;
+  min-height: clamp(28rem, 68vh, 45rem);
   overflow: hidden;
-  padding: clamp(1rem, 2vw, 1.5rem);
   color: #ffffff;
-  background: #000000;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow: 1.25rem 1.25rem 0 rgba(32, 26, 139, 0.95);
+  background: #08090b;
+  border: 1px solid rgba(8, 9, 11, 0.92);
   isolation: isolate;
 }
 
-.precision-system-board::before {
+.precision-hero__artifact::before {
   position: absolute;
-  top: -8rem;
-  right: -10rem;
+  top: -18%;
+  right: -18%;
   z-index: -1;
-  width: 20rem;
-  height: 12rem;
+  width: 85%;
+  height: 85%;
   content: "";
-  background: #201a8b;
-  transform: rotate(-18deg);
+  border: 1px solid rgba(183, 169, 210, 0.52);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4rem rgba(32, 26, 139, 0.16), 0 0 0 8rem rgba(32, 26, 139, 0.08);
+  transform: rotate(-26deg);
 }
 
-.precision-system-board__topline {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 1rem;
-  font-family: var(--font-mono);
+.precision-hero__artifact::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: linear-gradient(135deg, transparent 0 52%, rgba(32, 26, 139, 0.9) 52.2% 68%, transparent 68.3%);
+  opacity: 0.78;
 }
 
-.precision-system-board__topline div {
+.precision-hero__artifact-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.2;
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 20% 100%, 100% 20%;
+  pointer-events: none;
+}
+
+.precision-hero__artifact-orbit {
+  position: absolute;
+  inset: 14% 8%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  transform: rotate(28deg) skewX(-12deg);
+}
+
+.precision-hero__artifact-cut {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, transparent 0 58%, rgba(255, 255, 255, 0.09) 58.2% 58.5%, transparent 58.7%);
+  pointer-events: none;
+}
+
+.precision-hero__artifact-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(62%, 22rem);
+  transform: translate(-50%, -54%);
+}
+
+.precision-hero__artifact-mark img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 1.5rem 2.5rem rgba(183, 169, 210, 0.18));
+}
+
+.precision-hero__artifact-wordmark {
+  position: absolute;
+  right: clamp(1.25rem, 4vw, 3rem);
+  bottom: clamp(4rem, 11%, 7rem);
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 0.35rem;
-}
-
-.precision-system-board__topline span {
-  font-family: var(--font-sora), system-ui, sans-serif;
-  font-size: clamp(1rem, 1.7vw, 1.35rem);
-  font-weight: 600;
-  letter-spacing: -0.05em;
-}
-
-.precision-system-board__topline small {
-  color: #b9bac2;
-  font-size: 0.65rem;
-}
-
-.precision-system-board__mark {
-  width: 2.3rem;
-  height: 2.3rem;
-  object-fit: contain;
-  opacity: 0.84;
-}
-
-.precision-system-board__screen {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  background: #101114;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-}
-
-.precision-system-board__screen-image {
-  object-fit: cover;
-  object-position: center;
-  filter: none;
-}
-
-.precision-system-board__flow {
-  display: flex;
-  align-items: center;
-  gap: clamp(0.45rem, 1.4vw, 1rem);
-  padding: 1rem 0 0.8rem;
   color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: clamp(0.58rem, 0.85vw, 0.72rem);
-  white-space: nowrap;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: clamp(1.25rem, 2vw, 1.8rem);
+  font-weight: 600;
+  letter-spacing: -0.06em;
 }
 
-.precision-system-board__flow i {
-  position: relative;
-  display: block;
-  width: clamp(1rem, 2.2vw, 2rem);
-  height: 1px;
-  flex: 0 0 auto;
-  background: #c8bce6;
+.precision-hero__artifact-wordmark small,
+.precision-hero__artifact-caption {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-.precision-system-board__flow i::after {
+.precision-hero__artifact-wordmark small {
+  color: var(--color-accent-soft);
+  font-size: 0.55rem;
+}
+
+.precision-hero__artifact-caption {
   position: absolute;
-  right: 0;
-  top: -2px;
-  width: 5px;
-  height: 5px;
-  content: "";
-  background: #c8bce6;
-  transform: rotate(45deg);
+  right: clamp(1.25rem, 4vw, 3rem);
+  bottom: 1.35rem;
+  left: clamp(1.25rem, 4vw, 3rem);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.8rem;
+  color: rgba(255, 255, 255, 0.62);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
 }
 
-.precision-system-board__caption {
-  max-width: 34rem;
-  padding-top: 0.8rem;
-  color: #b9bac2;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  font-size: 0.8rem;
-  line-height: 1.5;
+.precision-hero__artifact-caption span:last-child {
+  color: var(--color-accent-soft);
+}
+
+.precision-hero__folio {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.2rem 0;
+  color: var(--color-muted-more);
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .precision-hero__cut {
@@ -476,16 +495,6 @@ body {
   z-index: 2;
   color: #ffffff;
   text-transform: uppercase;
-}
-
-.precision-hero__folio {
-  position: absolute;
-  right: -0.2rem;
-  bottom: 0;
-  left: 4%;
-  display: flex;
-  justify-content: space-between;
-  color: var(--color-muted-more);
 }
 
 .precision-scroll-cue {
@@ -1043,15 +1052,6 @@ body {
     min-height: auto;
   }
 
-  .precision-system-board {
-    box-shadow: 0.65rem 0.65rem 0 rgba(32, 26, 139, 0.95);
-  }
-
-  .precision-system-board__flow {
-    flex-wrap: wrap;
-    white-space: normal;
-  }
-
   .precision-hero__cut {
     inset: 0 -7% 1.5rem -4%;
   }
@@ -1218,10 +1218,6 @@ body {
     overflow-wrap: anywhere;
   }
 
-  .qodily-editorial-site .precision-system-board__topline {
-    flex-wrap: wrap;
-  }
-
   .qodily-editorial-site .precision-section__heading-row {
     gap: 1rem;
   }
@@ -1250,8 +1246,8 @@ body {
     gap: 1.1rem;
   }
 
-  .qodily-editorial-site .precision-system-board {
-    padding: 0.9rem;
+  .qodily-editorial-site .precision-hero__artifact {
+    min-height: 24rem;
   }
 }
 

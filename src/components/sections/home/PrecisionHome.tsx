@@ -19,8 +19,6 @@ export function PrecisionHome() {
   const solutions = dict.transformation.rows.slice(0, 3);
   const capabilities = dict.servicesData.pillars.slice(0, 3);
   const approach = dict.process.stages.slice(0, 4);
-  const heroProject = dict.projects.geststock;
-  const heroProjectTitle = heroProject?.title ?? "GestStock";
 
   const reveal = {
     initial: reduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 },
@@ -68,31 +66,25 @@ export function PrecisionHome() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: reduceMotion ? 0 : 0.9, delay: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="precision-system-board">
-              <div className="precision-system-board__topline">
-                <div>
-                  <span>{heroProjectTitle}</span>
-                  <small>{heroProject?.category ?? dict.work.sections.productionTitle}</small>
-                </div>
-                <Image className="precision-system-board__mark" src="/brand/qodily-monogram-white.svg" alt="" width={64} height={64} aria-hidden />
+            <div className="precision-hero__artifact" aria-label="Qodily brand mark and operating principles">
+              <div className="precision-hero__artifact-grid" aria-hidden />
+              <div className="precision-hero__artifact-orbit" aria-hidden />
+              <div className="precision-hero__artifact-cut" aria-hidden />
+              <div className="precision-hero__artifact-mark">
+                <Image src="/brand/qodily-monogram-white.svg" alt="Qodily" width={440} height={440} priority />
               </div>
-              <div className="precision-system-board__screen">
-                <Image className="precision-system-board__screen-image" src="/work/geststock.png" alt={`${heroProjectTitle} — ${dict.work.gallery}`} fill priority sizes="(max-width: 900px) 100vw, 52vw" />
+              <div className="precision-hero__artifact-wordmark" aria-hidden>
+                <span>Qodily</span>
+                <small>Build / Design / Scale</small>
               </div>
-              <div className="precision-system-board__flow" aria-label={heroProject?.short ?? heroProjectTitle}>
-                <span>Products</span>
-                <i aria-hidden />
-                <span>Stock</span>
-                <i aria-hidden />
-                <span>Sales</span>
-                <i aria-hidden />
-                <span>Cash close</span>
+              <div className="precision-hero__artifact-caption" aria-hidden>
+                <span>Systems for real work</span>
+                <span>01 / 01</span>
               </div>
-              <p className="precision-system-board__caption">{heroProject?.product ?? heroProject?.short}</p>
             </div>
             <div className="precision-hero__folio" aria-hidden>
-              <span>Qodily / {dict.work.production}</span>
-              <span>01 / 03</span>
+              <span>Qodily / Brand system</span>
+              <span>Build · Design · Scale</span>
             </div>
           </motion.div>
         </div>
