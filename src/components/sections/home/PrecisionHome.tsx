@@ -5,9 +5,9 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { siteConfig } from "@/config/site";
-import { PROJECTS } from "@/lib/work";
+import { FEATURED_PROJECT_IDS, PROJECTS } from "@/lib/work";
 
-const FEATURED_IDS = ["geststock", "ecommerce-suite"] as const;
+const FEATURED_IDS = FEATURED_PROJECT_IDS;
 
 export function PrecisionHome() {
   const dict = useTranslations();
@@ -107,13 +107,17 @@ export function PrecisionHome() {
           <motion.div className="precision-section__intro" {...reveal}>
             <p className="precision-section__index">{dict.transformation.label}</p>
             <h2 id="solutions-title">{dict.transformation.heading1}<br />{dict.transformation.heading2Accent} {dict.transformation.heading2Rest}</h2>
+            <p className="precision-section__body">{dict.transformation.body}</p>
           </motion.div>
           <motion.div className="precision-solutions" {...reveal} transition={{ ...reveal.transition, delay: 0.08 }}>
-            {solutions.map((solution) => (
+            {solutions.map((solution, index) => (
               <div className="precision-solution" key={solution.from}>
-                <span>{solution.from}</span>
-                <span className="precision-solution__rule" aria-hidden />
-                <strong>{solution.to}</strong>
+                <span className="precision-solution__index">0{index + 1}</span>
+                <div className="precision-solution__copy">
+                  <span>{solution.from}</span>
+                  <strong>{solution.to}</strong>
+                </div>
+                <span className="precision-solution__mark" aria-hidden>↗</span>
               </div>
             ))}
           </motion.div>
@@ -136,11 +140,12 @@ export function PrecisionHome() {
               const summary = translated?.summary ?? project.summary;
               const category = translated?.category ?? project.category;
               const status = project.isProduction ? dict.work.production : dict.work.concept;
+              const image = project.gallery?.[0]?.url ?? `/work/${project.id}.png`;
               return (
                 <motion.article className={`precision-work-item precision-work-item--${index + 1}`} key={project.id} {...reveal} transition={{ ...reveal.transition, delay: index * 0.08 }}>
                   <Link href={`/${locale}/work/${project.id}`} className="precision-work-item__link">
                     <div className="precision-work-item__media">
-                      <Image src={`/work/${project.id}.png`} alt={`${title} — ${dict.work.gallery}`} fill sizes="(max-width: 900px) 100vw, 52vw" />
+                      <Image src={image} alt={`${title} — ${dict.work.gallery}`} fill sizes="(max-width: 900px) 100vw, 52vw" />
                       <div className="precision-work-item__cut" aria-hidden />
                       <span className="precision-work-item__number">0{index + 1}</span>
                     </div>
