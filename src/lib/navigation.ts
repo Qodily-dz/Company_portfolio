@@ -25,6 +25,7 @@ export type Dictionary = {
     process: string;
     about: string;
     insights: string;
+    faq: string;
     contact: string;
     startAProject: string;
     talkToUs: string;
@@ -44,6 +45,8 @@ export function getMainNav(dict: Dictionary, locale?: string): NavItem[] {
     { label: dict.nav.services, href: `${base}/services` },
     { label: dict.nav.process, href: `${base}/process` },
     { label: dict.nav.about, href: `${base}/about` },
+    { label: dict.nav.insights, href: `${base}/insights` },
+    { label: dict.nav.faq, href: `${base}/faq` },
   ];
 }
 

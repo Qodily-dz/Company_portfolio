@@ -12,6 +12,7 @@ export type Dictionary = {
     process: string;
     about: string;
     insights: string;
+    faq: string;
     contact: string;
     startAProject: string;
     getStarted: string;
@@ -358,6 +359,19 @@ export type Dictionary = {
       label: string;
       desc: string;
       details: string[];
+    }[];
+  };
+  faq: {
+    label: string;
+    heading1: string;
+    heading2: string;
+    intro: string;
+    viewAll: string;
+    ctaPrompt: string;
+    items: {
+      question: string;
+      answer: string;
+      category: string;
     }[];
   };
 };

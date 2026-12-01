@@ -119,8 +119,7 @@ export default async function ArticlePage({ params }: Props) {
         data={articleSchema(locale, dict, article, `${siteConfig.url}/${locale}/insights/${slug}`)}
       />
       <JsonLd data={organizationSchema(dict)} />
-      <article className="relative overflow-hidden bg-[#f7f7f9] py-24 text-[#08090b] md:py-32">
-        <div className="pointer-events-none absolute right-[-8rem] top-24 h-96 w-96 rounded-full bg-[#e9e6f4] blur-3xl" aria-hidden />
+      <article className="relative overflow-hidden bg-background py-24 text-foreground md:py-32">
         <Container className="relative z-10" size="xl">
           <nav aria-label={dict.common.breadcrumb} className="mb-14 border-b border-[#d8d8df] pb-5">
             <ol className="flex flex-wrap items-center gap-2 text-xs text-[#777883]">
@@ -191,7 +190,7 @@ export default async function ArticlePage({ params }: Props) {
               {next ? (
                 <Link
                   href={`/${locale}/insights/${next.slug}`}
-                  className="group text-right text-[#08090b] no-underline"
+                  className="group text-end text-[#08090b] no-underline"
                 >
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#777883]">
                     {dict.common.next}

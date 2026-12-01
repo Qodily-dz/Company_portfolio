@@ -74,24 +74,29 @@ export default async function InsightsPage({ params }: Props) {
         ])}
       />
       <JsonLd data={organizationSchema(dict)} />
-      <section className="relative overflow-hidden bg-[#f7f7f9] py-24 text-[#08090b] md:py-32">
-        <div className="pointer-events-none absolute -left-40 top-28 h-96 w-96 rounded-full bg-[#e9e6f4] blur-3xl" aria-hidden />
+      <section className="relative overflow-hidden border-b border-border bg-background py-20 text-foreground md:py-28 lg:py-32">
+        <div className="precision-hero__grid" aria-hidden />
         <Container className="relative z-10" size="xl">
-          <header className="grid gap-12 border-b border-[#d8d8df] pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.45fr)] lg:gap-20 lg:pb-24">
+          <header className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.45fr)] lg:items-end lg:gap-20">
             <div>
-              <div className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.18em] text-[#201a8b]"><span className="h-px w-8 bg-[#201a8b]" aria-hidden />{dict.insights.label}</div>
-              <h1 className="mt-7 max-w-5xl text-[clamp(3.7rem,10vw,9rem)] font-medium leading-[0.82] tracking-[-0.08em] text-[#08090b]">
+              <p className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-accent">01 / {dict.insights.label}</p>
+              <h1 className="mt-7 max-w-5xl font-display text-[clamp(3.5rem,9vw,8.5rem)] font-medium leading-[0.86] tracking-[-0.075em] text-foreground">
                 <span className="block">{dict.insights.heading1}</span>
-                <span className="block text-[#201a8b]">{dict.insights.heading2}</span>
+                <span className="block text-accent">{dict.insights.heading2}</span>
               </h1>
             </div>
-            <div className="border-s border-[#b7b6c2] ps-6 lg:mb-2 lg:ps-8">
-              <p className="max-w-sm text-base leading-relaxed text-[#55565d]">{dict.insights.note}</p>
-              <div className="mt-8 flex flex-wrap gap-x-3 gap-y-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[#777883]" aria-label={dict.insights.label}>
-                {CATEGORIES.map((cat, index) => <span key={cat} className="flex items-center gap-3"><span className="text-[#201a8b]">{index ? "/" : "—"}</span>{dict.insights.categories[cat] ?? cat}</span>)}
+            <div className="border-s-2 border-accent ps-6 lg:mb-2 lg:ps-8">
+              <p className="max-w-sm text-base leading-relaxed text-muted">{dict.insights.note}</p>
+              <div className="mt-8 flex flex-wrap gap-x-3 gap-y-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-more" aria-label={dict.insights.label}>
+                {CATEGORIES.map((cat, index) => <span key={cat} className="flex items-center gap-3"><span className="text-accent">{index ? "/" : "—"}</span>{dict.insights.categories[cat] ?? cat}</span>)}
               </div>
             </div>
           </header>
+        </Container>
+      </section>
+
+      <section className="bg-background py-16 text-foreground md:py-24">
+        <Container size="xl">
 
           {(() => {
             const lead = ARTICLES[0];

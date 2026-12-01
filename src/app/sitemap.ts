@@ -33,7 +33,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }
 
   // Top-level pages per locale
-  const topLevel = ["work", "services", "process", "about", "contact"];
+  const topLevel = ["work", "services", "process", "about", "faq", "contact"];
   for (const locale of locales) {
     for (const seg of topLevel) {
       entries.push({

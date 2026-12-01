@@ -6,6 +6,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { siteConfig } from "@/config/site";
 import { FEATURED_PROJECT_IDS, PROJECTS } from "@/lib/work";
+import { ARTICLES } from "@/lib/insights";
+import { FaqSection } from "@/components/sections/faq/FaqSection";
 
 const FEATURED_IDS = FEATURED_PROJECT_IDS;
 
@@ -27,25 +29,28 @@ export function PrecisionHome() {
     transition: { duration: reduceMotion ? 0 : 0.7, ease: [0.16, 1, 0.3, 1] },
   } as const;
 
+  const heroReveal = (delay = 0) => ({
+    initial: reduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: reduceMotion ? 0 : 0.75, delay: reduceMotion ? 0 : delay, ease: [0.16, 1, 0.3, 1] },
+  }) as const;
+
   return (
     <div className="precision-home">
       <section className="precision-hero" aria-labelledby="precision-hero-title">
         <div className="precision-hero__grid" aria-hidden />
         <div className="precision-hero__inner">
-          <motion.div className="precision-hero__copy" {...reveal}>
-            <div className="precision-wordmark">
-              <span className="precision-wordmark__mark" aria-hidden>
-                <Image src="/brand/qodily-monogram-black.svg" alt="" width={64} height={64} />
-              </span>
-              <span>Qodily</span>
-            </div>
-            <p className="precision-hero__kicker">{dict.hero.premiumEyebrow}</p>
+          <motion.div className="precision-hero__copy" {...heroReveal(0)}>
+            <p className="precision-hero__kicker">
+              <span className="precision-hero__kicker-index">00</span>
+              <span>{dict.hero.premiumEyebrow}</span>
+            </p>
             <h1 id="precision-hero-title">
               {dict.hero.premiumHeadline1}
               <br />
               {dict.hero.premiumHeadline2}
               <br />
-              {dict.hero.premiumHeadlineAccent}
+              <span className="precision-hero__headline-accent">{dict.hero.premiumHeadlineAccent}</span>
             </h1>
             <p className="precision-hero__lede">{dict.hero.premiumSupporting}</p>
             <div className="precision-actions">
@@ -62,14 +67,12 @@ export function PrecisionHome() {
 
           <motion.div
             className="precision-hero__visual"
-            initial={reduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: reduceMotion ? 0 : 0.9, delay: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
+            {...heroReveal(0.1)}
           >
             <div className="precision-hero__layers" role="img" aria-label="Qodily operating system layers">
               <div className="precision-hero__layers-header" aria-hidden="true">
                 <span>QODILY SYSTEM MAP</span>
-                <span>01 / 03</span>
+                <span>01 — 03</span>
               </div>
               <div className="precision-hero__layers-media">
                 <Image
@@ -221,6 +224,77 @@ export function PrecisionHome() {
               {dict.pages.home.exploreAbout} <span className="precision-link-mark" aria-hidden />
             </Link>
           </motion.div>
+        </div>
+      </section>
+
+      <section id="insights" className="precision-section bg-[#f7f7f9]" aria-labelledby="insights-home-title">
+        <div className="precision-section__inner">
+          <motion.div className="precision-section__heading-row" {...reveal}>
+            <div>
+              <p className="precision-section__index">{dict.insights.label}</p>
+              <h2 id="insights-home-title">{dict.insights.heading1}<br />{dict.insights.heading2}</h2>
+            </div>
+            <p className="precision-section__aside">{dict.insights.note}</p>
+          </motion.div>
+
+          <div className="mt-16 border-t border-border-strong">
+            {ARTICLES.slice(0, 3).map((article, index) => {
+              const translated = dict.articles[article.slug];
+              const title = translated?.title ?? article.title;
+              const summary = translated?.summary ?? article.summary;
+              const category = dict.insights.categories[article.category] ?? article.category;
+              return (
+                <motion.article
+                  key={article.slug}
+                  className="border-b border-border"
+                  {...reveal}
+                  transition={{ ...reveal.transition, delay: index * 0.06 }}
+                >
+                  <Link
+                    href={`/${locale}/insights/${article.slug}`}
+                    className="group grid gap-4 py-7 no-underline md:grid-cols-[3.5rem_minmax(8rem,0.22fr)_minmax(0,1fr)_auto] md:items-baseline md:gap-6 md:py-8"
+                  >
+                    <span className="font-mono text-xs tabular-nums text-accent">0{index + 1}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-more">
+                      {category}
+                    </span>
+                    <div>
+                      <h3 className="text-xl font-semibold tracking-[-0.04em] text-foreground transition-colors group-hover:text-accent md:text-2xl">
+                        {title}
+                      </h3>
+                      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{summary}</p>
+                    </div>
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-accent">
+                      <span>{article.readTime.replace(/(\d+).*/, "$1")} {dict.insights.readTime}</span>
+                      <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1">↗</span>
+                    </span>
+                  </Link>
+                </motion.article>
+              );
+            })}
+          </div>
+
+          <div className="mt-12">
+            <Link className="precision-text-link precision-text-link--indigo" href={`/${locale}/insights`}>
+              {dict.insights.viewAll} <span className="precision-link-mark" aria-hidden />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" className="precision-section bg-white" aria-labelledby="faq-home-title">
+        <div className="precision-section__inner">
+          <motion.div className="precision-section__heading-row" {...reveal}>
+            <div>
+              <p className="precision-section__index">{dict.faq.label}</p>
+              <h2 id="faq-home-title">{dict.faq.heading1}<br />{dict.faq.heading2}</h2>
+            </div>
+            <p className="precision-section__aside">{dict.faq.intro}</p>
+          </motion.div>
+
+          <div className="mt-16">
+            <FaqSection limit={4} showAllLink />
+          </div>
         </div>
       </section>
 
