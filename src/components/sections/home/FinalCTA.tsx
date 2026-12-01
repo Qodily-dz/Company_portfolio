@@ -21,7 +21,7 @@ export function FinalCTA() {
       aria-label={dict.pages.home.finalCtaLabel}
     >
       <div className="absolute inset-0">
-        <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#0b1018_0%,#030405_60%)]" />
+        <div className="qodily-section-surface h-full w-full" />
       </div>
 
       <Container className="relative z-10 text-center">

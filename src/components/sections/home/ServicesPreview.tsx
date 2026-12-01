@@ -33,7 +33,7 @@ export function ServicesPreview() {
       aria-label={dict.pages.home.servicesLabel}
     >
       <div className="absolute inset-0">
-        <div className="h-full w-full bg-[radial-gradient(120%_100%_at_50%_40%,#0b1018_0%,#030405_60%)]" />
+        <div className="qodily-section-surface h-full w-full" />
       </div>
 
       <Container className="relative z-10">
@@ -64,8 +64,9 @@ export function ServicesPreview() {
             <Reveal key={item.id} delay={i * 0.08}>
               <Link
                 href={`/${locale}/services#${item.id}`}
-                className="group grid grid-cols-1 items-baseline gap-3 border-b border-border py-8 transition-colors hover:bg-surface/30 md:grid-cols-12 md:gap-6 md:py-10"
+                className="group relative grid grid-cols-1 items-baseline gap-3 border-b border-border py-8 transition-colors hover:bg-surface/30 md:grid-cols-12 md:gap-6 md:py-10"
               >
+                <span className="absolute inset-y-0 left-0 w-0 bg-accent-soft transition-all duration-300 group-hover:w-1" aria-hidden />
                 <span className="text-sm font-medium tabular-nums text-muted-more md:col-span-1">
                   {item.index}
                 </span>

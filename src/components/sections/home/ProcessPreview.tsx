@@ -21,7 +21,7 @@ export function ProcessPreview() {
       aria-label={dict.pages.home.processLabel}
     >
       <div className="absolute inset-0">
-        <div className="h-full w-full bg-[radial-gradient(120%_100%_at_50%_40%,#0b1018_0%,#030405_60%)]" />
+        <div className="qodily-section-surface h-full w-full" />
       </div>
 
       <Container className="relative z-10">
@@ -44,7 +44,8 @@ export function ProcessPreview() {
           {dict.process.stages.map((stage, i) => (
             <li key={stage.id}>
               <Reveal delay={i * 0.05}>
-                <div className="group grid grid-cols-1 items-baseline gap-2 border-b border-border py-6 transition-colors hover:bg-surface/30 md:grid-cols-12 md:gap-6 md:py-7">
+                <div className="group relative grid grid-cols-1 items-baseline gap-2 border-b border-border py-6 transition-colors hover:bg-surface/30 md:grid-cols-12 md:gap-6 md:py-7">
+                  <span className="absolute inset-y-0 left-0 w-0 bg-accent-soft transition-all duration-300 group-hover:w-1" aria-hidden />
                   <span className="text-sm font-medium tabular-nums text-muted-more md:col-span-2">
                     {stage.num}
                   </span>

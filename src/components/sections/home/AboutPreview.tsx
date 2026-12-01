@@ -22,7 +22,7 @@ export function AboutPreview() {
       aria-label={dict.pages.home.aboutLabel}
     >
       <div className="absolute inset-0">
-        <div className="h-full w-full bg-[radial-gradient(120%_100%_at_50%_40%,#0b1018_0%,#030405_60%)]" />
+        <div className="qodily-section-surface h-full w-full" />
       </div>
 
       <Container className="relative z-10">
