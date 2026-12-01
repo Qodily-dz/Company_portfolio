@@ -17,18 +17,24 @@ export function ContactPage() {
   return (
     <div aria-label={dict.pages.contact.title}>
       {/* Intro */}
-      <section className="relative overflow-hidden py-24 md:py-32">
-        <div className="absolute inset-0 bg-[radial-gradient(100%_80%_at_50%_0%,#0b1018_0%,#030405_65%)]" />
+      <section className="relative overflow-hidden border-b border-border bg-background py-20 md:py-28 lg:py-32">
+        <div className="pointer-events-none absolute inset-y-0 end-0 w-1/3 bg-[linear-gradient(135deg,transparent_0%,transparent_42%,#e9e6f4_42%,#e9e6f4_100%)] opacity-80" aria-hidden />
         <Container className="relative z-10">
-          <SectionLabel>{dict.pages.contact.title}</SectionLabel>
-          <h1 className="mt-6 max-w-4xl text-[clamp(2.6rem,9vw,7rem)] font-medium uppercase leading-[0.92] tracking-[-0.03em] text-foreground">
-            {dict.contact.heading1}
-            <span className="block text-accent">{dict.contact.heading2Accent}</span>
-          </h1>
-          <p className="mt-8 max-w-2xl text-lg leading-relaxed text-muted">
-            {dict.pages.contact.intro}
-          </p>
-          <p className="mt-4 text-sm text-muted-more">{dict.pages.contact.reply}</p>
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(18rem,0.55fr)] lg:items-end lg:gap-20">
+            <div>
+              <SectionLabel>{dict.pages.contact.title}</SectionLabel>
+              <h1 className="mt-6 max-w-4xl text-[clamp(2.8rem,8vw,6.8rem)] font-medium leading-[0.9] tracking-[-0.065em] text-foreground">
+                {dict.contact.heading1}
+                <span className="block text-accent">{dict.contact.heading2Accent}</span>
+              </h1>
+            </div>
+            <div className="border-s-2 border-accent ps-5 lg:mb-2">
+              <p className="max-w-md text-lg leading-relaxed text-muted">
+                {dict.pages.contact.intro}
+              </p>
+              <p className="mt-4 text-sm text-muted-more">{dict.pages.contact.reply}</p>
+            </div>
+          </div>
         </Container>
       </section>
 
