@@ -1,4 +1,8 @@
 "use client";
+import {confirmHold} from "../Motion";
+import {AdminSelect} from "@/components/ui/Select";
+import { getAdminPageCopy } from "@/lib/i18n/admin/index";
+import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
 
 import { useEffect, useState } from "react";
 import { adminApi, ApiError, type PackRecord } from "../api";
@@ -74,6 +78,9 @@ function shapePillar(p: PillarRaw): Pillar {
 }
 
 export default function Services() {
+  const locale = useAdminLocale();
+  const copy = getAdminPageCopy("services", locale);
+  const st = (key: string, fallback: string) => copy.labels[key] || fallback;
   const [view, setView] = useState<"capabilities" | "packs">("packs");
   const [pillars, setPillars] = useState<Pillar[] | null>(null);
   const [packs, setPacks] = useState<PackRecord[] | null>(null);
@@ -90,7 +97,7 @@ export default function Services() {
       setError("");
       setPillars((r.data as unknown as PillarRaw[]).map(shapePillar));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to load capabilities.");
+      setError(e instanceof ApiError ? e.message : st("loadCapabilitiesError", "Failed to load capabilities."));
     }
   };
 
@@ -100,7 +107,7 @@ export default function Services() {
       setError("");
       setPacks(r.data);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to load service packs.");
+      setError(e instanceof ApiError ? e.message : st("loadPacksError", "Failed to load service packs."));
     }
   };
 
@@ -111,14 +118,14 @@ export default function Services() {
         setError("");
         setPillars((r.data as unknown as PillarRaw[]).map(shapePillar));
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load capabilities."));
+      .catch((e) => setError(e instanceof ApiError ? e.message : st("loadCapabilitiesError", "Failed to load capabilities.")));
     adminApi
       .packsList()
       .then((r) => {
         setError("");
         setPacks(r.data);
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load service packs."));
+      .catch((e) => setError(e instanceof ApiError ? e.message : st("loadPacksError", "Failed to load service packs.")));
   }, []);
 
   function setPackBase<V>(field: keyof PackDraft, value: V) {
@@ -160,19 +167,19 @@ export default function Services() {
       setPackDraft(null);
       await loadPacks();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to save pack.");
+      setError(e instanceof ApiError ? e.message : st("saveError", "Failed to save pack."));
     } finally {
       setBusy(false);
     }
   }
 
   async function removePack(p: PackRecord) {
-    if (!window.confirm(`Delete pack “${p.name}”?`)) return;
+    if (!await confirmHold(`Delete pack “${p.name}”?`)) return;
     try {
       await adminApi.packDelete(p.id);
       await loadPacks();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to delete pack.");
+      setError(e instanceof ApiError ? e.message : st("deleteError", "Failed to delete pack."));
     }
   }
 
@@ -193,17 +200,17 @@ export default function Services() {
       setAddServiceFor(null);
       await loadPillars();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to add service.");
+      setError(e instanceof ApiError ? e.message : st("addError", "Failed to add service."));
     }
   }
 
   async function removeService(serviceId: string) {
-    if (!window.confirm("Remove this service?")) return;
+    if (!await confirmHold("Remove this service?")) return;
     try {
       await adminApi.serviceDelete(serviceId);
       await loadPillars();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to remove service.");
+      setError(e instanceof ApiError ? e.message : st("removeError", "Failed to remove service."));
     }
   }
 
@@ -217,7 +224,7 @@ export default function Services() {
       });
       await loadPillars();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to rename service.");
+      setError(e instanceof ApiError ? e.message : st("renameError", "Failed to rename service."));
     }
   }
 
@@ -233,17 +240,17 @@ export default function Services() {
       });
       await loadPillars();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to create pillar.");
+      setError(e instanceof ApiError ? e.message : st("createPillarError", "Failed to create pillar."));
     }
   }
 
   async function removePillar(p: Pillar) {
-    if (!window.confirm(`Delete pillar “${p.translations?.en?.label || p.name}” and all its services?`)) return;
+    if (!await confirmHold(`Delete pillar “${p.translations?.en?.label || p.name}” and all its services?`)) return;
     try {
       await adminApi.pillarDelete(p.id!);
       await loadPillars();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to delete pillar.");
+      setError(e instanceof ApiError ? e.message : st("deletePillarError", "Failed to delete pillar."));
     }
   }
 
@@ -254,9 +261,9 @@ export default function Services() {
   return (
     <div className="flex flex-col gap-7">
       <PageHeader
-        eyebrow="Offerings"
-        title="Services"
-        description="Manage the service menu, package pricing, currency, delivery period and localized pack copy shown on the public Services page."
+        eyebrow={st("eyebrow", "Offerings")}
+        title={st("title", "Services")}
+        description={st("descriptionPage", "Manage the service menu, package pricing, currency, delivery period and localized pack copy shown on the public Services page.")}
       />
 
       {error && <div className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}
@@ -266,20 +273,20 @@ export default function Services() {
           className={`rounded-full border px-3.5 py-2 text-[11px] ${view === "packs" ? "border-accent bg-accent/10 text-accent-soft" : "border-border bg-transparent text-muted hover:text-white"}`}
           onClick={() => setView("packs")}
         >
-          Service packs
+          {st("packs", "Packs")}
         </button>
         <button
           className={`rounded-full border px-3.5 py-2 text-[11px] ${view === "capabilities" ? "border-accent bg-accent/10 text-accent-soft" : "border-border bg-transparent text-muted hover:text-white"}`}
           onClick={() => setView("capabilities")}
         >
-          Capabilities & pillars
+          {st("capabilities", "Capabilities")}
         </button>
       </div>
 
       {view === "packs" ? (
         <>
           <SectionCard
-            title={`${packs?.length ?? 0} plans`}
+            title={`${packs?.length ?? 0} ${st("plans", "plans")}`}
             action={
               <Button
                 onClick={() => {
@@ -288,14 +295,14 @@ export default function Services() {
                 }}
                 className="h-[34px]"
               >
-                <Icon name="plus" className="h-3.5 w-3.5" /> New pack
+                <Icon name="plus" className="h-3.5 w-3.5" /> {st("newPack", "New pack")}
               </Button>
             }
           >
             {!packs ? (
-              <Loading label="Loading service packs…" />
+            <Loading label={st("loadingPacks", "Loading service packs…")} />
             ) : packs.length === 0 ? (
-              <EmptyState icon="layers" title="No service packs" body="Create fixed-price plans clients can pick from." />
+              <EmptyState icon="layers" title={st("noPacks", "No service packs")} body={st("createPacks", "Create fixed-price plans clients can pick from.")} />
             ) : (
               <div className="divide-y divide-border/60">
                 {packs.map((p) => (
@@ -303,19 +310,19 @@ export default function Services() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="text-[13px] font-medium text-foreground">{p.translations?.en?.name || p.name}</span>
-                        {p.featured && <StatusBadge tone="blue">Featured</StatusBadge>}
+                        {p.featured && <StatusBadge tone="blue">{st("featured", "Featured")}</StatusBadge>}
                       </div>
                       <div className="mt-0.5 text-[11px] text-muted">
-                        {p.price === null ? p.priceLabel || "Custom" : `${p.currency}${p.price}${p.period ? ` / ${p.period}` : ""}`}
+                        {p.price === null ? p.priceLabel || st("custom", "Custom") : `${p.currency}${p.price}${p.period ? ` / ${p.period}` : ""}`}
                         {" — "}
-                        {p.translations?.en?.description || "Untitled"}
+                        {p.translations?.en?.description || st("untitled", "Untitled")}
                       </div>
                     </div>
                     <button
                       className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-white"
                       onClick={() => previewPack()}
-                      aria-label="Preview"
-                      title="Open the services page"
+                      aria-label={st("preview", "Preview")}
+                      title={st("openServices", "Open the services page")}
                     >
                       <Icon name="eye" className="h-4 w-4" />
                     </button>
@@ -325,11 +332,11 @@ export default function Services() {
                         setPackId(p.id);
                         setPackDraft(toPackDraft(p));
                       }}
-                      aria-label="Edit"
+                      aria-label={st("edit", "Edit")}
                     >
                       <Icon name="settings" className="h-4 w-4" />
                     </button>
-                    <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error" onClick={() => removePack(p)} aria-label="Delete">
+                    <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error" onClick={() => removePack(p)} aria-label={st("delete", "Delete")}>
                       <Icon name="close" className="h-4 w-4" />
                     </button>
                   </div>
@@ -341,13 +348,13 @@ export default function Services() {
           <Drawer
             open={!!packDraft}
             onClose={() => setPackDraft(null)}
-            eyebrow="Service pack"
-            title={packId ? "Edit plan" : "New plan"}
+            eyebrow={st("servicePack", "Service pack")}
+            title={packId ? st("editPlan", "Edit plan") : st("newPlan", "New plan")}
             footer={
               <>
-                <Button variant="ghost" onClick={() => setPackDraft(null)}>Cancel</Button>
+                <Button variant="ghost" onClick={() => setPackDraft(null)}>{st("cancel", "Cancel")}</Button>
                 <Button onClick={() => packDraft && savePack(packId, packDraft)} disabled={busy}>
-                  {busy ? "Saving…" : packId ? "Save changes" : "Create plan"}
+                  {busy ? st("saving", "Saving…") : packId ? st("saveChanges", "Save changes") : st("createPlan", "Create plan")}
                 </Button>
               </>
             }
@@ -355,10 +362,10 @@ export default function Services() {
             {packDraft && (
               <>
                 <div className="grid grid-cols-2 gap-[14px]">
-                  <Field label="Name (base)">
+                  <Field label={`${st("name", "Name")} (base)`}>
                     <input className={fieldCls} value={packDraft.name} onChange={(e) => setPackBase("name", e.target.value)} />
                   </Field>
-                  <Field label="Price" hint="leave blank for custom scope">
+                  <Field label={st("price", "Price")} hint="leave blank for custom scope">
                     <input
                       type="number"
                       min="0"
@@ -368,25 +375,25 @@ export default function Services() {
                       onChange={(e) => setPackBase("price", e.target.value === "" ? null : Number(e.target.value))}
                     />
                   </Field>
-                  <Field label="Price label" hint="shown when price is blank">
+                  <Field label={st("priceLabel", "Price label")} hint="shown when price is blank">
                     <input className={fieldCls} value={packDraft.priceLabel} onChange={(e) => setPackBase("priceLabel", e.target.value)} placeholder="Custom" />
                   </Field>
-                  <Field label="Currency" hint="ISO code, e.g. DZD">
+                  <Field label={st("currency", "Currency")} hint="ISO code, e.g. DZD">
                     <input className={fieldCls} value={packDraft.currency} onChange={(e) => setPackBase("currency", e.target.value.toUpperCase())} placeholder="DZD" />
                   </Field>
-                  <Field label="Delivery period">
-                    <select className={fieldCls} value={packDraft.period} onChange={(e) => setPackBase("period", e.target.value)}>
-                      <option value="one-off">One-off</option>
-                      <option value="per project">Per project</option>
-                      <option value="per month">Per month</option>
-                      <option value="custom">Custom scope</option>
-                    </select>
+                  <Field label={st("deliveryPeriod", "Delivery period")}>
+                    <AdminSelect className={fieldCls} value={packDraft.period} onChange={(e) => setPackBase("period", e.target.value)}>
+                      <option value="one-off">{st("oneOff", "One-off")}</option>
+                      <option value="per project">{st("perProject", "Per project")}</option>
+                      <option value="per month">{st("perMonth", "Per month")}</option>
+                      <option value="custom">{st("customScope", "Custom scope")}</option>
+                    </AdminSelect>
                   </Field>
-                  <Field label="Order">
+                  <Field label={st("order", "Order")}>
                     <input type="number" className={fieldCls} value={packDraft.order} onChange={(e) => setPackBase("order", Number(e.target.value))} />
                   </Field>
                   <div className="col-span-2 flex items-center justify-between rounded border border-border px-4 py-3">
-                    <span className="text-[12px] text-foreground-soft">Highlight on the services page</span>
+                    <span className="text-[12px] text-foreground-soft">{st("highlight", "Highlight on the services page")}</span>
                     <Toggle checked={packDraft.featured} onChange={(v) => setPackBase("featured", v)} />
                   </div>
                 </div>
@@ -406,10 +413,10 @@ export default function Services() {
                 <Field label={`Name (${locLabels[packDraft.locale]})`}>
                   <input className={fieldCls} value={packDraft.locales[packDraft.locale].name} onChange={(e) => setPackLoc("name", e.target.value)} />
                 </Field>
-                <Field label="Description">
+                <Field label={st("description", "Description")}>
                   <textarea rows={3} className={fieldCls} value={packDraft.locales[packDraft.locale].description} onChange={(e) => setPackLoc("description", e.target.value)} />
                 </Field>
-                <Field label="Deliverables" hint="one per line">
+                <Field label={st("deliverables", "Deliverables")} hint="one per line">
                   <textarea rows={6} className={fieldCls} value={packDraft.locales[packDraft.locale].deliverables} onChange={(e) => setPackLoc("deliverables", e.target.value)} />
                 </Field>
               </>
@@ -419,16 +426,16 @@ export default function Services() {
       ) : (
         <div className="flex flex-col gap-4">
           {!pillars ? (
-            <Loading label="Loading capabilities…" />
+            <Loading label={st("loadingCapabilities", "Loading capabilities…")} />
           ) : pillars.length === 0 ? (
-            <SectionCard title="Capabilities">
-              <EmptyState icon="layers" title="No pillars yet" body="Pillars are the top-level service streams." />
+            <SectionCard title={st("capabilities", "Capabilities")}>
+              <EmptyState icon="layers" title={st("noPillars", "No pillars yet")} body={st("pillarHelp", "Pillars are the top-level service streams.")} />
             </SectionCard>
           ) : (
             <>
               <div className="flex justify-end">
                 <Button className="h-[34px]" onClick={createPillar}>
-                  <Icon name="plus" className="h-3.5 w-3.5" /> New pillar
+                  <Icon name="plus" className="h-3.5 w-3.5" /> {st("newPillar", "New pillar")}
                 </Button>
               </div>
               {pillars.map((p) => {
@@ -455,7 +462,7 @@ export default function Services() {
                   }
                 >
                   <div className="flex flex-col">
-                    {services.length === 0 && <p className="px-[19px] py-4 text-[11px] text-muted-more">No services in this pillar yet.</p>}
+                    {services.length === 0 && <p className="px-[19px] py-4 text-[11px] text-muted-more">{st("noServices", "No services in this pillar yet.")}</p>}
                     {services.map((s) => (
                       <div key={s.id} className="flex items-center justify-between border-b border-border/60 px-[19px] py-3 last:border-0">
                         <span className="text-[12px] text-foreground">{s.translations?.en?.name || s.name}</span>
@@ -478,15 +485,15 @@ export default function Services() {
                           placeholder="e.g. CI / CD pipelines"
                           autoFocus
                         />
-                        <Button className="h-[34px]" onClick={() => addService(p.id)}>Add</Button>
-                        <Button variant="ghost" className="h-[34px]" onClick={() => setAddServiceFor(null)}>Cancel</Button>
+                        <Button className="h-[34px]" onClick={() => addService(p.id)}>{st("add", "Add")}</Button>
+                        <Button variant="ghost" className="h-[34px]" onClick={() => setAddServiceFor(null)}>{st("cancel", "Cancel")}</Button>
                       </div>
                     ) : (
                       <button
                         className="flex items-center gap-2 border-t border-border px-[19px] py-3 text-left text-[11px] text-muted hover:text-white"
                         onClick={() => setAddServiceFor(p.id)}
                       >
-                        <Icon name="plus" className="h-3 w-3" /> Add service
+                        <Icon name="plus" className="h-3 w-3" /> {st("addService", "Add service")}
                       </button>
                     )}
                   </div>

@@ -1,0 +1,3 @@
+import type { AdminCopy } from "../types";
+const copy: AdminCopy = { title: "Finances", description: "Suivez les mouvements de trésorerie et gardez un registre fiable.", labels: { record: "Enregistrer une transaction", export: "Exporter", income: "Revenus", expenses: "Dépenses", net: "Mouvement net", pending: "En attente", history: "Historique des transactions", csv: "Télécharger CSV", pdf: "Imprimer / Enregistrer en PDF" }, statuses: { PLANNED: "Planifiée", PENDING: "En attente", SETTLED: "Réglée", VOIDED: "Annulée" }, errors: { load: "Impossible de charger les finances." } };
+export default copy;

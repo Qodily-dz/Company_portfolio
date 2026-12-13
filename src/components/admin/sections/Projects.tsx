@@ -1,4 +1,6 @@
 "use client";
+import {confirmHold} from "../Motion";
+import {AdminSelect} from "@/components/ui/Select";
 
 import { useEffect, useMemo, useState } from "react";
 import { adminApi, ApiError, type ProjectRecord, type GalleryImage, type ProjectTranslation } from "../api";
@@ -16,6 +18,8 @@ import {
   TableShell,
   fieldCls,
 } from "../ui";
+import { getAdminPageCopy } from "@/lib/i18n/admin/index";
+import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
 
 const LOCALES = ["en", "fr", "ar"] as const;
 type Locale = (typeof LOCALES)[number];
@@ -103,6 +107,9 @@ const statusTone = { DRAFT: "gray", IN_PROGRESS: "amber", PUBLISHED: "green" } a
 const caseParts = ["problem", "solution", "design", "architecture", "product", "outcome"] as const;
 
 export default function Projects({ mode }: { mode: "projects" | "case-studies" }) {
+  const locale = useAdminLocale();
+  const projectCopy = getAdminPageCopy(mode === "case-studies" ? "case-studies" : "projects", locale);
+  const pt = (key: string, fallback: string) => projectCopy.labels[key] || fallback;
   const [rows, setRows] = useState<ProjectRecord[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -189,7 +196,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
   }
 
   async function remove(p: ProjectRecord) {
-    if (!window.confirm(`Delete “${p.slug}”? This cannot be undone.`)) return;
+    if (!await confirmHold(`Delete “${p.slug}”? This cannot be undone.`)) return;
     try {
       await adminApi.projectDelete(p.id);
       await load();
@@ -213,28 +220,28 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
 
   if (!rows) {
     return error ? (
-      <SectionCard title={mode === "case-studies" ? "Case studies" : "Projects"}>
-        <EmptyState icon="folder" title="Couldn’t load projects" body={error} />
+        <SectionCard title={mode === "case-studies" ? pt("caseStudies", "Case studies") : pt("projects", "Projects")}>
+        <EmptyState icon="folder" title={pt("loadError", "Couldn’t load projects")} body={error} />
       </SectionCard>
     ) : (
-      <Loading label="Loading projects…" />
+      <Loading label={pt("loading", "Loading projects…")} />
     );
   }
 
   return (
     <div className="flex flex-col gap-7">
       <PageHeader
-        eyebrow={mode === "case-studies" ? "Case studies" : "Portfolio"}
-        title={mode === "case-studies" ? "Project case studies" : "Projects"}
+        eyebrow={mode === "case-studies" ? pt("caseStudies", "Case studies") : pt("portfolio", "Portfolio")}
+        title={mode === "case-studies" ? pt("caseStudies", "Project case studies") : pt("projects", "Projects")}
         description={
           mode === "case-studies"
-            ? "Each project pairs with a full case study — challenge, solution, design, architecture, product and results."
-            : "Manage the work you showcase on the portfolio — content, translations, order and featured picks."
+            ? pt("caseDescription", "Each project pairs with a full case study — challenge, solution, design, architecture, product and results.")
+            : pt("projectDescription", "Manage the work you showcase on the portfolio — content, translations, order and featured picks.")
         }
         action={
           <Button onClick={openCreate}>
             <Icon name="plus" />
-            {mode === "case-studies" ? "New case study" : "New project"}
+            {mode === "case-studies" ? pt("newCaseStudy", "New case study") : pt("newProject", "New project")}
           </Button>
         }
       />
@@ -244,19 +251,19 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
       )}
 
       {rows.length === 0 ? (
-        <SectionCard title={mode === "case-studies" ? "Case studies" : "Projects"}>
-          <EmptyState icon="folder" title="Nothing here yet" body="Create your first project to get started." />
+        <SectionCard title={mode === "case-studies" ? pt("caseStudies", "Case studies") : pt("projects", "Projects")}>
+          <EmptyState icon="folder" title={pt("nothing", "Nothing here yet")} body={pt("createFirst", "Create your first project to get started.")} />
         </SectionCard>
       ) : (
         <SectionCard
-          title={`${rows.length} ${rows.length === 1 ? "record" : "records"}`}
+          title={`${rows.length} ${rows.length === 1 ? pt("record", "record") : pt("records", "records")}`}
           action={
             <button className="border-0 bg-transparent text-[11px] text-muted hover:text-white" onClick={load}>
-              Refresh
+              {pt("refresh", "Refresh")}
             </button>
           }
         >
-          <TableShell headers={["Project", "Client", "Status", "Featured", "Cases", "Edited"]}>
+          <TableShell headers={[pt("project", "Project"), pt("client", "Client"), pt("status", "Status"), pt("featured", "Featured"), pt("cases", "Cases"), pt("edited", "Edited")]}>
             {rows.map((p) => {
               const name = p.translations?.en?.title || p.slug;
               return (
@@ -277,7 +284,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
                   <td className="px-[19px] py-3">
                     <span className="text-[11px] text-muted">
                       {completeness.get(p.id) ?? 0}%{" "}
-                      <span className="text-muted-more">complete</span>
+                      <span className="text-muted-more">{pt("complete", "complete")}</span>
                     </span>
                   </td>
                   <td className="px-[19px] py-3 text-[12px] text-muted-more">—</td>
@@ -286,22 +293,22 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
                       <button
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-white"
                         onClick={() => preview(p)}
-                        aria-label="Preview"
-                        title="Open on the public site"
+                        aria-label={pt("preview", "Preview")}
+                        title={pt("openPublic", "Open on the public site")}
                       >
                         <Icon name="eye" className="h-3.5 w-3.5" />
                       </button>
                       <button
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-white"
                         onClick={() => openEdit(p)}
-                        aria-label="Edit"
+                        aria-label={pt("edit", "Edit")}
                       >
                         <Icon name="settings" className="h-3.5 w-3.5" />
                       </button>
                       <button
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error"
                         onClick={() => remove(p)}
-                        aria-label="Delete"
+                        aria-label={pt("delete", "Delete")}
                       >
                         <Icon name="close" className="h-3.5 w-3.5" />
                       </button>
@@ -317,15 +324,15 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
       <Drawer
         open={!!draft}
         onClose={() => setDraft(null)}
-        eyebrow={mode === "case-studies" ? "Case study" : "Project"}
-        title={editingId ? "Edit record" : "New record"}
+        eyebrow={mode === "case-studies" ? pt("caseStudy", "Case study") : pt("project", "Project")}
+        title={editingId ? pt("editRecord", "Edit record") : pt("newRecord", "New record")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setDraft(null)}>
-              Cancel
+              {pt("cancel", "Cancel")}
             </Button>
             <Button onClick={save} disabled={busy}>
-              {busy ? "Saving…" : editingId ? "Save changes" : "Create project"}
+              {busy ? pt("saving", "Saving…") : editingId ? pt("saveChanges", "Save changes") : pt("createProject", "Create project")}
             </Button>
           </>
         }
@@ -334,6 +341,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
           <ProjectForm
             draft={draft}
             setDraft={(fn) => setDraft((d) => (d ? fn(d) : d))}
+            translate={pt}
           />
         )}
       </Drawer>
@@ -344,10 +352,13 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
 function ProjectForm({
   draft,
   setDraft,
+  translate,
 }: {
   draft: Draft;
   setDraft: (updater: (d: Draft) => Draft) => void;
+  translate: (key: string, fallback: string) => string;
 }) {
+  const pt = translate;
   const t = draft.locales[draft.locale];
 
   function setBase<V>(field: keyof Draft, value: V) {
@@ -371,26 +382,26 @@ function ProjectForm({
   return (
     <>
       <div className="grid grid-cols-2 gap-[14px]">
-        <Field label="Slug" hint="lowercase, hyphens">
+        <Field label={pt("slug", "Slug")} hint={pt("slugHint", "lowercase, hyphens")}>
           <input className={fieldCls} value={draft.slug} onChange={(e) => setBase("slug", e.target.value)} placeholder="restaurant-management" />
         </Field>
-        <Field label="Client">
+        <Field label={pt("client", "Client")}>
           <input className={fieldCls} value={draft.client} onChange={(e) => setBase("client", e.target.value)} placeholder="Optional" />
         </Field>
-        <Field label="Category">
+        <Field label={pt("category", "Category")}>
           <input className={fieldCls} value={draft.category} onChange={(e) => setBase("category", e.target.value)} placeholder="Web App" />
         </Field>
-        <Field label="Order">
+        <Field label={pt("order", "Order")}>
           <input type="number" className={fieldCls} value={draft.order} onChange={(e) => setBase("order", Number(e.target.value))} />
         </Field>
-        <Field label="Status">
-          <select className={fieldCls} value={draft.status} onChange={(e) => setBase("status", e.target.value)}>
+        <Field label={pt("status", "Status")}>
+          <AdminSelect className={fieldCls} value={draft.status} onChange={(e) => setBase("status", e.target.value)}>
             <option value="DRAFT">DRAFT</option>
             <option value="IN_PROGRESS">IN_PROGRESS</option>
             <option value="PUBLISHED">PUBLISHED</option>
-          </select>
+          </AdminSelect>
         </Field>
-        <Field label="Highlight colour">
+        <Field label={pt("highlight", "Highlight colour")}>
           <div className="flex items-center gap-2">
             <input type="color" className="h-[38px] w-[44px] shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5" value={draft.accentA} onChange={(e) => setBase("accentA", e.target.value)} />
             <input type="color" className="h-[38px] w-[44px] shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5" value={draft.accentB} onChange={(e) => setBase("accentB", e.target.value)} />
@@ -398,14 +409,14 @@ function ProjectForm({
           </div>
         </Field>
         <div className="col-span-2 flex items-center justify-between rounded border border-border px-4 py-3">
-          <span className="text-[12px] text-foreground-soft">Feature on the highlights rail</span>
+          <span className="text-[12px] text-foreground-soft">{pt("featureRail", "Feature on the highlights rail")}</span>
           <Toggle checked={draft.featured} onChange={(v) => setBase("featured", v)} />
         </div>
       </div>
 
       <div className="rounded border border-border p-4">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted">Case study</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted">{pt("caseStudy", "Case study")}</span>
           <div className="flex gap-0.5">
             {LOCALES.map((loc) => (
               <button
@@ -423,33 +434,33 @@ function ProjectForm({
 
         <div className="flex flex-col gap-[14px]">
           <Field label={`Title (${locLabels[draft.locale]})`}>
-            <input className={fieldCls} value={t.title} onChange={(e) => setLoc("title", e.target.value)} />
+            <input className={fieldCls} value={t.title} onChange={(e) => setLoc("title", e.target.value)} aria-label={pt("title", "Title")} />
           </Field>
-          <Field label="Short description">
+          <Field label={pt("short", "Short description")}>
             <input className={fieldCls} value={t.short} onChange={(e) => setLoc("short", e.target.value)} />
           </Field>
-          <Field label="Summary">
+          <Field label={pt("summary", "Summary")}>
             <textarea rows={2} className={fieldCls} value={t.summary} onChange={(e) => setLoc("summary", e.target.value)} />
           </Field>
-          <Field label="The challenge">
+          <Field label={pt("challenge", "The challenge")}>
             <textarea rows={3} className={fieldCls} value={t.problem} onChange={(e) => setLoc("problem", e.target.value)} />
           </Field>
-          <Field label="The solution">
+          <Field label={pt("solution", "The solution")}>
             <textarea rows={3} className={fieldCls} value={t.solution} onChange={(e) => setLoc("solution", e.target.value)} />
           </Field>
-          <Field label="Design">
+          <Field label={pt("design", "Design")}>
             <textarea rows={3} className={fieldCls} value={t.design} onChange={(e) => setLoc("design", e.target.value)} />
           </Field>
-          <Field label="Architecture">
+          <Field label={pt("architecture", "Architecture")}>
             <textarea rows={3} className={fieldCls} value={t.architecture} onChange={(e) => setLoc("architecture", e.target.value)} placeholder="Falls back to approach" />
           </Field>
-          <Field label="The product">
+          <Field label={pt("product", "The product")}>
             <textarea rows={3} className={fieldCls} value={t.product} onChange={(e) => setLoc("product", e.target.value)} />
           </Field>
           <Field label="Outcome / results">
             <textarea rows={3} className={fieldCls} value={t.outcome} onChange={(e) => setLoc("outcome", e.target.value)} />
           </Field>
-          <Field label="Technologies" hint="comma separated">
+          <Field label={pt("technologies", "Technologies")} hint={pt("commaSeparated", "comma separated")}>
             <input className={fieldCls} value={draft.technologies} onChange={(e) => setBase("technologies", e.target.value)} placeholder="Next.js, Supabase, TypeScript" />
           </Field>
           <div className="flex gap-2">
@@ -471,13 +482,13 @@ function ProjectForm({
 
       <div className="rounded border border-border p-4">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted">Product gallery</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted">{pt("gallery", "Product gallery")}</span>
           <Button
             variant="ghost"
             className="h-[28px] rounded-md text-[10px]"
             onClick={() => setDraft((d) => ({ ...d, gallery: [...d.gallery, { url: "", alt: "", caption: "" }] }))}
           >
-            <Icon name="plus" className="h-3 w-3" /> Add image
+            <Icon name="plus" className="h-3 w-3" /> {pt("addImage", "Add image")}
           </Button>
         </div>
 

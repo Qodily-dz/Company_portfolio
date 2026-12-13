@@ -1,46 +1,32 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-type BadgeVariant = "default" | "outline" | "accent" | "muted" | "success";
-type BadgeSize = "xs" | "sm" | "md";
+const badgeVariants = cva("inline-flex items-center gap-1.5 rounded-md border font-medium whitespace-nowrap transition-colors", {
+  variants: {
+    variant: {
+      default: "border-transparent bg-accent-dim text-accent-soft",
+      accent: "border-border-accent bg-accent-ghost text-accent-soft",
+      secondary: "border-border bg-surface-elevated text-muted",
+      outline: "border-border-strong bg-transparent text-foreground-soft",
+      muted: "border-border bg-transparent text-muted",
+      success: "border-success/30 bg-success/10 text-success",
+      warning: "border-warning/20 bg-warning/10 text-warning",
+      destructive: "border-error/20 bg-error/10 text-error",
+    },
+    size: {
+      xs: "px-2 py-0.5 text-[10px]",
+      sm: "px-2.5 py-1 text-xs",
+      md: "px-3 py-1.5 text-sm",
+    },
+  },
+  defaultVariants: { variant: "default", size: "sm" },
+});
 
-type BadgeProps = {
-  children: ReactNode;
-  variant?: BadgeVariant;
-  size?: BadgeSize;
-  className?: string;
-};
+export interface BadgeProps extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> { children: ReactNode }
 
-const variantClasses: Record<BadgeVariant, string> = {
-  default: "bg-white/[.06] text-foreground-soft border border-border",
-  outline: "bg-transparent text-foreground-soft border border-border-strong",
-  accent: "bg-accent-ghost text-accent-soft border border-border-accent",
-  muted: "bg-transparent text-muted border border-border",
-  success: "bg-success/10 text-success border border-success/30",
-};
-
-const sizeClasses: Record<BadgeSize, string> = {
-  xs: "px-2 py-0.5 text-[11px]",
-  sm: "px-2.5 py-1 text-xs",
-  md: "px-3 py-1.5 text-sm",
-};
-
-export function Badge({
-  children,
-  variant = "default",
-  size = "sm",
-  className,
-}: BadgeProps) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full font-medium whitespace-nowrap",
-        variantClasses[variant],
-        sizeClasses[size],
-        className
-      )}
-    >
-      {children}
-    </span>
-  );
+export function Badge({ children, className, variant, size, ...props }: BadgeProps) {
+  return <span className={cn(badgeVariants({ variant, size }), className)} {...props}>{children}</span>;
 }
+
+export { badgeVariants };

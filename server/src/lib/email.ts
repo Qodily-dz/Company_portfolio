@@ -3,6 +3,10 @@ import { Resend } from "resend";
 const resend = new Resend(process.env.RESEND_API_KEY);
 const toEmail = process.env.CONTACT_TO_EMAIL || "hello@qodily.dz";
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character] || character);
+}
+
 export async function sendContactEmail(data: {
   name: string;
   email: string;
@@ -35,4 +39,16 @@ export async function sendContactEmail(data: {
       </table>
     `,
   });
+}
+
+export async function sendContactReplyEmail(data: { name: string; email: string; body: string }) {
+  if (!process.env.RESEND_API_KEY) throw new Error("Email replies require RESEND_API_KEY to be configured");
+  const {error}=await resend.emails.send({
+    from: "Qodily <noreply@qodily.dz>",
+    to: data.email,
+    subject: "Re: Your project request — Qodily",
+    text: `Hi ${data.name},\n\n${data.body}\n\n— Qodily`,
+    html: `<p>Hi ${escapeHtml(data.name)},</p><p>${escapeHtml(data.body).replace(/\n/g, "<br />")}</p><p>— Qodily</p>`,
+  });
+  if(error) throw new Error("Email provider did not accept this reply.");
 }

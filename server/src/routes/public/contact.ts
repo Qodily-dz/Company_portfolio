@@ -19,6 +19,7 @@ router.post("/", rateLimiter(3, 60 * 60 * 1000), async (req: Request, res: Respo
   }
 
   const { error: dbError } = await supabase.from("contact_requests").insert({
+    from_contact_form:true,
     build: data.build,
     objective: data.objective,
     needs: data.needs,
@@ -30,6 +31,13 @@ router.post("/", rateLimiter(3, 60 * 60 * 1000), async (req: Request, res: Respo
     phone: data.contact.phone || null,
     country: data.contact.country || null,
     message: data.contact.message || null,
+    source: data.source || "website",
+    campaign_id: data.campaignId || null,
+    utm_source: data.utmSource || null,
+    utm_medium: data.utmMedium || null,
+    utm_campaign: data.utmCampaign || null,
+    utm_content: data.utmContent || null,
+    utm_term: data.utmTerm || null,
   });
 
   if (dbError) return res.status(500).json({ error: "Failed to save request" });

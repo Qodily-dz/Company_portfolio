@@ -21,7 +21,7 @@ const JWT_SECRET = (() => {
 export interface JwtPayload {
   userId: string;
   email: string;
-  role: "ADMIN" | "EDITOR";
+  role: "FOUNDER" | "ADMIN" | "EDITOR" | "FREELANCER";
 }
 
 export function signToken(payload: JwtPayload): string {

@@ -6,7 +6,24 @@ export type AdminUser = {
   id: string;
   name: string;
   email: string;
-  role: "ADMIN" | "EDITOR";
+  role: "FOUNDER" | "ADMIN" | "EDITOR" | "FREELANCER";
+};
+
+export type AdminSearchResult = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  kind: string;
+  section: string;
+};
+
+export type ActivityRecord = {
+  id: string;
+  entity_type: string;
+  entity_id: string;
+  action: string;
+  created_at: string;
+  actor: { name: string } | null;
 };
 
 export type GalleryImage = {
@@ -63,12 +80,23 @@ export type ContactRecord = {
   timeline: string;
   name: string;
   company: string | null;
-  email: string;
+  email: string | null;
   phone: string | null;
   country: string | null;
   message: string | null;
   status: "NEW" | "CONTACTED" | "IN_DISCUSSION" | "CLOSED";
   notes: string | null;
+  created_at: string;
+};
+
+export type ContactMessageRecord = {
+  id: string;
+  contact_request_id: string;
+  sender_type: "CONTACT" | "ADMIN";
+  channel: "EMAIL" | "NOTE";
+  body: string;
+  status: "SENT" | "FAILED";
+  created_by: string | null;
   created_at: string;
 };
 
@@ -106,9 +134,142 @@ export type AdminUserRecord = {
   id: string;
   name: string;
   email: string;
-  role: "ADMIN" | "EDITOR";
+  role: "FOUNDER" | "ADMIN" | "EDITOR" | "FREELANCER";
   created_at: string;
   updated_at: string;
+};
+
+export type LeadRecord = ContactRecord & {
+  lead_type: "CLIENT" | "PARTNER" | "OTHER";
+  lead_stage: "NEW" | "CONTACTED" | "QUALIFIED" | "PROPOSAL" | "WON" | "LOST" | "CLOSED";
+  source: string;
+  campaign_id: string | null;
+  owner_id: string | null;
+  next_follow_up_at: string | null;
+  lost_reason: string | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
+};
+
+export type ClientRecord = {
+  id: string;
+  name: string;
+  company: string | null;
+  email: string | null;
+  phone: string | null;
+  country: string | null;
+  notes: string | null;
+};
+
+export type ProjectDocumentRecord = {
+  id: string;
+  name: string;
+  document_type: "PROPOSAL" | "CONTRACT" | "BRIEF" | "INVOICE" | "OTHER";
+  url: string;
+  storage_path?: string | null;
+  mime_type: string | null;
+  notes: string | null;
+  created_at: string;
+};
+
+export type CampaignRecord = {
+  id: string;
+  name: string;
+  objective: string;
+  channel: string;
+  status: string;
+  budget: number | null;
+  currency: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  notes: string | null;
+  created_at: string;
+};
+
+export type CampaignContentRecord = {
+  id: string;
+  campaign_id: string;
+  title: string;
+  content_type: "POST" | "CAROUSEL" | "REEL" | "VIDEO" | "STORY" | "TEXT";
+  platforms: string[];
+  status: "IDEA" | "DRAFT" | "IN_REVIEW" | "APPROVED" | "PLANNED" | "PUBLISHED";
+  caption: string;
+  hashtags: string;
+  call_to_action: string;
+  link_url: string | null;
+  script: string;
+  production_notes: string;
+  asset_url: string | null;
+  asset_name: string | null;
+  asset_mime: string | null;
+  owner_id: string | null;
+  owner?: { id: string; name: string; email: string } | null;
+  planned_at: string | null;
+  published_url: string | null;
+  review_notes: string;
+  tags: string[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type ClientProjectRecord = {
+  id: string;
+  name: string;
+  description: string;
+  status: "PLANNING" | "IN_PROGRESS" | "BLOCKED" | "DELIVERED" | "CANCELLED";
+  progress_percent: number;
+  agreed_price: number;
+  currency: string;
+  notes: string | null;
+  starts_at: string | null;
+  due_at: string | null;
+  client: ClientRecord | null;
+  lead: Pick<LeadRecord, "id" | "name" | "email" | "company" | "lead_stage"> | null;
+  documents: ProjectDocumentRecord[];
+  portfolio_project_id: string | null;
+  assignments?: Array<{ id: string; pool_share_percent: number; freelancer: FreelancerRecord; payouts?: PayoutRecord[] }>;
+};
+
+export type FreelancerRecord = {
+  assignments?: {project:{id:string;name:string;status:string;progress_percent:number}}[];
+  documents?: string[];
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  country: string | null;
+  skills: string[];
+  status: string;
+  notes: string | null;
+  messaging_url: string | null;
+};
+
+export type PayoutRecord = {
+  freelancer?:{id:string;name:string}|null;
+  amount_dzd?:number|null;
+  id: string;
+  label: string;
+  percent_of_payout: number;
+  status: "PLANNED" | "DUE" | "PAID" | "VOIDED";
+  due_at: string | null;
+  assignment?: { project?: ClientProjectRecord; freelancer?: FreelancerRecord };
+};
+
+export type TransactionRecord = {
+  id: string;
+  direction: "INCOME" | "EXPENSE" | "REFUND";
+  status: "PLANNED" | "PENDING" | "SETTLED" | "VOIDED";
+  category: string;
+  description: string;
+  amount: number;
+  currency: string;
+  occurred_on: string;
+  project_id: string | null;
+  campaign_id: string | null;
+  freelancer_id: string | null;
+  external_reference?: string | null;
+  reverses_transaction_id?: string | null;
 };
 
 export type DashboardData = {
@@ -117,12 +278,27 @@ export type DashboardData = {
     totalArticles: number;
     totalContacts: number;
     newContacts: number;
+    collectedIncome: number;
+    settledExpenses: number;
+    outstandingClientBalances: number;
+    upcomingPayouts: number;
+    followUpsDue: number;
+    blockedProjects: number;
   };
   recentContacts: Pick<ContactRecord, "id" | "name" | "email" | "build" | "status" | "created_at">[];
   recentProjects: { id: string; name: string; status: string; featured: boolean; updated: string }[];
+  analytics: {
+    contactsTrend: { label: string; value: number }[];
+    incomeTrend: { label: string; value: number }[];
+    projectStatus: { label: string; value: number }[];
+  };
 };
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+const RAILWAY_PREVIEW_API = "https://api-production-3b094457.up.railway.app";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== "undefined" && window.location.hostname.endsWith(".up.railway.app")
+    ? RAILWAY_PREVIEW_API
+    : "http://localhost:4000");
 
 const TOKEN_KEY = "qodily-admin:token";
 const USER_KEY = "qodily-admin:user";
@@ -202,10 +378,11 @@ function evictPrefix(path: string) {
   }
 }
 
-function doFetch<T>(path: string, options: { method?: string; body?: unknown }): Promise<T> {
+function doFetch<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal }): Promise<T> {
   const token = getStoredToken();
   return fetch(`${API_URL}${path}`, {
     method: options.method || "GET",
+    signal: options.signal,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -270,6 +447,8 @@ export const adminApi = {
   },
 
   dashboard: () => request<{ data: DashboardData }>("/api/admin/dashboard"),
+  globalSearch: (query: string,offset=0) => request<{ data: AdminSearchResult[]; more:boolean }>(`/api/admin/search?q=${encodeURIComponent(query)}&offset=${offset}`),
+  activityList: () => request<{ data: ActivityRecord[] }>("/api/admin/activity"),
 
   projectsList: () => request<{ data: ProjectRecord[] }>("/api/admin/projects"),
   projectGet: (id: string) => request<{ data: ProjectRecord }>(`/api/admin/projects/${id}`),
@@ -292,6 +471,13 @@ export const adminApi = {
     request<{ message: string }>(`/api/admin/contacts/${id}/status`, { method: "PATCH", body: { status } }),
   contactSetNotes: (id: string, notes: string) =>
     request<{ message: string }>(`/api/admin/contacts/${id}/notes`, { method: "PATCH", body: { notes } }),
+  contactMessages: (id: string) => request<{ data: ContactMessageRecord[] }>(`/api/admin/contacts/${id}/messages`),
+  contactSendMessage: (id: string, body: { body: string; channel: ContactMessageRecord["channel"] }) =>
+    request<{ data: ContactMessageRecord }>(`/api/admin/contacts/${id}/messages`, { method: "POST", body }),
+  contactUpdateNote: (id: string, messageId: string, body: string) =>
+    request<{ data: ContactMessageRecord }>(`/api/admin/contacts/${id}/messages/${messageId}`, { method: "PATCH", body: { body } }),
+  contactDeleteNote: (id: string, messageId: string) =>
+    request<{ message: string }>(`/api/admin/contacts/${id}/messages/${messageId}`, { method: "DELETE" }),
 
   packsList: () => request<{ data: PackRecord[] }>("/api/admin/packs"),
   packGet: (id: string) => request<{ data: PackRecord }>(`/api/admin/packs/${id}`),
@@ -331,4 +517,70 @@ export const adminApi = {
   userCreate: (body: unknown) => request<{ data: AdminUserRecord }>("/api/admin/users", { method: "POST", body }),
   userUpdate: (id: string, body: unknown) => request<{ message: string }>(`/api/admin/users/${id}`, { method: "PUT", body }),
   userDelete: (id: string) => request<{ message: string }>(`/api/admin/users/${id}`, { method: "DELETE" }),
+
+  leadsList: (query = "") => request<{ data: LeadRecord[] }>(`/api/admin/leads${query}`),
+  leadCreate: (body: unknown) => request<{ data: LeadRecord }>("/api/admin/leads", { method: "POST", body }),
+  leadUpdate: (id: string, body: unknown) => request<{ data: LeadRecord }>(`/api/admin/leads/${id}`, { method: "PATCH", body }),
+  leadDelete: (id: string) => request<{ message: string }>(`/api/admin/leads/${id}`, { method: "DELETE" }),
+  leadConvert: (id: string, body: unknown) => request<{ data: { client: Record<string, unknown>; lead: LeadRecord } }>(`/api/admin/leads/${id}/convert`, { method: "POST", body }),
+  leadArchive: (id: string) => request<{ message: string }>(`/api/admin/leads/${id}/archive`, { method: "POST" }),
+
+  campaignsList: () => request<{ data: CampaignRecord[] }>("/api/admin/campaigns"),
+  campaignCreate: (body: unknown) => request<{ data: CampaignRecord }>("/api/admin/campaigns", { method: "POST", body }),
+  campaignUpdate: (id: string, body: unknown) => request<{ data: CampaignRecord }>(`/api/admin/campaigns/${id}`, { method: "PATCH", body }),
+  campaignContentList: (campaignId: string) => request<{ data: CampaignContentRecord[] }>(`/api/admin/campaigns/${campaignId}/content`),
+  campaignContentCreate: (campaignId: string, body: unknown) => request<{ data: CampaignContentRecord }>(`/api/admin/campaigns/${campaignId}/content`, { method: "POST", body }),
+  campaignContentUpdate: (id: string, body: unknown) => request<{ data: CampaignContentRecord }>(`/api/admin/campaign-content/${id}`, { method: "PATCH", body }),
+  campaignContentDelete: (id: string) => request<{ message: string }>(`/api/admin/campaign-content/${id}`, { method: "DELETE" }),
+
+  clientsList: () => request<{ data: ClientRecord[] }>("/api/admin/clients"),
+  clientCreate: (body: unknown) => request<{ data: ClientRecord }>("/api/admin/clients", { method: "POST", body }),
+  clientUpdate: (id: string, body: unknown) => request<{ data: ClientRecord }>(`/api/admin/clients/${id}`, { method: "PATCH", body }),
+  clientDelete: (id: string) => request<{ message: string }>(`/api/admin/clients/${id}`, { method: "DELETE" }),
+  clientProjectsList: () => request<{ data: ClientProjectRecord[] }>("/api/admin/client-projects"),
+  clientProjectCreate: (body: unknown) => request<{ data: ClientProjectRecord }>("/api/admin/client-projects", { method: "POST", body }),
+  clientProjectUpdate: (id: string, body: unknown) => request<{ data: ClientProjectRecord }>(`/api/admin/client-projects/${id}`, { method: "PATCH", body }),
+  clientProjectDelete: (id: string) => request<{ message: string }>(`/api/admin/client-projects/${id}`, { method: "DELETE" }),
+  projectDocumentCreate: (projectId: string, body: unknown) => request<{ data: ProjectDocumentRecord }>(`/api/admin/client-projects/${projectId}/documents`, { method: "POST", body }),
+  projectDocumentUpload: async (projectId: string, input: { name: string; documentType: ProjectDocumentRecord["document_type"]; mimeType: string; notes?: string; file: File }) => {
+    const fileBase64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error || new Error("Failed to read file"));
+      reader.readAsDataURL(input.file);
+    });
+    return request<{ data: ProjectDocumentRecord }>(`/api/admin/client-projects/${projectId}/documents/upload`, {
+      method: "POST",
+      body: { name: input.name, documentType: input.documentType, mimeType: input.mimeType, notes: input.notes || "", fileBase64 },
+    });
+  },
+  projectDocumentDelete: (projectId: string, documentId: string) => request<{ message: string }>(`/api/admin/client-projects/${projectId}/documents/${documentId}`, { method: "DELETE" }),
+  projectFreelancerAssign: (id: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${id}/freelancers`, { method: "POST", body }),
+
+  freelancersList: () => request<{ data: FreelancerRecord[] }>("/api/admin/freelancers"),
+  freelancerCreate: (body: unknown) => request<{ data: FreelancerRecord }>("/api/admin/freelancers", { method: "POST", body }),
+  freelancerUpdate: (id: string, body: unknown) => request<{ data: FreelancerRecord }>(`/api/admin/freelancers/${id}`, { method: "PATCH", body }),
+  payoutsList: () => request<{ data: PayoutRecord[] }>("/api/admin/payouts"),
+  payoutUpdate: (id: string, body: unknown) => request<{ data: PayoutRecord }>(`/api/admin/payouts/${id}`, { method: "PATCH", body }),
+
+  inboxUpdates: () => doFetch<{data:{id:string;sender_id:string;sender:{name:string};body:string;created_at:string}[]}>("/api/admin/team/inbox-updates",{}),
+  teamPeople: () => request<{data:{id:string;name:string;role:string}[]}>("/api/admin/team/people"),
+  teamChanges: (id:string,after:string,signal:AbortSignal) => doFetch("/api/admin/team/"+encodeURIComponent(id)+"/changes?after="+encodeURIComponent(after),{signal}),
+  teamThread: (id:string) => doFetch<{data:TeamMessage[]}>("/api/admin/team/"+encodeURIComponent(id),{}),
+  teamSend: (id:string,body:string) => request<{data:TeamMessage}>("/api/admin/team/"+encodeURIComponent(id),{method:"POST",body:{body}}),
+  teamAttachmentUpload: async (id:string,input:{name:string;mimeType:string;file:File}) => {
+    const fileBase64 = await new Promise<string>((resolve,reject) => { const reader = new FileReader(); reader.onload=()=>resolve(String(reader.result||"")); reader.onerror=()=>reject(reader.error||new Error("Failed to read file")); reader.readAsDataURL(input.file); });
+    return request<{data:TeamMessage}>("/api/admin/team/"+encodeURIComponent(id)+"/attachments",{method:"POST",body:{name:input.name,mimeType:input.mimeType,fileBase64}});
+  },
+  freelancerFiles:(id:string)=>doFetch<{data:{url:string;name:string}[]}>("/api/admin/freelancers/"+encodeURIComponent(id)+"/files",{}),
+  freelancerUpload:(id:string,body:{name:string;content:string})=>request("/api/admin/freelancers/"+encodeURIComponent(id)+"/files",{method:"POST",body}),
+  freelancerDelete: (id:string) => request("/api/admin/freelancers/"+encodeURIComponent(id),{method:"DELETE"}),
+  payoutCreate: (body:unknown) => request("/api/admin/payouts",{method:"POST",body}),
+  financeList: (query = "") => request<{ data: TransactionRecord[] }>(`/api/admin/finance${query}`),
+  financeCreate: (body: unknown) => request<{ data: TransactionRecord }>("/api/admin/finance", { method: "POST", body }),
+  financeUpdate: (id: string, body: unknown) => request<{ data: TransactionRecord }>(`/api/admin/finance/${id}`, { method: "PATCH", body }),
+  financeVoid: (id: string) => request<{ data: TransactionRecord }>(`/api/admin/finance/${id}/void`, { method: "PATCH" }),
 };
+export type TeamMessage = {id:string;sender_id:string;body:string;created_at:string;attachments?:{id:string;name:string;mime_type:string;size_bytes:number;created_at:string;url:string|null}[]};
+
+

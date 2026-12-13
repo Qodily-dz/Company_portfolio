@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Sora, Space_Grotesk } from "next/font/google";
 import { MotionConfig } from "framer-motion";
-import { notoSansArabic } from "./fonts";
 import { siteConfig } from "@/config/site";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { I18nProvider } from "./i18n-provider";
@@ -11,31 +9,6 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { localeAlternates } from "@/lib/seo";
 import { isRtl, ogLocales, toLocale } from "@/lib/i18n/config";
 import "../globals.css";
-
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const sora = Sora({
-  variable: "--font-sora",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const plexMono = JetBrains_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["400", "500", "600"],
-});
 
 type LayoutMetaProps = {
   params: Promise<{ locale: string }>;
@@ -108,7 +81,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={rtl ? "rtl" : "ltr"}
-      className={`${spaceGrotesk.variable} ${sora.variable} ${inter.variable} ${plexMono.variable} ${notoSansArabic} scrollbar-thin antialiased`}
+      className="scrollbar-thin antialiased"
       suppressHydrationWarning
     >
       <head>

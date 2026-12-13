@@ -1,4 +1,8 @@
 "use client";
+import {confirmHold} from "../Motion";
+import {AdminSelect} from "@/components/ui/Select";
+import { getAdminPageCopy } from "@/lib/i18n/admin/index";
+import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
 
 import { useEffect, useState } from "react";
 import { adminApi, ApiError, type ArticleRecord } from "../api";
@@ -72,6 +76,9 @@ function buildPayload(d: Draft) {
 }
 
 export default function Insights() {
+  const locale = useAdminLocale();
+  const copy = getAdminPageCopy("insights", locale);
+  const it = (key: string, fallback: string) => copy.labels[key] || fallback;
   const [rows, setRows] = useState<ArticleRecord[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -116,7 +123,7 @@ export default function Insights() {
   }
 
   async function remove(a: ArticleRecord) {
-    if (!window.confirm(`Delete “${a.translations?.en?.title || a.slug}”?`)) return;
+    if (!await confirmHold(`Delete “${a.translations?.en?.title || a.slug}”?`)) return;
     try {
       await adminApi.articleDelete(a.id);
       await load();
@@ -125,14 +132,14 @@ export default function Insights() {
     }
   }
 
-  if (!rows && !error) return <Loading label="Loading insights…" />;
+  if (!rows && !error) return <Loading label={it("loading", "Loading insights…")} />;
 
   return (
     <div className="flex flex-col gap-7">
       <PageHeader
-        eyebrow="Writing"
-        title="Insights"
-        description="The articles and research pieces published under Insights."
+        eyebrow={it("eyebrow", "Writing")}
+        title={it("title", "Insights")}
+        description={it("description", "The articles and research pieces published under Insights.")}
         action={
           <Button
             onClick={() => {
@@ -140,20 +147,20 @@ export default function Insights() {
               setDraft(blankDraft());
             }}
           >
-            <Icon name="plus" /> New article
+            <Icon name="plus" /> {it("newArticle", "New article")}
           </Button>
         }
       />
 
       {error && <div className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}
 
-      <SectionCard title={`${rows?.length ?? 0} articles`}>
+      <SectionCard title={`${rows?.length ?? 0} ${it("articles", "articles")}`}>
         {!rows ? (
-          <EmptyState icon="article" title="Couldn’t load articles" body="Try again in a moment." />
+          <EmptyState icon="article" title={it("loadError", "Couldn’t load articles")} body={it("tryAgain", "Try again in a moment.")} />
         ) : rows.length === 0 ? (
-          <EmptyState icon="article" title="No articles yet" body="Publish your first insight." />
+          <EmptyState icon="article" title={it("noArticles", "No articles yet")} body={it("publishFirst", "Publish your first insight.")} />
         ) : (
-          <TableShell headers={["Article", "Category", "Status", ""]}>
+          <TableShell headers={[it("article", "Article"), it("category", "Category"), it("status", "Status"), ""]}>
             {rows.map((a) => (
               <tr key={a.id} className="border-b border-border/60 last:border-0">
                 <td className="px-[19px] py-3">
@@ -172,7 +179,7 @@ export default function Insights() {
                   <button
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error"
                     onClick={() => remove(a)}
-                    aria-label="Delete"
+                    aria-label={it("delete", "Delete")}
                   >
                     <Icon name="close" className="h-3.5 w-3.5" />
                   </button>
@@ -212,43 +219,46 @@ function InsightsEditor({
   onSave: () => void;
   update: (fn: (d: Draft) => Draft) => void;
 }) {
+  const locale = useAdminLocale();
+  const copy = getAdminPageCopy("insights", locale);
+  const it = (key: string, fallback: string) => copy.labels[key] || fallback;
   return (
     <Drawer
       open
       onClose={onClose}
-      eyebrow="Insight"
-      title={editingId ? "Edit article" : "New article"}
+      eyebrow={it("insight", "Insight")}
+      title={editingId ? it("editArticle", "Edit article") : it("newArticle", "New article")}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose}>{it("cancel", "Cancel")}</Button>
           <Button onClick={onSave} disabled={busy}>
-            {busy ? "Saving…" : editingId ? "Save changes" : "Create article"}
+            {busy ? it("saving", "Saving…") : editingId ? it("saveChanges", "Save changes") : it("createArticle", "Create article")}
           </Button>
         </>
       }
     >
       <div className="grid grid-cols-2 gap-[14px]">
-        <Field label="Slug">
+        <Field label={it("slug", "Slug")}>
           <input className={fieldCls} value={draft.slug} onChange={(e) => update((d) => ({ ...d, slug: e.target.value }))} placeholder="the-case-for-simple-software" />
         </Field>
-        <Field label="Read time">
+        <Field label={it("readTime", "Read time")}>
           <input className={fieldCls} value={draft.readTime} onChange={(e) => update((d) => ({ ...d, readTime: e.target.value }))} placeholder="4 min read" />
         </Field>
-        <Field label="Category">
-          <select className={fieldCls} value={draft.category} onChange={(e) => update((d) => ({ ...d, category: e.target.value }))}>
+        <Field label={it("category", "Category")}>
+          <AdminSelect className={fieldCls} value={draft.category} onChange={(e) => update((d) => ({ ...d, category: e.target.value }))}>
             <option value="TECHNOLOGY">TECHNOLOGY</option>
             <option value="SOFTWARE">SOFTWARE</option>
             <option value="BUSINESS">BUSINESS</option>
             <option value="DESIGN">DESIGN</option>
             <option value="MARKETING">MARKETING</option>
             <option value="DIGITAL_TRANSFORMATION">DIGITAL_TRANSFORMATION</option>
-          </select>
+          </AdminSelect>
         </Field>
-        <Field label="Status">
-          <select className={fieldCls} value={draft.status} onChange={(e) => update((d) => ({ ...d, status: e.target.value as Draft["status"] }))}>
+        <Field label={it("status", "Status")}>
+          <AdminSelect className={fieldCls} value={draft.status} onChange={(e) => update((d) => ({ ...d, status: e.target.value as Draft["status"] }))}>
             <option value="DRAFT">DRAFT</option>
             <option value="PUBLISHED">PUBLISHED</option>
-          </select>
+          </AdminSelect>
         </Field>
       </div>
 
@@ -273,7 +283,7 @@ function InsightsEditor({
           }
         />
       </Field>
-      <Field label="Summary">
+      <Field label={it("summary", "Summary")}>
         <textarea
           rows={3}
           className={fieldCls}
@@ -283,7 +293,7 @@ function InsightsEditor({
           }
         />
       </Field>
-      <Field label="Keywords" hint="comma separated">
+      <Field label={it("keywords", "Keywords")} hint={it("commaSeparated", "comma separated")}>
         <input
           className={fieldCls}
           value={draft.locales[draft.locale].keywords}
@@ -292,7 +302,7 @@ function InsightsEditor({
           }
         />
       </Field>
-      <Field label="Body" hint="one paragraph per line">
+      <Field label={it("body", "Body")} hint={it("oneParagraph", "one paragraph per line")}>
         <textarea
           rows={14}
           className={fieldCls}

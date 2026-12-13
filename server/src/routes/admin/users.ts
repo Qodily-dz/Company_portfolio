@@ -20,7 +20,7 @@ async function adminCount(): Promise<number | null> {
   const { count, error } = await supabase
     .from("admin_users")
     .select("id", { count: "exact", head: true })
-    .eq("role", "ADMIN");
+    .in("role", ["ADMIN", "FOUNDER"]);
   return error ? null : (count ?? 0);
 }
 
@@ -72,7 +72,7 @@ router.put("/:id", async (req: Request, res: Response) => {
     .maybeSingle();
   if (fetchErr || !current) return res.status(404).json({ error: "User not found" });
 
-  if (role && role !== current.role && current.role === "ADMIN") {
+  if (role && role !== current.role && (current.role === "ADMIN" || current.role === "FOUNDER")) {
     const admins = await adminCount();
     if (admins !== null && admins <= 1) {
       return res.status(409).json({ error: "Cannot change the role of the last admin" });
@@ -114,7 +114,7 @@ router.delete("/:id", async (req: Request, res: Response) => {
     .maybeSingle();
   if (fetchErr || !target) return res.status(404).json({ error: "User not found" });
 
-  if (target.role === "ADMIN") {
+  if (target.role === "ADMIN" || target.role === "FOUNDER") {
     const admins = await adminCount();
     if (admins !== null && admins <= 1) {
       return res.status(409).json({ error: "Cannot delete the last admin" });

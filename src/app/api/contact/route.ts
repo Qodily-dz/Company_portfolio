@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
-import { siteConfig } from "@/config/site";
 import {
   BUILD_OPTIONS,
   NEED_OPTIONS,
@@ -86,55 +84,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const toEmail = process.env.CONTACT_TO_EMAIL ?? siteConfig.email;
-
-  if (!apiKey) {
-    return NextResponse.json(
-      { ok: false, error: "server_misconfigured" },
-      { status: 500 }
-    );
-  }
-
-  const needs = (body.needs as string[]).join(", ");
-
+  const origin=process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
   try {
-    const resend = new Resend(apiKey);
-    const { error } = await resend.emails.send({
-      from: `Qodily Contact <onboarding@resend.dev>`,
-      to: [toEmail],
-      replyTo: contact?.email as string,
-      subject: `New project request — ${contact?.name as string}`,
-      text: [
-        `New project inquiry via qodily.dz`,
-        ``,
-        `What are you building: ${body.build as string}`,
-        `Objective: ${body.objective as string}`,
-        `Needs: ${needs}`,
-        ``,
-        `Name: ${contact?.name as string}`,
-        `Email: ${contact?.email as string}`,
-        contact?.company ? `Company: ${contact.company as string}` : null,
-        contact?.phone ? `Phone: ${contact.phone as string}` : null,
-        contact?.country ? `Country: ${contact.country as string}` : null,
-        contact?.message ? `Message: ${contact.message as string}` : null,
-      ]
-        .filter(Boolean)
-        .join("\n"),
+    const response=await fetch(new URL("/api/contact",origin),{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...body,budget:body.budget??"Not sure",timeline:body.timeline??"Not sure"}),
+      cache:"no-store",
     });
-
-    if (error) {
-      return NextResponse.json(
-        { ok: false, error: "delivery_failed" },
-        { status: 500 }
-      );
-    }
+    return NextResponse.json({ok:response.ok}, {status:response.status});
   } catch {
-    return NextResponse.json(
-      { ok: false, error: "delivery_failed" },
-      { status: 500 }
-    );
+    return NextResponse.json({ok:false,error:"submission_unavailable"},{status:503});
   }
-
-  return NextResponse.json({ ok: true });
 }

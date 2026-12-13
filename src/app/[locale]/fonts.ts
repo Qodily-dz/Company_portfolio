@@ -1,13 +1,6 @@
-import { Noto_Sans_Arabic } from "next/font/google";
-
-const notoSansArabicFont = Noto_Sans_Arabic({
-  variable: "--font-noto-arabic",
-  subsets: ["arabic"],
-  display: "swap",
-  weight: ["400", "500", "600", "700"],
-  // Only Arabic pages render Arabic glyphs — avoid preloading it on the
-  // Latin (en/fr) layouts where it would never be used.
-  preload: false,
-});
-
-export const notoSansArabic = notoSansArabicFont.variable;
+/**
+ * Font loading is intentionally CSS/system based. Keeping the font stack
+ * local means production builds do not need network access to Google Fonts.
+ * Arabic uses the platform's Arabic-capable Segoe UI/Tahoma fallback stack.
+ */
+export const notoSansArabic = "";

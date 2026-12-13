@@ -1,64 +1,52 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AdminSelect } from "@/components/ui/Select";
 import { adminApi, ApiError } from "../api";
-import { PageHeader, SectionCard, Field, Button, Loading, fieldCls } from "../ui";
+import { Button, Field, Icon, Loading, PageHeader, SectionCard, StatusBadge, fieldCls } from "../ui";
+import { getAdminPageCopy } from "@/lib/i18n/admin/index";
+import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+
+type Tab = "workspace" | "appearance" | "localization" | "session";
+type Config = { name: string; legal_name: string; tagline: string; positioning: string; description: string; url: string; email: string; phone: string; whatsapp: string; address_city: string; address_country: string; default_language: "en" | "fr" | "ar"; social: Record<string, string>; seo_keywords: string[] };
+type Preferences = { theme: "system" | "light" | "dark"; weekend: "friday-saturday" | "saturday-sunday"; timezone: string; dateFormat: "DD/MM/YYYY" | "MM/DD/YYYY"; motion: "full" | "reduced" };
+const blankConfig: Config = { name: "", legal_name: "", tagline: "", positioning: "", description: "", url: "", email: "", phone: "", whatsapp: "", address_city: "", address_country: "", default_language: "en", social: {}, seo_keywords: [] };
+const defaultPreferences: Preferences = { theme: "system", weekend: "friday-saturday", timezone: "Africa/Algiers", dateFormat: "DD/MM/YYYY", motion: "full" };
 
 export default function Settings({ onLogout }: { onLogout: () => void }) {
-  const [cfg, setCfg] = useState<{ name?: string; default_language?: string; email?: string } | null>(null);
+  const locale = useAdminLocale();
+  const copy = getAdminPageCopy("settings", locale);
+  const st = (key: string, fallback: string) => copy.labels[key] || fallback;
+  const [cfg, setCfg] = useState<Config | null>(null);
+  const [draft, setDraft] = useState<Config>(blankConfig);
+  const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
+  const [tab, setTab] = useState<Tab>("workspace");
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    adminApi
-      .configGet()
-      .then((r) => setCfg(r.data as unknown as { name?: string; default_language?: string; email?: string }))
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load settings."));
+    adminApi.configGet().then((r) => { const next = { ...blankConfig, ...(r.data as Partial<Config>) }; setCfg(next); setDraft(next); }).catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load settings."));
+    const raw = window.localStorage.getItem("qodily-admin-preferences");
+    if (raw) window.setTimeout(() => { try { setPreferences({ ...defaultPreferences, ...JSON.parse(raw) }); } catch { /* defaults */ } }, 0);
   }, []);
-
-  if (!cfg && !error) return <Loading label="Loading settings…" />;
-
-  return (
-    <div className="flex flex-col gap-7">
-      <PageHeader eyebrow="System" title="Settings" description="Workspace basics and your signed-in session." />
-
-      {error && <div className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <SectionCard title="Workspace">
-          {cfg && (
-            <div className="grid grid-cols-1 gap-4 p-[19px] sm:grid-cols-2 lg:grid-cols-1">
-              <Field label="Studio name">
-                <input className={fieldCls} value={cfg.name || ""} readOnly />
-              </Field>
-              <Field label="Default language">
-                <input className={fieldCls} value={cfg.default_language || "en"} readOnly />
-              </Field>
-              <Field label="Contact email">
-                <input className={fieldCls} value={cfg.email || ""} readOnly />
-              </Field>
-            </div>
-          )}
-        </SectionCard>
-
-        <div className="lg:col-span-2">
-          <SectionCard title="Session">
-            <div className="flex flex-col gap-5 p-[19px]">
-              <p className="text-[12px] leading-relaxed text-muted">
-                You’re signed into the Qodily control center. Data is served live from the API and Supabase.
-                Any content you save is reflected on the public site immediately.
-              </p>
-              <div className="flex fle-col gap-3">
-                <Button variant="secondary" onClick={() => window.open("/", "_blank")}>
-                  Preview website
-                </Button>
-                <Button variant="danger" onClick={onLogout}>
-                  Sign out
-                </Button>
-              </div>
-            </div>
-          </SectionCard>
-        </div>
+  function setConfig<K extends keyof Config>(key: K, value: Config[K]) { setDraft((current) => ({ ...current, [key]: value })); setSaved(false); }
+  function setPreference<K extends keyof Preferences>(key: K, value: Preferences[K]) { setPreferences((current) => ({ ...current, [key]: value })); setSaved(false); }
+  function persistPreferences() { window.localStorage.setItem("qodily-admin-preferences", JSON.stringify(preferences)); if (preferences.theme !== "system") { document.documentElement.dataset.theme = preferences.theme; document.documentElement.style.colorScheme = preferences.theme; window.localStorage.setItem("qodily-theme", preferences.theme); } }
+  async function save() { setBusy(true); setError(""); try { await adminApi.configUpdate({ name: draft.name, legalName: draft.legal_name, tagline: draft.tagline, positioning: draft.positioning, description: draft.description, url: draft.url, email: draft.email, phone: draft.phone, whatsapp: draft.whatsapp, addressCity: draft.address_city, addressCountry: draft.address_country, defaultLanguage: draft.default_language, social: draft.social, seoKeywords: draft.seo_keywords }); persistPreferences(); setCfg(draft); setSaved(true); setEditing(false); } catch (e) { setError(e instanceof ApiError ? e.message : "Failed to save settings."); } finally { setBusy(false); } }
+  function cancel() { if (cfg) setDraft(cfg); setEditing(false); }
+  const editAction = <div className="flex items-center gap-2">{editing && <Button variant="ghost" onClick={cancel}>{st("cancel", "Cancel")}</Button>}{editing ? <Button onClick={() => void save()} disabled={busy}>{busy ? st("saving", "Saving…") : st("save", "Save")}</Button> : <button type="button" aria-label={st("edit", "Edit settings")} title={st("edit", "Edit settings")} onClick={() => { setSaved(false); setEditing(true); }} className="rounded-md p-2 text-muted hover:bg-surface-elevated hover:text-foreground"><Icon name="edit" /></button>}</div>;
+  if (!cfg && !error) return <Loading label={st("loading", "Loading settings…")} />;
+  const tabs: Array<[Tab, string, string]> = [["workspace", st("workspace", "Workspace"), st("workspaceHint", "Identity and public-site basics")], ["appearance", st("appearance", "Appearance"), st("appearanceHint", "Theme and motion")], ["localization", st("localization", "Localization"), st("localizationHint", "Language and calendar")], ["session", st("session", "Session"), st("sessionHint", "Access and account")]];
+  return <div className="flex flex-col gap-7"><PageHeader eyebrow={st("system", "System control center")} title={st("title", "Settings")} description={st("description", "Control workspace identity, appearance, localization, calendar behavior, and your admin session.")} />{error && <div role="alert" className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}{saved && <div role="status" className="rounded border border-success/30 bg-success/10 px-4 py-3 text-[12px] text-success">{st("saved", "Settings saved.")}</div>}
+    <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]"><nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto lg:flex-col">{tabs.map(([id, label, hint]) => <button type="button" key={id} onClick={() => setTab(id)} className={`min-w-max rounded-lg px-3 py-3 text-left ${tab === id ? "bg-accent-dim text-accent-soft" : "text-muted hover:bg-surface-elevated"}`}><span className="block text-[12px] font-medium">{label}</span><span className="mt-0.5 block text-[10px] text-muted">{hint}</span></button>)}</nav>
+      <div className="flex flex-col gap-6">
+        {tab === "workspace" && <><SectionCard title={st("identity", "Workspace identity")} action={editAction}><fieldset disabled={!editing} className="contents"><div className="grid gap-4 p-5 sm:grid-cols-2"><Field label={st("studio", "Studio name")}><input className={fieldCls} value={draft.name} onChange={(e) => setConfig("name", e.target.value)} /></Field><Field label={st("legal", "Legal name")}><input className={fieldCls} value={draft.legal_name} onChange={(e) => setConfig("legal_name", e.target.value)} /></Field><Field label={st("tagline", "Tagline")}><input className={fieldCls} value={draft.tagline} onChange={(e) => setConfig("tagline", e.target.value)} /></Field><Field label={st("positioning", "Positioning")}><input className={fieldCls} value={draft.positioning} onChange={(e) => setConfig("positioning", e.target.value)} /></Field><Field label={st("contactEmail", "Contact email")}><input className={fieldCls} type="email" value={draft.email} onChange={(e) => setConfig("email", e.target.value)} /></Field><Field label={st("phone", "Phone")}><input className={fieldCls} value={draft.phone} onChange={(e) => setConfig("phone", e.target.value)} /></Field><Field label={st("whatsapp", "WhatsApp")}><input className={fieldCls} value={draft.whatsapp} onChange={(e) => setConfig("whatsapp", e.target.value)} /></Field><Field label={st("url", "Website URL")}><input className={fieldCls} type="url" value={draft.url} onChange={(e) => setConfig("url", e.target.value)} /></Field><Field label={st("city", "City")}><input className={fieldCls} value={draft.address_city} onChange={(e) => setConfig("address_city", e.target.value)} /></Field><Field label={st("country", "Country")}><input className={fieldCls} value={draft.address_country} onChange={(e) => setConfig("address_country", e.target.value)} /></Field><Field className="sm:col-span-2" label={st("descriptionField", "Description")}><textarea className={`${fieldCls} min-h-28`} value={draft.description} onChange={(e) => setConfig("description", e.target.value)} /></Field></div></fieldset></SectionCard><SectionCard title={st("social", "Social links")} action={editAction}><fieldset disabled={!editing} className="contents"><div className="grid gap-4 p-5 sm:grid-cols-2"><Field label={st("instagram", "Instagram")}><input className={fieldCls} value={draft.social.instagram || ""} onChange={(e) => setConfig("social", { ...draft.social, instagram: e.target.value })} /></Field><Field label={st("facebook", "Facebook")}><input className={fieldCls} value={draft.social.facebook || ""} onChange={(e) => setConfig("social", { ...draft.social, facebook: e.target.value })} /></Field><Field label={st("linkedin", "LinkedIn")}><input className={fieldCls} value={draft.social.linkedin || ""} onChange={(e) => setConfig("social", { ...draft.social, linkedin: e.target.value })} /></Field><Field label={st("tiktok", "TikTok")}><input className={fieldCls} value={draft.social.tiktok || ""} onChange={(e) => setConfig("social", { ...draft.social, tiktok: e.target.value })} /></Field></div></fieldset></SectionCard></>}
+        {tab === "appearance" && <SectionCard title={st("appearance", "Appearance")} action={editAction}><fieldset disabled={!editing} className="contents"><div className="grid gap-4 p-5 sm:grid-cols-2"><Field label={st("theme", "Theme")} hint={st("device", "Saved on this device")}><AdminSelect className={fieldCls} value={preferences.theme} onChange={(e) => setPreference("theme", e.target.value as Preferences["theme"])}><option value="system">{st("device", "Use device setting")}</option><option value="light">{st("light", "Light")}</option><option value="dark">{st("dark", "Dark")}</option></AdminSelect></Field><Field label={st("motion", "Motion")}><AdminSelect className={fieldCls} value={preferences.motion} onChange={(e) => setPreference("motion", e.target.value as Preferences["motion"])}><option value="full">{st("full", "Full motion")}</option><option value="reduced">{st("reduced", "Reduced motion")}</option></AdminSelect></Field></div></fieldset><div className="mx-5 mb-5 rounded-lg border border-border bg-background p-4 text-[12px] text-muted">{st("planned", "Light/dark logos, favicon, accent color, sidebar density, and homepage appearance controls are planned for the Website Control Center.")}</div></SectionCard>}
+        {tab === "localization" && <SectionCard title={st("localizationCalendar", "Localization and calendar")} action={editAction}><fieldset disabled={!editing} className="contents"><div className="grid gap-4 p-5 sm:grid-cols-2"><Field label={st("language", "Default website language")}><AdminSelect className={fieldCls} value={draft.default_language} onChange={(e) => setConfig("default_language", e.target.value as Config["default_language"])}><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></AdminSelect></Field><Field label={st("timezone", "Time zone")}><AdminSelect className={fieldCls} value={preferences.timezone} onChange={(e) => setPreference("timezone", e.target.value)}><option value="Africa/Algiers">Algiers (UTC+1)</option><option value="Europe/Paris">Paris (UTC+1)</option><option value="UTC">UTC</option></AdminSelect></Field><Field label={st("weekend", "Weekend")}><AdminSelect className={fieldCls} value={preferences.weekend} onChange={(e) => setPreference("weekend", e.target.value as Preferences["weekend"])}><option value="friday-saturday">{st("friday", "Friday – Saturday")}</option><option value="saturday-sunday">{st("saturday", "Saturday – Sunday")}</option></AdminSelect></Field><Field label={st("dateFormat", "Date format")}><AdminSelect className={fieldCls} value={preferences.dateFormat} onChange={(e) => setPreference("dateFormat", e.target.value as Preferences["dateFormat"])}><option value="DD/MM/YYYY">DD/MM/YYYY</option><option value="MM/DD/YYYY">MM/DD/YYYY</option></AdminSelect></Field></div></fieldset><div className="flex items-center gap-2 border-t border-border px-5 py-4 text-[12px] text-muted"><StatusBadge tone="green">DZD</StatusBadge> {st("currency", "Operational currency is fixed to Algerian dinar.")}</div></SectionCard>}
+        {tab === "session" && <SectionCard title={st("sessionAccess", "Session and access")}><div className="flex flex-col gap-5 p-5"><p className="text-[12px] leading-relaxed text-muted">{st("sessionText", "You are signed into the Qodily control center. User roles and account management are handled from the Users page.")}</p><div className="flex flex-wrap gap-3"><Button variant="secondary" onClick={() => window.open("/", "_blank")}>{st("preview", "Preview website")}</Button><Button variant="danger" onClick={onLogout}>{st("signOut", "Sign out")}</Button></div></div></SectionCard>}
       </div>
     </div>
-  );
+  </div>;
 }

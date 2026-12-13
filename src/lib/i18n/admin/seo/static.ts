@@ -1,0 +1,6 @@
+import type { Locale } from "../../config";
+const labels: Record<Locale, Record<string,string>> = {
+ en:{eyebrow:"Discovery",title:"SEO",description:"Meta titles and descriptions per page and language.",save:"Save changes",saving:"Saving…",saved:"Saved ✓",loadError:"Failed to load SEO settings.",loading:"Loading SEO settings…",empty:"No SEO settings",emptyBody:"Runs handle navigation and page structure.",locales:"locales",metaTitle:"Meta title",metaDescription:"Meta description",ogImage:"OG image"},
+ fr:{eyebrow:"Découverte",title:"SEO",description:"Titres et descriptions meta pour chaque page et langue.",save:"Enregistrer",saving:"Enregistrement…",saved:"Enregistré ✓",loadError:"Impossible de charger les réglages SEO.",loading:"Chargement des réglages SEO…",empty:"Aucun réglage SEO",emptyBody:"Les balises gèrent la navigation et la structure des pages.",locales:"langues",metaTitle:"Titre meta",metaDescription:"Description meta",ogImage:"Image OG"},
+ ar:{eyebrow:"الظهور",title:"تحسين محركات البحث",description:"عناوين ووصف Meta لكل صفحة ولغة.",save:"حفظ التغييرات",saving:"جارٍ الحفظ…",saved:"تم الحفظ ✓",loadError:"تعذر تحميل إعدادات SEO.",loading:"جارٍ تحميل إعدادات SEO…",empty:"لا توجد إعدادات SEO",emptyBody:"تدير العلامات التنقل وبنية الصفحات.",locales:"لغات",metaTitle:"عنوان Meta",metaDescription:"وصف Meta",ogImage:"صورة OG"}
+}; export default labels;

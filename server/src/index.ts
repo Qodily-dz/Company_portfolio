@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 
+import { team } from "./routes/team.js";
 import { authMiddleware, adminOnly } from "./middleware/auth.js";
 
 import publicProjects from "./routes/public/projects.js";
@@ -25,6 +26,7 @@ import adminWebsite from "./routes/admin/website.js";
 import adminPacks from "./routes/admin/packs.js";
 import adminMedia from "./routes/admin/media.js";
 import adminUsers from "./routes/admin/users.js";
+import { operationsAdminRouter, leadIngestRouter } from "./routes/operations.js";
 
 dotenv.config();
 
@@ -80,7 +82,7 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json({ limit: "5mb" }));
+app.use(express.json({ limit: "12mb" }));
 app.use(cookieParser());
 
 // ── Root & Health ───────────────────────────────────
@@ -107,12 +109,14 @@ app.use("/api/engineering", publicEngineering);
 app.use("/api/growth", publicGrowth);
 app.use("/api/lab", publicLab);
 app.use("/api/contact", publicContact);
+app.use("/api/leads/ingest", leadIngestRouter);
 app.use("/api", publicSite);
 
 // ── Auth (no middleware) ────────────────────────────
 app.use("/api/auth", adminAuth);
 
 // ── Admin API (auth required) ───────────────────────
+app.use("/api/admin/team", authMiddleware, team);
 app.use("/api/admin/dashboard", authMiddleware, adminDashboard);
 app.use("/api/admin/projects", authMiddleware, adminProjects);
 app.use("/api/admin/articles", authMiddleware, adminArticles);
@@ -120,6 +124,7 @@ app.use("/api/admin/contacts", authMiddleware, adminContacts);
 app.use("/api/admin/packs", authMiddleware, adminPacks);
 app.use("/api/admin/media", authMiddleware, adminMedia);
 app.use("/api/admin/users", authMiddleware, adminOnly, adminUsers);
+app.use("/api/admin", authMiddleware, adminOnly, operationsAdminRouter);
 app.use("/api/admin", authMiddleware, adminWebsite);
 
 app.listen(PORT, () => {

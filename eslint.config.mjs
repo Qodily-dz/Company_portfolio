@@ -20,6 +20,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".ua/**",
     // Separate Express backend project with its own package.json.
     "server/**",
   ]),

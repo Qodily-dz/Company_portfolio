@@ -55,6 +55,7 @@ export function ContactRequests() {
   }
 
   useEffect(() => {
+    captureAttribution();
     // Only move focus when step changes after user interaction,
     // not on the initial page load to avoid hijacking window scroll.
     if (isFirstRender.current) {
@@ -115,7 +116,7 @@ export function ContactRequests() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...request, website: honeypot }),
+        body: JSON.stringify({ ...request, website: honeypot, ...readAttribution() }),
       });
       if (!res.ok) throw new Error("request rejected");
       setStatus("success");
@@ -638,4 +639,36 @@ function withPrefill(baseUrl: string, message: string) {
   const url = new URL(baseUrl);
   url.searchParams.set("text", message);
   return url.toString();
+}
+
+function captureAttribution() {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  const values = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  const found = values.reduce<Record<string, string>>((result, key) => {
+    const value = params.get(key);
+    if (value) result[key] = value.slice(0, 120);
+    return result;
+  }, {});
+  if (Object.keys(found).length > 0) {
+    document.cookie = `qodily_attribution=${encodeURIComponent(JSON.stringify(found))}; max-age=2592000; path=/; samesite=lax`;
+  }
+}
+
+function readAttribution() {
+  if (typeof document === "undefined") return {};
+  const raw = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("qodily_attribution="))?.split("=").slice(1).join("=");
+  if (!raw) return {};
+  try {
+    const values = JSON.parse(decodeURIComponent(raw)) as Record<string, string>;
+    return {
+      utmSource: values.utm_source,
+      utmMedium: values.utm_medium,
+      utmCampaign: values.utm_campaign,
+      utmContent: values.utm_content,
+      utmTerm: values.utm_term,
+    };
+  } catch {
+    return {};
+  }
 }

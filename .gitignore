@@ -44,3 +44,12 @@ next-env.d.ts
 
 # Local editor/agent config
 .claude/
+
+# Local Codex planning and architecture notes
+/DEVELOPMENT_ARCHITECTURE.md
+/IMPLEMENTATION_PLAN.md
+/PROJECT_OVERVIEW.md
+/TASK_DETAILS.md
+/docs/architecture/
+/.codex-attachments/
+/.ua/

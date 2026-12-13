@@ -51,7 +51,10 @@ The schema and seed must exist before the API boots:
 ```sh
 cd server
 # 1) apply supabase/migration_add.sql in the Supabase SQL editor (after the base migration)
-# 2) seed real content + the admin user
+# 2) apply supabase/migration_operations.sql (leads, clients, delivery projects, documents, finance)
+# 3) if the operations schema already exists, apply supabase/migration_finance_ledger.sql
+#    to backfill/verify the finance ledger fields and indexes used by the admin dashboard
+# 4) seed real content + the admin user
 npm run seed
 ```
 

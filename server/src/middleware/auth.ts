@@ -26,7 +26,7 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
 }
 
 export function adminOnly(req: Request, res: Response, next: NextFunction) {
-  if (req.user?.role !== "ADMIN") {
+  if (req.user?.role !== "ADMIN" && req.user?.role !== "FOUNDER") {
     return res.status(403).json({ error: "Admin access required" });
   }
   next();

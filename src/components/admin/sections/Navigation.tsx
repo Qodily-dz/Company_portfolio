@@ -1,12 +1,18 @@
 "use client";
+import {confirmHold} from "../Motion";
 
 import { useEffect, useMemo, useState } from "react";
 import { adminApi, ApiError, type NavItemRecord } from "../api";
 import { Button, Icon, PageHeader, SectionCard, Field, Toggle, Loading, EmptyState, fieldCls } from "../ui";
+import { getAdminPageCopy } from "@/lib/i18n/admin/index";
+import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
 
 const LOCATIONS = ["header", "footer"] as const;
 
 export default function Navigation() {
+  const locale = useAdminLocale();
+  const copy = getAdminPageCopy("navigation", locale);
+  const nt = (key: string, fallback: string) => copy.labels[key] || fallback;
   const [rows, setRows] = useState<NavItemRecord[] | null>(null);
   const [error, setError] = useState("");
   const [location, setLocation] = useState<(typeof LOCATIONS)[number]>("header");
@@ -67,7 +73,7 @@ export default function Navigation() {
   }
 
   async function remove(n: NavItemRecord) {
-    if (!window.confirm(`Remove “${n.label}”?`)) return;
+    if (!await confirmHold(`Remove “${n.label}”?`)) return;
     try {
       await adminApi.navigationDelete(n.id);
       await load();
@@ -76,17 +82,17 @@ export default function Navigation() {
     }
   }
 
-  if (!rows && !error) return <Loading label="Loading navigation…" />;
+  if (!rows && !error) return <Loading label={nt("loading", "Loading navigation…")} />;
 
   return (
     <div className="flex flex-col gap-7">
       <PageHeader
-        eyebrow="Menus"
-        title="Navigation"
-        description="Header and footer links. Order follows the numbered position."
+        eyebrow={nt("eyebrow", "Menus")}
+        title={nt("title", "Navigation")}
+        description={nt("description", "Header and footer links. Order follows the numbered position.")}
         action={
           <Button onClick={() => setShowAdd((v) => !v)}>
-            <Icon name="plus" /> {showAdd ? "Close" : "Add link"}
+            <Icon name="plus" /> {showAdd ? nt("close", "Close") : nt("addLink", "Add link")}
           </Button>
         }
       />
@@ -106,22 +112,22 @@ export default function Navigation() {
       </div>
 
       {showAdd && (
-        <SectionCard title="Add link">
+        <SectionCard title={nt("addSection", "Add link")}>
           <div className="grid grid-cols-1 items-end gap-4 p-[19px] sm:grid-cols-3">
-            <Field label="Label">
+            <Field label={nt("label", "Label")}>
               <input className={fieldCls} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="About" />
             </Field>
-            <Field label="Href">
+            <Field label={nt("href", "Href")}>
               <input className={fieldCls} value={href} onChange={(e) => setHref(e.target.value)} placeholder="/about" />
             </Field>
-            <Button onClick={create} disabled={busy} className="w-fit">{busy ? "Adding…" : "Add link"}</Button>
+            <Button onClick={create} disabled={busy} className="w-fit">{busy ? nt("adding", "Adding…") : nt("addLink", "Add link")}</Button>
           </div>
         </SectionCard>
       )}
 
-      <SectionCard title={`${location} · ${filtered.length} links`}>
+      <SectionCard title={`${location === "header" ? nt("locationHeader", "Header") : nt("locationFooter", "Footer")} · ${filtered.length} ${nt("links", "links")}`}>
         {filtered.length === 0 ? (
-          <EmptyState icon="layers" title={`No links in the ${location}`} body="Add the first one above." />
+          <EmptyState icon="layers" title={`${nt("noLinks", "No links in the")} ${location === "header" ? nt("locationHeader", "Header") : nt("locationFooter", "Footer")}`} body={nt("addFirst", "Add the first one above.")} />
         ) : (
           <div className="divide-y divide-border/60">
             {filtered.map((n) => (
@@ -131,8 +137,8 @@ export default function Navigation() {
                   <strong className="block text-[12px] text-foreground">{n.label}</strong>
                   <span className="block text-[10px] text-muted-more">{n.href}</span>
                 </div>
-                <Toggle checked={n.visible} onChange={(v) => toggle(n, v)} label={`Toggle ${n.label}`} />
-                <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error" onClick={() => remove(n)} aria-label="Remove">
+                <Toggle checked={n.visible} onChange={(v) => toggle(n, v)} label={`${nt("toggle", "Toggle")} ${n.label}`} />
+                <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error" onClick={() => remove(n)} aria-label={nt("remove", "Remove")}>
                   <Icon name="close" className="h-3.5 w-3.5" />
                 </button>
               </div>
