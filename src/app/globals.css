@@ -1539,6 +1539,13 @@ body {
     box-shadow: 0 1px 1.5px rgba(10, 10, 10, 0.1) !important;
   }
 
+  .admin-metric-strip .admin-metric-primary {
+    background:
+      radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 55%),
+      var(--color-surface) !important;
+    border-color: color-mix(in srgb, var(--color-accent) 42%, var(--color-border)) !important;
+  }
+
   html[data-theme="light"] .admin-metric-strip {
     background: transparent;
     box-shadow: none;

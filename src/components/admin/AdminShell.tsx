@@ -8,7 +8,7 @@ import { Logo } from "@/components/brand/Logo";
 import type { AdminSection } from "./data";
 import { type AdminUser } from "./api";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { NotificationBell, WorkspaceSearch } from "./WorkspaceTools";
+import { NotificationBell, WorkspaceSearch, useUnreadMessages } from "./WorkspaceTools";
 import { Icon } from "./ui";
 import { getAdminLocale, adminLocaleNames, adminVocabulary, type AdminLocale } from "@/lib/i18n/admin";
 
@@ -74,6 +74,7 @@ export function AdminShell({
   const [adminLocale, setAdminLocale] = useState<AdminLocale>(() => typeof window === "undefined" ? "en" : getAdminLocale(window.localStorage.getItem("qodily-admin-locale")));
   const copy = adminVocabulary[adminLocale];
   const compact = mobileNav === "rail" || (collapsed && mobileNav !== "expanded");
+  const { count: unreadMessages } = useUnreadMessages(true);
 
 
   const visibleNavGroups = navGroups;
@@ -227,6 +228,11 @@ export function AdminShell({
                   {!compact && id === "requests" && (newContacts ?? 0) > 0 && (
                     <b className="ml-auto rounded-full bg-accent-dim px-1.5 py-0.5 text-[10px] font-medium text-accent-soft">
                       {newContacts}
+                    </b>
+                  )}
+                  {!compact && id === "messages" && unreadMessages > 0 && (
+                    <b className="ml-auto rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-medium text-white">
+                      {unreadMessages > 99 ? "99+" : unreadMessages}
                     </b>
                   )}
                 </button>
@@ -401,7 +407,7 @@ export function AdminShell({
                 <Menu.Item asChild><button type="button" className="mt-1 flex w-full items-center rounded-lg px-3 py-2 text-left text-xs text-muted hover:bg-white/[.05] hover:text-foreground" onClick={() => { onNavigate("settings"); }}>{copy.accountSettings}</button></Menu.Item>
                 {(user?.role === "ADMIN" || user?.role === "FOUNDER") && <Menu.Item asChild><button type="button" className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs text-muted hover:bg-white/[.05] hover:text-foreground" onClick={() => { onNavigate("users"); }}>{copy.manageUsers}</button></Menu.Item>}
                 <Menu.Item asChild><button type="button" className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs text-error hover:bg-error/10" onClick={onLogout}>{copy.signOut}</button></Menu.Item>
-              </Menu.Content></Menu.Portal></Menu.Root><NotificationBell/>
+              </Menu.Content></Menu.Portal></Menu.Root><NotificationBell unreadMessages={unreadMessages} notificationCount={unreadMessages + (newContacts ?? 0)}/>
           </div>
         </header>
 

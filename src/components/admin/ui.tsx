@@ -270,7 +270,7 @@ export function EmptyState({
 export function MetricStrip({
   items,
 }: {
-  items: Array<{ label: string; value: ReactNode; caption: string; tone?: "accent" | "success" | "warning" | "muted" }>;
+  items: Array<{ label: string; value: ReactNode; caption: string; tone?: "accent" | "success" | "warning" | "muted"; featured?: boolean }>;
 }) {
   const toneClasses = {
     accent: "border-accent/30 text-accent",
@@ -279,15 +279,15 @@ export function MetricStrip({
     muted: "border-border text-muted",
   };
   return (
-    <div className="admin-metric-strip grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="admin-metric-strip grid grid-cols-2 gap-4 lg:grid-cols-[minmax(0,1.45fr)_repeat(2,minmax(0,1fr))] lg:grid-rows-2">
       {items.map((item) => (
-        <div key={item.label} className="flex min-w-0 items-start justify-between gap-3 p-4 md:p-5">
+        <div key={item.label} className={cn("flex min-w-0 items-start justify-between gap-3 p-4 md:p-5", item.featured && "admin-metric-primary col-span-2 row-span-2 flex-col justify-between lg:col-span-1 md:p-6")}>
           <div className="min-w-0">
             <p className="truncate text-[11px] font-medium text-muted">{item.label}</p>
-            <p className="mt-2 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1.05rem,5vw,1.5rem)] font-semibold tracking-[-0.04em] text-accent tabular-nums" title={`${item.label}: ${typeof item.value === "string" ? item.value : "Open the transaction history for the exact amount"}`}>{item.value}</p>
+            <p className={cn("mt-2 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-semibold tracking-[-0.04em] text-accent tabular-nums", item.featured ? "text-[clamp(1.65rem,5vw,2.5rem)]" : "text-[clamp(1.05rem,5vw,1.5rem)]")} title={`${item.label}: ${typeof item.value === "string" ? item.value : "Open the transaction history for the exact amount"}`}>{item.value}</p>
             <p className="mt-1 text-[10px] text-muted-more">{item.caption}</p>
           </div>
-          <span className={cn("grid h-6 min-w-7 shrink-0 place-items-center rounded-md border bg-transparent text-xs", toneClasses[item.tone ?? "muted"])} aria-hidden="true">
+          <span className={cn("grid h-6 min-w-7 shrink-0 place-items-center rounded-md border bg-transparent text-xs", item.featured && "h-8 min-w-8 rounded-lg text-sm", toneClasses[item.tone ?? "muted"])} aria-hidden="true">
             ↗
           </span>
         </div>

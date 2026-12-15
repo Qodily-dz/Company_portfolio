@@ -20,7 +20,8 @@ export default function TeamMessages() {
   const [showDetails, setShowDetails] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => { adminApi.teamPeople().then((response) => { const next = response.data; setPeople(next); setId(next.find((person) => person.id === new URLSearchParams(location.search).get("peer"))?.id || next[0]?.id || ""); }).catch(() => setError(tt("loadError", "Could not load teammates."))); }, []);
+  useEffect(() => { window.dispatchEvent(new Event("qodily-messages-read")); }, []);
+  useEffect(() => { adminApi.teamPeople().then((response) => { const next = response.data; setPeople(next); setId(next.find((person) => person.id === new URLSearchParams(location.search).get("peer"))?.id || next[0]?.id || ""); window.dispatchEvent(new Event("qodily-messages-read")); }).catch(() => setError(tt("loadError", "Could not load teammates."))); }, []);
   const visiblePeople = useMemo(() => people.filter((person) => person.name.toLowerCase().includes(query.trim().toLowerCase())), [people, query]);
   const selected = people.find((person) => person.id === id);
   function choose(person: Person) { setId(person.id); setTab("chat"); }

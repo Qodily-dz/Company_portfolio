@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Command} from "cmdk";
 import * as Popover from "@radix-ui/react-popover";
 import {Search,Bell,ArrowUpRight} from "lucide-react";
@@ -9,6 +9,42 @@ import {adminApi,type AdminSearchResult} from "./api";
 import {SectionCard} from "./ui";
 import {getAdminPageCopy} from "@/lib/i18n/admin/index";
 import {useAdminLocale} from "@/lib/i18n/admin/use-admin-locale";
+
+type InboxNotice = {id:string;sender_id:string;sender:{name:string};body:string;created_at:string};
+
+/** Polls the signed-in admin's inbox so badges and the header stay useful
+ * even when the message thread itself is not open. */
+export function useUnreadMessages(playSound = false){
+ const [rows,setRows]=useState<InboxNotice[]>([]);
+ const previous=useRef<number|null>(null);
+ const latest=useRef<InboxNotice[]>([]);
+ useEffect(()=>{
+   let active=true;
+   const read=()=>{
+     const ids=latest.current.map((row)=>row.id);
+     if(ids.length)window.localStorage.setItem("qodily-read-team-message-ids",JSON.stringify(ids.slice(-200)));
+     previous.current=0;setRows([]);
+   };
+   const notify=()=>{
+     if(!playSound || typeof window === "undefined" || !window.AudioContext)return;
+     try{
+       const audio=new window.AudioContext();
+       const oscillator=audio.createOscillator();
+       const gain=audio.createGain();
+       oscillator.type="sine"; oscillator.frequency.value=740;
+       gain.gain.setValueAtTime(0.0001,audio.currentTime);
+       gain.gain.exponentialRampToValueAtTime(0.045,audio.currentTime+0.015);
+       gain.gain.exponentialRampToValueAtTime(0.0001,audio.currentTime+0.22);
+       oscillator.connect(gain); gain.connect(audio.destination); oscillator.start(); oscillator.stop(audio.currentTime+0.24);
+       window.setTimeout(()=>void audio.close(),300);
+     }catch{}
+   };
+   const load=()=>{ adminApi.inboxUpdates().then((response)=>{ if(!active)return; const next=response.data||[]; latest.current=next; let readIds:Set<string>=new Set(); try{readIds=new Set(JSON.parse(window.localStorage.getItem("qodily-read-team-message-ids")||"[]"));}catch{} const unread=next.filter((row)=>!readIds.has(row.id)); if(previous.current!==null && unread.length>previous.current)notify(); previous.current=unread.length; setRows(unread); }).catch(()=>{}); };
+   window.addEventListener("qodily-messages-read",read); load(); const timer=window.setInterval(load,30000);
+   return()=>{active=false;window.clearInterval(timer);window.removeEventListener("qodily-messages-read",read)};
+ },[playSound]);
+ return {rows,count:rows.length};
+}
 
 export function WorkspaceSearch({page=false}:{page?:boolean}){
  const locale=useAdminLocale(); const copy=getAdminPageCopy("search",locale); const st=(key:string,fallback:string)=>copy.labels[key]||fallback;
@@ -31,11 +67,12 @@ function Feed({compact=false}:{compact?:boolean}){
  const [status,setStatus]=useState(nt("loading","Loading notifications…"));
  useEffect(()=>{
    let active=true;
-   Promise.all([adminApi.contactsList(),adminApi.inboxUpdates()]).then(([requests,inbox])=>{
+   // Team messages are intentionally not part of the notification feed. They
+   // have their own persistent Messages block and unread counter above it.
+   adminApi.contactsList().then((requests)=>{
      if(!active)return;
      const items=[
-       ...requests.data.map(r=>({id:r.id,date:r.created_at,title:r.company || r.name,body:"Contact request · "+(r.objective || r.build),href:"/admin?section=requests&find="+encodeURIComponent(r.name)})),
-       ...inbox.data.map(m=>({id:m.id,date:m.created_at,title:m.sender.name,body:m.body,href:"/admin?section=messages&peer="+encodeURIComponent(m.sender_id)}))
+       ...requests.data.map(r=>({id:r.id,date:r.created_at,title:r.company || r.name,body:"Contact request · "+(r.objective || r.build),href:"/admin?section=requests&find="+encodeURIComponent(r.name)}))
      ].sort((a,b)=>b.date.localeCompare(a.date));
      setRows(items);setStatus(items.length?"":nt("empty","No notifications yet."));
    }).catch(()=>{if(active)setStatus(nt("unavailable","Could not load notifications."))});
@@ -43,5 +80,5 @@ function Feed({compact=false}:{compact?:boolean}){
  },[]);
  return <div className={compact?"max-h-72 overflow-y-auto":"divide-y divide-border"}>{status && <p className="p-3 text-sm text-muted">{status}</p>}{rows.map(r=><Link key={r.id} href={r.href} className="block rounded-md p-3 hover:bg-secondary"><strong className="text-sm">{r.title}</strong><p className="text-xs text-muted">{r.body}</p><time className="text-xs text-muted">{new Date(r.date).toLocaleString()}</time></Link>)}</div>;
 }
-export function NotificationBell(){const locale=useAdminLocale();const copy=getAdminPageCopy("notifications",locale);const nt=(key:string,fallback:string)=>copy.labels[key]||fallback;return <Popover.Root><Popover.Trigger aria-label={nt("notifications","Notifications")} className="rounded-md border border-border bg-surface p-2"><Bell size={16}/></Popover.Trigger><Popover.Portal><Popover.Content sideOffset={8} align="end" className="z-50 w-[min(340px,90vw)] rounded-lg border border-border bg-surface p-2 text-foreground shadow-lg"><div className="flex items-center justify-between border-b border-border p-2"><strong>{nt("notifications","Notifications")}</strong><Popover.Close asChild><Link href="/admin?section=notifications" className="flex items-center gap-1 text-xs">{nt("open","Open center")} <ArrowUpRight size={14}/></Link></Popover.Close></div><Feed compact/></Popover.Content></Popover.Portal></Popover.Root>}
+export function NotificationBell({unreadMessages=0,notificationCount=unreadMessages}:{unreadMessages?:number;notificationCount?:number}){const locale=useAdminLocale();const copy=getAdminPageCopy("notifications",locale);const nt=(key:string,fallback:string)=>copy.labels[key]||fallback;return <Popover.Root><Popover.Trigger aria-label={nt("notifications","Notifications")} className="relative rounded-md border border-border bg-surface p-2"><Bell size={16}/>{notificationCount>0&&<span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[9px] font-bold text-white" aria-label={`${notificationCount} new notifications`}>{notificationCount>99?"99+":notificationCount}</span>}</Popover.Trigger><Popover.Portal><Popover.Content sideOffset={8} align="end" className="z-50 w-[min(340px,90vw)] rounded-lg border border-border bg-surface p-2 text-foreground shadow-lg"><div className="flex items-center justify-between border-b border-border p-2"><strong>{nt("notifications","Notifications")}</strong><Popover.Close asChild><Link href="/admin?section=notifications" className="flex items-center gap-1 text-xs">{nt("open","Open center")} <ArrowUpRight size={14}/></Link></Popover.Close></div><Link href="/admin?section=messages" className="my-2 block rounded-md border border-accent/30 bg-accent-dim p-3 hover:bg-secondary"><strong className="text-sm">{nt("messages","Messages")}</strong><p className="mt-1 text-xs text-muted">{unreadMessages>0?`${unreadMessages} ${nt("unreadMessages","unread message(s) — open Messages")}`:nt("noNewMessages","No new messages")}</p></Link><Feed compact/></Popover.Content></Popover.Portal></Popover.Root>}
 export function Notifications(){const locale=useAdminLocale();const copy=getAdminPageCopy("notifications",locale);return <SectionCard title={copy.labels.title||"Notification center"}><Feed/></SectionCard>}

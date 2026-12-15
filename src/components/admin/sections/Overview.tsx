@@ -181,10 +181,10 @@ export default function Overview() {
       </section>
 
       <MetricStrip items={[
+        { label: t("collectedIncome", "Collected income"), value: formatCurrency(data.stats.collectedIncome), caption: t("settledTransactions", "Settled transactions"), tone: "success", featured: true },
         { label: t("portfolioProjects", "Portfolio projects"), value: data.stats.totalProjects, caption: t("publishedProgress", "Published and in progress"), tone: "accent" },
         { label: t("insights", "Insights"), value: data.stats.totalArticles, caption: t("articlesLibrary", "Articles in the library"), tone: "muted" },
         { label: t("contactRequests", "Contact requests"), value: data.stats.totalContacts, caption: t("allTimeConversations", "All-time conversations"), tone: "accent" },
-        { label: t("collectedIncome", "Collected income"), value: formatCurrency(data.stats.collectedIncome), caption: t("settledTransactions", "Settled transactions"), tone: "success" },
       ]} />
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(310px,.55fr)]">

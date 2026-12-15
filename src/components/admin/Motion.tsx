@@ -71,23 +71,45 @@ export function useElasticScroll(){
   useEffect(()=>{
     let y=0,last=0;
     let motion:Animation|undefined;
+    let latchedBox: Element|null = null;
+    let latchedDirection = 0;
+    let edgeResetTimer: number|undefined;
     function edge(target:EventTarget|null,delta:number){
       if(reducedMotion()||!delta||!(target instanceof Element)||performance.now()-last<350)return;
       if(!target.closest(".admin-shell,[role=dialog],[role=listbox]"))return;
       let box:Element|null=target;
       while(box && !(box.scrollHeight>box.clientHeight+1 && /auto|scroll/.test(getComputedStyle(box).overflowY)))box=box.parentElement;
       box??=document.scrollingElement;
-      if(!box || (delta<0?box.scrollTop>1:box.scrollTop+box.clientHeight<box.scrollHeight-1))return;
+      if(!box)return;
+      const atEdge=delta<0?box.scrollTop<=1:box.scrollTop+box.clientHeight>=box.scrollHeight-1;
+      if(!atEdge){if(latchedBox===box){latchedBox=null;latchedDirection=0}return;}
+      const direction=delta<0?-1:1;
+      // Keep one cue latched to this edge. Repeated wheel/touch events while
+      // the scroll position is pinned must not replay the bounce five times.
+      if(latchedBox===box && latchedDirection===direction)return;
+      latchedBox=box;latchedDirection=direction;
+      window.clearTimeout(edgeResetTimer);
+      // A new attempt after the user's gesture has gone idle is allowed to
+      // cue again; continuous wheel/touch events remain collapsed into one.
+      edgeResetTimer=window.setTimeout(()=>{latchedBox=null;latchedDirection=0},520);
       const movable=box===document.scrollingElement?document.querySelector("#admin-main > div"):box.firstElementChild;
       if(!movable)return;
       last=performance.now();motion?.cancel();
       const distance=delta<0?12:-12;
-      motion=movable.animate([{translate:"0 0"},{translate:"0 "+distance+"px",offset:.24},{translate:"0 "+(-distance*.12)+"px",offset:.75},{translate:"0 0"}],{duration:340,easing:"ease-out"});
+      // A damped rubber-band cue: one full outward spring, a smaller rebound,
+      // then a clean settle. The latch above prevents replay while pinned.
+      motion=movable.animate([
+        {translate:"0 0"},
+        {translate:"0 "+distance+"px",offset:.22},
+        {translate:"0 "+(-distance*.45)+"px",offset:.52},
+        {translate:"0 "+(distance*.14)+"px",offset:.72},
+        {translate:"0 0"},
+      ],{duration:420,easing:"cubic-bezier(.22,.72,.28,1)"});
     }
     const wheel=(e:WheelEvent)=>{if(!e.ctrlKey)edge(e.target,e.deltaY)};
     const down=(e:TouchEvent)=>{y=e.touches[0]?.clientY??0};
     const move=(e:TouchEvent)=>{const now=e.touches[0]?.clientY??y;if(Math.abs(y-now)>4){edge(e.target,y-now);y=now}};
     window.addEventListener("wheel",wheel,{passive:true});window.addEventListener("touchstart",down,{passive:true});window.addEventListener("touchmove",move,{passive:true});
-    return ()=>{motion?.cancel();window.removeEventListener("wheel",wheel);window.removeEventListener("touchstart",down);window.removeEventListener("touchmove",move)};
+    return ()=>{motion?.cancel();window.clearTimeout(edgeResetTimer);window.removeEventListener("wheel",wheel);window.removeEventListener("touchstart",down);window.removeEventListener("touchmove",move)};
   },[]);
 }
