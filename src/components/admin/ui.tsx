@@ -198,13 +198,14 @@ export function Toggle({
       role="switch"
       aria-checked={checked}
       aria-label={label}
-      className={`h-[17px] w-[29px] rounded-full border-0 p-0.5 transition-colors ${
+      dir="ltr"
+      className={`admin-toggle inline-flex h-[17px] w-[29px] items-center justify-start overflow-hidden rounded-full border-0 p-0.5 transition-colors ${
         checked ? "bg-accent" : "bg-white/[.16]"
       }`}
       onClick={() => onChange(!checked)}
     >
       <span
-        className={`block h-[13px] w-[13px] rounded-full transition-transform ${
+        className={`admin-toggle-thumb block h-[13px] w-[13px] shrink-0 rounded-full transition-transform ${
           checked ? "translate-x-3 bg-white" : "bg-muted"
         }`}
       />
