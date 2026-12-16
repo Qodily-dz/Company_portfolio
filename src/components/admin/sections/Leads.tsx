@@ -51,6 +51,8 @@ export default function Leads() {
   const copy = getAdminPageCopy("leads", locale);
   const lt = (key: string, fallback: string) => copy.labels[key] || fallback;
   const sourceLabel = (source: string) => lt(`source${source.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("")}`, source.replaceAll("_", " "));
+  const stageLabel = (stage: string) => lt(stage, stage.replaceAll("_", " "));
+  const typeLabel = (type: string) => lt(`type${type}`, type.replaceAll("_", " "));
   const [rows, setRows] = useState<LeadRecord[] | null>(null);
   const [owners, setOwners] = useState<AdminUserRecord[]>([]);
   const [error, setError] = useState("");
@@ -147,7 +149,7 @@ export default function Leads() {
       <SectionCard title={`${filteredRows.length} ${lt("active", "active leads")}`} action={<button type="button" className="text-[11px] text-muted hover:text-foreground" onClick={() => void load()}>{lt("refresh", "Refresh")}</button>}>
         <FilterBar search={query} onSearchChange={setQuery} placeholder={lt("search", "Search leads…")}>
           <AdminSelect name="lead-stage-filter" aria-label="Filter by lead stage" className={`${fieldCls} py-2`} value={stageFilter} onChange={(event) => setStageFilter(event.target.value)}>
-            <option value="ALL">{lt("allStages", "All stages")}</option>{stages.map((stage) => <option key={stage}>{stage}</option>)}
+            <option value="ALL">{lt("allStages", "All stages")}</option>{stages.map((stage) => <option key={stage}>{stageLabel(stage)}</option>)}
           </AdminSelect>
           <AdminSelect name="lead-source-filter" aria-label="Filter by lead source" className={`${fieldCls} py-2`} value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}>
             <option value="ALL">{lt("allSources", "All sources")}</option>{sources.map((source) => <option key={source} value={source}>{sourceLabel(source)}</option>)}
@@ -163,9 +165,9 @@ export default function Leads() {
             {filteredRows.map((lead) => <tr key={lead.id} className="border-b border-border/60 last:border-0 hover:bg-white/[.02]">
               <td className="px-[19px] py-3"><input type="checkbox" checked={selectedIds.includes(lead.id)} onChange={() => toggleSelected(lead.id)} aria-label={`Select ${lead.name}`} /></td>
               <td className="px-[19px] py-3"><span className="block text-[12px] font-medium text-foreground">{lead.name}</span><span className="block text-[10px] text-muted-more">{lead.company || lead.email || "No contact details"}</span></td>
-              <td className="px-[19px] py-3 text-[12px] text-muted">{lead.lead_type}</td>
+              <td className="px-[19px] py-3 text-[12px] text-muted">{typeLabel(lead.lead_type)}</td>
               <td className="px-[19px] py-3 text-[12px] text-muted">{sourceLabel(lead.source || "other")}</td>
-              <td className="px-[19px] py-3"><StatusBadge tone={stageTone[lead.lead_stage]}>{lead.lead_stage}</StatusBadge></td>
+              <td className="px-[19px] py-3"><StatusBadge tone={stageTone[lead.lead_stage]}>{stageLabel(lead.lead_stage)}</StatusBadge></td>
               <td className="px-[19px] py-3 text-[12px] text-muted-more">{formatDateTime(lead.next_follow_up_at)}</td>
               <td className="px-[19px] py-3 text-[12px] text-muted-more">{formatDateTime(lead.created_at)}</td>
               <td className="px-[19px] py-3 text-[12px] text-muted">{owners.find((owner) => owner.id === lead.owner_id)?.name || "Unassigned"}</td>
@@ -177,7 +179,7 @@ export default function Leads() {
             </tr>)}
           </TableShell></div>
           <div className="divide-y divide-border md:hidden" aria-label="Leads list">{filteredRows.map((lead) => <article key={lead.id} className="min-w-0 space-y-3 p-4">
-            <div className="flex min-w-0 items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-2"><input type="checkbox" checked={selectedIds.includes(lead.id)} onChange={() => toggleSelected(lead.id)} aria-label={`Select ${lead.name}`} className="mt-1 shrink-0" /><div className="min-w-0"><h3 className="truncate text-sm font-semibold text-foreground">{lead.name}</h3><p className="truncate text-xs text-muted">{lead.company || lead.email || "No contact details"}</p></div></div><span className="shrink-0"><StatusBadge tone={stageTone[lead.lead_stage]}>{lead.lead_stage}</StatusBadge></span></div>
+            <div className="flex min-w-0 items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-2"><input type="checkbox" checked={selectedIds.includes(lead.id)} onChange={() => toggleSelected(lead.id)} aria-label={`Select ${lead.name}`} className="mt-1 shrink-0" /><div className="min-w-0"><h3 className="truncate text-sm font-semibold text-foreground">{lead.name}</h3><p className="truncate text-xs text-muted">{lead.company || lead.email || "No contact details"}</p></div></div><span className="shrink-0"><StatusBadge tone={stageTone[lead.lead_stage]}>{stageLabel(lead.lead_stage)}</StatusBadge></span></div>
             <div className="grid min-w-0 grid-cols-2 gap-2 text-xs"><div className="min-w-0"><span className="block text-muted-more">{lt("source", "Source")}</span><span className="block truncate text-foreground-soft">{sourceLabel(lead.source || "other")}</span></div><div className="min-w-0"><span className="block text-muted-more">{lt("nextAction", "Next action")}</span><span className="block truncate text-foreground-soft">{formatDateTime(lead.next_follow_up_at) || lt("noNextAction", "—")}</span></div></div>
             <div className="flex items-center gap-1"><button type="button" aria-label={`View ${lead.name}`} className="admin-action-button" onClick={() => openView(lead)}><Icon name="eye" /></button><button type="button" aria-label={`Edit ${lead.name}`} className="admin-action-button" onClick={() => openEdit(lead)}><Icon name="edit" /></button><button type="button" aria-label={`Delete ${lead.name}`} className="admin-action-button text-error" onClick={() => void deleteLead(lead)}><Icon name="trash" /></button></div>
           </article>)}</div>
@@ -198,13 +200,16 @@ function LeadDetails({ lead, ownerName }: { lead: LeadRecord; ownerName: string 
   const locale = useAdminLocale();
   const copy = getAdminPageCopy("leads", locale);
   const lt = (key: string, fallback: string) => copy.labels[key] || fallback;
+  const stageLabel = (stage: string) => lt(stage, stage.replaceAll("_", " "));
+  const typeLabel = (type: string) => lt(`type${type}`, type.replaceAll("_", " "));
+  const sourceLabel = (source: string) => lt(`source${source.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("")}`, source.replaceAll("_", " "));
   const rows = [
     [lt("email", "Email"), lead.email || "—"], [lt("phone", "Phone"), lead.phone || "—"], [lt("company", "Company"), lead.company || "—"], [lt("country", "Country"), lead.country || "—"],
-    [lt("type", "Type"), lead.lead_type], [lt("source", "Source"), lead.source || "—"], [lt("owner", "Owner"), ownerName], [lt("received", "Received"), formatDateTime(lead.created_at)],
+    [lt("type", "Type"), typeLabel(lead.lead_type)], [lt("source", "Source"), lead.source ? sourceLabel(lead.source) : "—"], [lt("owner", "Owner"), ownerName], [lt("received", "Received"), formatDateTime(lead.created_at)],
     [lt("nextFollowUp", "Next follow-up"), formatDateTime(lead.next_follow_up_at)], [lt("lostReason", "Lost reason"), lead.lost_reason || "—"],
   ];
   return <div className="flex flex-col gap-5">
-    <div className="flex items-center justify-between"><StatusBadge tone={stageTone[lead.lead_stage]}>{lead.lead_stage}</StatusBadge><span className="text-[11px] text-muted">{lead.id}</span></div>
+    <div className="flex items-center justify-between"><StatusBadge tone={stageTone[lead.lead_stage]}>{stageLabel(lead.lead_stage)}</StatusBadge><span className="text-[11px] text-muted">{lead.id}</span></div>
     <div className="grid grid-cols-2 gap-3">{rows.map(([label, value]) => <div key={label} className="rounded border border-border bg-white/[.02] p-3"><div className="text-[10px] uppercase tracking-[0.12em] text-muted-more">{label}</div><div className="mt-1 break-words text-[12px] text-foreground">{value}</div></div>)}</div>
     <div><div className="mb-1 text-[10px] uppercase tracking-[0.12em] text-muted-more">{lt("objective", "Objective")}</div><p className="whitespace-pre-wrap text-[12px] leading-5 text-muted">{lead.objective || lt("noObjective", "No objective recorded.")}</p></div>
     <div><div className="mb-1 text-[10px] uppercase tracking-[0.12em] text-muted-more">{lt("notes", "Notes")}</div><p className="whitespace-pre-wrap text-[12px] leading-5 text-muted">{lead.notes || lt("noNotes", "No notes recorded.")}</p></div>
@@ -215,6 +220,8 @@ function LeadForm({ draft, owners, setDraft }: { draft: Draft; owners: AdminUser
   const locale = useAdminLocale();
   const copy = getAdminPageCopy("leads", locale);
   const lt = (key: string, fallback: string) => copy.labels[key] || fallback;
+  const stageLabel = (stage: string) => lt(stage, stage.replaceAll("_", " "));
+  const typeLabel = (type: string) => lt(`type${type}`, type.replaceAll("_", " "));
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft({ ...draft, [key]: value });
   return <div className="flex flex-col gap-5">
     <div className="rounded border border-border bg-white/[.02] p-4 text-[11px] leading-5 text-muted">{lt("formHelp", "A lead is an opportunity before delivery starts. Keep the original source and received date intact, then update stage, follow-up, notes, and ownership as the conversation moves forward.")}</div>
@@ -224,13 +231,13 @@ function LeadForm({ draft, owners, setDraft }: { draft: Draft; owners: AdminUser
        <Field label={lt("email", "Email")}><input name="lead-email" autoComplete="email" className={fieldCls} type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} placeholder={lt("emailPlaceholder", "nadia@atlas.dz")} /></Field>
        <Field label={lt("phone", "Phone")}><input name="lead-phone" autoComplete="tel" className={fieldCls} value={draft.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+213 …" /></Field>
        <Field label={lt("country", "Country")}><input name="lead-country" autoComplete="country-name" className={fieldCls} value={draft.country} onChange={(e) => set("country", e.target.value)} placeholder={lt("countryPlaceholder", "Algeria")} /></Field>
-      <Field label={lt("leadType", "Type")}><AdminSelect className={fieldCls} value={draft.leadType} onChange={(e) => set("leadType", e.target.value as Draft["leadType"])}>{leadTypes.map((type) => <option key={type}>{type}</option>)}</AdminSelect></Field>
+      <Field label={lt("leadType", "Type")}><AdminSelect className={fieldCls} value={draft.leadType} onChange={(e) => set("leadType", e.target.value as Draft["leadType"])}>{leadTypes.map((type) => <option key={type}>{typeLabel(type)}</option>)}</AdminSelect></Field>
       <Field label={lt("source", "Source")}><AdminSelect className={fieldCls} value={draft.source} onChange={(e) => set("source", e.target.value)}>{sources.map((source) => <option key={source} value={source}>{lt(`source${source.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("")}`, source.replaceAll("_", " "))}</option>)}</AdminSelect></Field>
       <Field label={lt("owner", "Owner")}><AdminSelect className={fieldCls} value={draft.ownerId} onChange={(e) => set("ownerId", e.target.value)}><option value="">{lt("unassigned", "Unassigned")}</option>{owners.map((owner) => <option key={owner.id} value={owner.id}>{owner.name}</option>)}</AdminSelect></Field>
     </div>
      <Field label={lt("whatNeed", "What do they need?")}><textarea name="lead-objective" className={fieldCls} rows={3} value={draft.objective} onChange={(e) => set("objective", e.target.value)} placeholder={lt("objectivePlaceholder", "Bilingual website and internal dashboard for the sales team")} /></Field>
     <div className="grid grid-cols-2 gap-3">
-      <Field label={lt("stage", "Stage")}><AdminSelect className={fieldCls} value={draft.leadStage} onChange={(e) => set("leadStage", e.target.value as Draft["leadStage"])}>{stages.map((stage) => <option key={stage}>{stage}</option>)}</AdminSelect></Field>
+      <Field label={lt("stage", "Stage")}><AdminSelect className={fieldCls} value={draft.leadStage} onChange={(e) => set("leadStage", e.target.value as Draft["leadStage"])}>{stages.map((stage) => <option key={stage}>{stageLabel(stage)}</option>)}</AdminSelect></Field>
       <Field label={lt("receivedDate", "Received date")}><input className={fieldCls} type="datetime-local" value={draft.receivedAt} onChange={(e) => set("receivedAt", e.target.value)} /></Field>
       <Field label={lt("nextFollowUp", "Next follow-up")}><input className={fieldCls} type="datetime-local" value={draft.nextFollowUpAt} onChange={(e) => set("nextFollowUpAt", e.target.value)} /></Field>
        <Field label={lt("lostReason", "Lost reason")} hint={lt("usedLost", "Used for LOST")}><input name="lead-lost-reason" className={fieldCls} value={draft.lostReason} onChange={(e) => set("lostReason", e.target.value)} placeholder={lt("lostReasonPlaceholder", "Budget, timing, no fit…")} /></Field>

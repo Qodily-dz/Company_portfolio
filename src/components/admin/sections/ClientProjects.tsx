@@ -48,6 +48,7 @@ export default function ClientProjects() {
   const locale = useAdminLocale();
   const copy = getAdminPageCopy("client-projects", locale);
   const ct = (key: string, fallback: string) => copy.labels[key] || fallback;
+  const statusLabel = (value: string) => ct(`status${value}`, value.replaceAll("_", " "));
   const [rows, setRows] = useState<ClientProjectRecord[] | null>(null);
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [leads, setLeads] = useState<LeadRecord[]>([]);
@@ -126,7 +127,7 @@ export default function ClientProjects() {
     {error && <div role="alert" className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}
     <SectionCard className="border-0 shadow-none md:border md:shadow-[0_1px_1.5px_rgba(10,10,10,.1)]" title={`${filteredRows.length} ${ct("projectsCount", "client projects")}`} action={<Button variant="ghost" aria-label={ct("refresh", "Refresh client projects")} onClick={()=>void load()}><RefreshCw size={15}/></Button>}>
       <FilterBar search={query} onSearchChange={setQuery} placeholder={ct("search", "Search projects…")}>
-        <AdminSelect name="project-status-filter" aria-label={ct("statusFilter", "Filter by project status")} className={`${fieldCls} py-2`} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="ALL">{ct("allStatuses", "All statuses")}</option>{statuses.map((status) => <option key={status}>{status}</option>)}</AdminSelect>
+        <AdminSelect name="project-status-filter" aria-label={ct("statusFilter", "Filter by project status")} className={`${fieldCls} py-2`} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="ALL">{ct("allStatuses", "All statuses")}</option>{statuses.map((status) => <option key={status}>{statusLabel(status)}</option>)}</AdminSelect>
         <AdminSelect name="project-relationship-filter" aria-label={ct("relationshipFilter", "Filter by relationship")} className={`${fieldCls} py-2`} value={relationshipFilter} onChange={(event) => setRelationshipFilter(event.target.value)}><option value="ALL">{ct("allRelationships", "All relationships")}</option><option value="LINKED">{ct("linked", "Linked")}</option><option value="UNLINKED">{ct("needsLink", "Needs link")}</option></AdminSelect>
         <AdminSelect name="project-due-filter" aria-label={ct("dueFilter", "Filter by due date")} className={`${fieldCls} py-2`} value={dueFilter} onChange={(event) => setDueFilter(event.target.value)}><option value="ALL">{ct("allDue", "All due dates")}</option><option value="OVERDUE">{ct("overdue", "Overdue")}</option><option value="ON_TRACK">{ct("onTrack", "On track")}</option></AdminSelect>
       </FilterBar>
@@ -135,7 +136,7 @@ export default function ClientProjects() {
           <td className="px-[19px] py-3"><button type="button" className="text-left" onClick={() => openView(row)}><span className="block text-[12px] font-medium text-foreground">{row.name}</span><span className="block max-w-[240px] truncate text-[10px] text-muted-more">{row.description || ct("noDescription", "No description yet")}</span></button></td>
           <td className="px-[19px] py-3 text-[12px] text-muted">{row.client?.company || row.client?.name || row.lead?.name || ct("needsLink", "Needs link")}</td>
           <td className="w-40 px-[19px] py-3"><ProgressBar value={Number(row.progress_percent)} /></td>
-          <td className="px-[19px] py-3"><StatusBadge tone={statusTone[row.status]}>{row.status}</StatusBadge></td>
+          <td className="px-[19px] py-3"><StatusBadge tone={statusTone[row.status]}>{statusLabel(row.status)}</StatusBadge></td>
           <td className="px-[19px] py-3 text-[12px] text-muted-more">{formatDueDate(row.due_at)}</td>
           <td className="px-[19px] py-3 text-[12px] text-muted">{row.documents?.length || 0}</td><td className="px-[19px] py-3"><div className="flex items-center gap-1"><Button variant="ghost" aria-label={"View "+row.name} onClick={()=>openView(row)}><Eye size={15}/></Button><Button variant="ghost" aria-label={"Edit "+row.name} onClick={()=>openEdit(row)}><Pencil size={15}/></Button></div></td>
         </tr>)}</TableShell></div>
@@ -166,7 +167,7 @@ function ProjectForm({ draft, clients, leads, portfolioProjects, setDraft, onRem
   return <div className="flex flex-col gap-6">
     <section className="flex flex-col gap-3"><h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-soft">{ct("relationship", "Relationship")}</h3><div className="grid grid-cols-2 gap-3">
       <Field label={ct("existingClient", "Existing client")}><AdminSelect className={fieldCls} value={draft.clientId} onChange={(e) => set("clientId", e.target.value)}><option value="">{ct("noneSelected", "None selected")}</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company || client.name}</option>)}</AdminSelect></Field>
-      <Field label={ct("lead", "Lead")}><AdminSelect className={fieldCls} value={draft.leadId} onChange={(e) => set("leadId", e.target.value)}><option value="">{ct("noneSelected", "None selected")}</option>{leads.map((lead) => <option key={lead.id} value={lead.id}>{lead.name} — {lead.lead_stage}</option>)}</AdminSelect></Field>
+      <Field label={ct("lead", "Lead")}><AdminSelect className={fieldCls} value={draft.leadId} onChange={(e) => set("leadId", e.target.value)}><option value="">{ct("noneSelected", "None selected")}</option>{leads.map((lead) => <option key={lead.id} value={lead.id}>{lead.name} — {ct(lead.lead_stage, lead.lead_stage.replaceAll("_", " "))}</option>)}</AdminSelect></Field>
     </div><p className="text-[11px] text-muted-more">{ct("relationshipHelp", "A project must be linked to an existing client, a new client below, or a lead.")}</p><div className="grid grid-cols-2 gap-3">
       <Field label={ct("newClientName", "New client name")}><input className={fieldCls} value={draft.newClientName} onChange={(e) => set("newClientName", e.target.value)} placeholder={ct("newClientPlaceholder", "Only needed when creating a client here")} /></Field>
       <Field label={ct("company", "Company")}><input className={fieldCls} value={draft.newClientCompany} onChange={(e) => set("newClientCompany", e.target.value)} /></Field>
