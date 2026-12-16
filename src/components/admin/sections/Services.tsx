@@ -377,10 +377,10 @@ export default function Services() {
                     />
                   </Field>
                   <Field label={st("priceLabel", "Price label")} hint="shown when price is blank">
-                    <input className={fieldCls} value={packDraft.priceLabel} onChange={(e) => setPackBase("priceLabel", e.target.value)} placeholder="Custom" />
+                    <input className={fieldCls} value={packDraft.priceLabel} onChange={(e) => setPackBase("priceLabel", e.target.value)} placeholder={st("customPlaceholder", "Custom")} />
                   </Field>
                   <Field label={st("currency", "Currency")} hint="ISO code, e.g. DZD">
-                    <input className={fieldCls} value={packDraft.currency} onChange={(e) => setPackBase("currency", e.target.value.toUpperCase())} placeholder="DZD" />
+                    <input className={fieldCls} value={packDraft.currency} onChange={(e) => setPackBase("currency", e.target.value.toUpperCase())} placeholder={st("currencyPlaceholder", "DZD")} />
                   </Field>
                   <Field label={st("deliveryPeriod", "Delivery period")}>
                     <AdminSelect className={fieldCls} value={packDraft.period} onChange={(e) => setPackBase("period", e.target.value)}>
@@ -487,7 +487,7 @@ export default function Services() {
                           className={fieldCls}
                           value={newServiceName}
                           onChange={(e) => setNewServiceName(e.target.value)}
-                          placeholder="e.g. CI / CD pipelines"
+                          placeholder={st("servicePlaceholder", "e.g. CI / CD pipelines")}
                           autoFocus
                         />
                         <Button className="h-[34px]" onClick={() => addService(p.id)}>{st("add", "Add")}</Button>

@@ -5,5 +5,8 @@ for (const locale of ["en", "fr", "ar"] as const) Object.assign(labels[locale], 
   createPillar: locale === "fr" ? "Créer le pilier" : locale === "ar" ? "إنشاء المحور" : "Create pillar",
   pillarName: locale === "fr" ? "Nom du pilier" : locale === "ar" ? "اسم المحور" : "Pillar name",
   pillarPlaceholder: locale === "fr" ? "ex. Design produit" : locale === "ar" ? "مثال: تصميم المنتجات" : "e.g. Product design",
+  customPlaceholder: locale === "fr" ? "Sur mesure" : locale === "ar" ? "مخصص" : "Custom",
+  currencyPlaceholder: "DZD",
+  servicePlaceholder: locale === "fr" ? "ex. Pipelines CI / CD" : locale === "ar" ? "مثال: مسارات CI / CD" : "e.g. CI / CD pipelines",
 });
 export default labels;

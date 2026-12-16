@@ -239,10 +239,10 @@ function InsightsEditor({
     >
       <div className="grid grid-cols-2 gap-[14px]">
         <Field label={it("slug", "Slug")}>
-          <input className={fieldCls} value={draft.slug} onChange={(e) => update((d) => ({ ...d, slug: e.target.value }))} placeholder="the-case-for-simple-software" />
+          <input className={fieldCls} value={draft.slug} onChange={(e) => update((d) => ({ ...d, slug: e.target.value }))} placeholder={it("slugPlaceholder", "the-case-for-simple-software")} />
         </Field>
         <Field label={it("readTime", "Read time")}>
-          <input className={fieldCls} value={draft.readTime} onChange={(e) => update((d) => ({ ...d, readTime: e.target.value }))} placeholder="4 min read" />
+          <input className={fieldCls} value={draft.readTime} onChange={(e) => update((d) => ({ ...d, readTime: e.target.value }))} placeholder={it("readTimePlaceholder", "4 min read")} />
         </Field>
         <Field label={it("category", "Category")}>
           <AdminSelect className={fieldCls} value={draft.category} onChange={(e) => update((d) => ({ ...d, category: e.target.value }))}>
