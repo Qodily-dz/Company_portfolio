@@ -269,7 +269,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
               return (
                 <tr key={p.id} className="border-b border-border/60 last:border-0 hover:bg-white/[.02]">
                   <td className="px-[19px] py-3">
-                    <button className="text-left" onClick={() => openEdit(p)}>
+                    <button className="text-start" onClick={() => openEdit(p)}>
                       <span className="block text-[12px] font-medium text-foreground">{name}</span>
                       <span className="block text-[10px] text-muted-more">{p.slug}</span>
                     </button>
@@ -386,26 +386,29 @@ function ProjectForm({
           <input className={fieldCls} value={draft.slug} onChange={(e) => setBase("slug", e.target.value)} placeholder="restaurant-management" />
         </Field>
         <Field label={pt("client", "Client")}>
-          <input className={fieldCls} value={draft.client} onChange={(e) => setBase("client", e.target.value)} placeholder="Optional" />
+          <input className={fieldCls} value={draft.client} onChange={(e) => setBase("client", e.target.value)} placeholder={pt("optional", "Optional")} />
         </Field>
         <Field label={pt("category", "Category")}>
-          <input className={fieldCls} value={draft.category} onChange={(e) => setBase("category", e.target.value)} placeholder="Web App" />
+          <input className={fieldCls} value={draft.category} onChange={(e) => setBase("category", e.target.value)} placeholder={pt("categoryPlaceholder", "Web App")} />
         </Field>
         <Field label={pt("order", "Order")}>
           <input type="number" className={fieldCls} value={draft.order} onChange={(e) => setBase("order", Number(e.target.value))} />
         </Field>
         <Field label={pt("status", "Status")}>
           <AdminSelect className={fieldCls} value={draft.status} onChange={(e) => setBase("status", e.target.value)}>
-            <option value="DRAFT">DRAFT</option>
-            <option value="IN_PROGRESS">IN_PROGRESS</option>
-            <option value="PUBLISHED">PUBLISHED</option>
+            <option value="DRAFT">{pt("draft", "Draft")}</option>
+            <option value="IN_PROGRESS">{pt("inProgress", "In progress")}</option>
+            <option value="PUBLISHED">{pt("published", "Published")}</option>
           </AdminSelect>
         </Field>
         <Field label={pt("highlight", "Highlight colour")}>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <input type="color" className="h-[38px] w-[44px] shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5" value={draft.accentA} onChange={(e) => setBase("accentA", e.target.value)} />
             <input type="color" className="h-[38px] w-[44px] shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5" value={draft.accentB} onChange={(e) => setBase("accentB", e.target.value)} />
-            <input className={`${fieldCls} min-w-0 flex-1 basis-[12rem]`} value={draft.span} onChange={(e) => setBase("span", e.target.value)} placeholder={pt("spanPlaceholder", "span class")} />
+            <AdminSelect aria-label={pt("layout", "Card width")} className={`${fieldCls} min-w-0 flex-1 basis-[12rem]`} value={draft.span} onChange={(e) => setBase("span", e.target.value)}>
+              <option value="col-span-1">{pt("oneColumn", "One column")}</option>
+              <option value="col-span-2">{pt("twoColumns", "Two columns")}</option>
+            </AdminSelect>
           </div>
         </Field>
         <div className="col-span-2 flex items-center justify-between rounded border border-border px-4 py-3">
@@ -436,7 +439,7 @@ function ProjectForm({
         </div>
 
         <div className="flex flex-col gap-[14px]">
-          <Field label={`Title (${locLabels[draft.locale]})`}>
+          <Field label={`${pt("title", "Title")} (${locLabels[draft.locale]})`}>
             <input className={fieldCls} value={t.title} onChange={(e) => setLoc("title", e.target.value)} aria-label={pt("title", "Title")} />
           </Field>
           <Field label={pt("short", "Short description")}>

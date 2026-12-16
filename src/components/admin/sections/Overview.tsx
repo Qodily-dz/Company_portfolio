@@ -108,6 +108,10 @@ export default function Overview() {
   const t = (key: string, fallback: string) => copy.labels[key] || fallback;
   const translateActivity = (value: string) => t(`activity_${value.toLowerCase().replaceAll(" ", "_")}`, value.replaceAll("_", " "));
   const translateEntity = (value: string) => t(`entity_${value.toLowerCase().replaceAll(" ", "_")}`, value.replaceAll("_", " "));
+  const translateStatus = (value: string) => {
+    const normalized = value.toUpperCase().replaceAll(" ", "_");
+    return t(normalized, t(`status_${normalized.toLowerCase()}`, value.replaceAll("_", " ")));
+  };
   const [data, setData] = useState<DashboardData | null>(null);
   const [activity, setActivity] = useState<ActivityRecord[]>([]);
   const [error, setError] = useState("");
@@ -198,7 +202,7 @@ export default function Overview() {
         </Card>
         <Card className="overflow-hidden">
           <CardHeader className="border-b border-border/80"><CardTitle>{t("projectPipeline", "Project pipeline")}</CardTitle><CardDescription>{t("deliveryToday", "Where delivery work sits today.")}</CardDescription></CardHeader>
-          <CardContent><DonutChart segments={data.analytics.projectStatus} projectsLabel={copy.labels.projects} emptyLabel={t("noStatuses", "No project statuses yet.")} ariaLabel={t("statusBreakdown", "Project status breakdown")} translateLabel={translateActivity} /></CardContent>
+          <CardContent><DonutChart segments={data.analytics.projectStatus} projectsLabel={copy.labels.projects} emptyLabel={t("noStatuses", "No project statuses yet.")} ariaLabel={t("statusBreakdown", "Project status breakdown")} translateLabel={translateStatus} /></CardContent>
         </Card>
       </section>
 
@@ -220,12 +224,12 @@ export default function Overview() {
             {data.recentContacts.length === 0 ? <EmptyState icon="mail" title={t("noRequests", "No contact requests yet")} body={t("submittedLeads", "Submitted leads will appear here.")} /> : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[620px] text-sm">
-                  <thead><tr className="border-b border-border/80 text-left text-[10px] font-medium text-muted"><th className="px-5 py-3">{t("contact", "Contact")}</th><th className="px-5 py-3">{t("request", "Request")}</th><th className="px-5 py-3">{t("status", "Status")}</th><th className="px-5 py-3 text-right">{t("received", "Received")}</th></tr></thead>
+                  <thead><tr className="border-b border-border/80 text-start text-[10px] font-medium text-muted"><th className="px-5 py-3">{t("contact", "Contact")}</th><th className="px-5 py-3">{t("request", "Request")}</th><th className="px-5 py-3">{t("status", "Status")}</th><th className="px-5 py-3 text-end">{t("received", "Received")}</th></tr></thead>
                   <tbody>{data.recentContacts.map((contact) => <tr key={contact.id} className="border-b border-border/60 last:border-0 hover:bg-white/[.025]">
                     <td className="px-5 py-3.5"><span className="block font-medium text-foreground">{contact.name}</span><span className="block max-w-[220px] truncate text-xs text-muted">{contact.email || t("noEmail", "No email")}</span></td>
                     <td className="px-5 py-3.5 text-xs text-muted">{contact.build || t("generalInquiry", "General inquiry")}</td>
                     <td className="px-5 py-3.5"><Badge variant={statusTone[contact.status] ?? "secondary"}>{t(contact.status, contact.status.replaceAll("_", " "))}</Badge></td>
-                    <td className="px-5 py-3.5 text-right text-xs text-muted tabular-nums">{formatDate(contact.created_at, false, locale)}</td>
+                    <td className="px-5 py-3.5 text-end text-xs text-muted tabular-nums">{formatDate(contact.created_at, false, locale)}</td>
                   </tr>)}</tbody>
                 </table>
               </div>
@@ -267,12 +271,12 @@ export default function Overview() {
           {data.recentProjects.length === 0 ? <EmptyState icon="folder" title={t("noProjects", "No projects yet")} body={t("createProject", "Create your first project in the Projects area.")} /> : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[620px] text-sm">
-                <thead><tr className="border-b border-border/80 text-left text-[10px] font-medium text-muted"><th className="px-5 py-3">{t("project", "Project")}</th><th className="px-5 py-3">{t("status", "Status")}</th><th className="px-5 py-3">{t("featured", "Featured")}</th><th className="px-5 py-3 text-right">{t("updated", "Updated")}</th></tr></thead>
+                <thead><tr className="border-b border-border/80 text-start text-[10px] font-medium text-muted"><th className="px-5 py-3">{t("project", "Project")}</th><th className="px-5 py-3">{t("status", "Status")}</th><th className="px-5 py-3">{t("featured", "Featured")}</th><th className="px-5 py-3 text-end">{t("updated", "Updated")}</th></tr></thead>
                 <tbody>{data.recentProjects.map((project) => <tr key={project.id} className="border-b border-border/60 last:border-0 hover:bg-white/[.025]">
                   <td className="px-5 py-3.5 font-medium text-foreground">{project.name}</td>
                   <td className="px-5 py-3.5"><Badge variant={projectTone[project.status] ?? "secondary"}>{t(project.status, project.status.replaceAll("_", " "))}</Badge></td>
                   <td className="px-5 py-3.5 text-xs text-muted">{project.featured ? t("featured", "Featured") : "—"}</td>
-                    <td className="px-5 py-3.5 text-right text-xs text-muted tabular-nums">{formatDate(project.updated, true, locale)}</td>
+                  <td className="px-5 py-3.5 text-end text-xs text-muted tabular-nums">{formatDate(project.updated, true, locale)}</td>
                 </tr>)}</tbody>
               </table>
             </div>

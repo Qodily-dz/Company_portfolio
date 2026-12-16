@@ -1467,6 +1467,26 @@ body {
     background-color: var(--color-background);
   }
 
+  /* Keep data tables aligned with the document direction. A few legacy table
+     cells still carry physical left/right utility classes; these logical
+     overrides prevent Arabic headers from drifting away from their cells. */
+  html[dir="rtl"] .admin-shell table,
+  html[lang="ar"] .admin-shell table {
+    direction: rtl;
+  }
+
+  html[dir="rtl"] .admin-shell table.text-left,
+  html[lang="ar"] .admin-shell table.text-left,
+  html[dir="rtl"] .admin-shell table .text-left,
+  html[lang="ar"] .admin-shell table .text-left {
+    text-align: start !important;
+  }
+
+  html[dir="rtl"] .admin-shell table .text-right,
+  html[lang="ar"] .admin-shell table .text-right {
+    text-align: end !important;
+  }
+
   .admin-shell::before {
     content: "";
     position: fixed;

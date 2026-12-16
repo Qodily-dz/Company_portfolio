@@ -363,7 +363,7 @@ export function TableShell({
             {headers.map((h) => (
               <th
                 key={h}
-                className="border-b border-border px-[19px] py-3 text-left text-[10px] font-medium text-muted whitespace-nowrap"
+                className="border-b border-border px-[19px] py-3 text-start text-[10px] font-medium text-muted whitespace-nowrap"
               >
                 {h}
               </th>
