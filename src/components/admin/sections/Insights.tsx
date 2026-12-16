@@ -262,7 +262,7 @@ function InsightsEditor({
         </Field>
       </div>
 
-      <div role="tablist" aria-label={it("languageTabs", "Article languages")} className="relative isolate grid w-full max-w-md grid-cols-3 rounded-lg bg-secondary p-1">
+      <div dir="ltr" role="tablist" aria-label={it("languageTabs", "Article languages")} className="relative isolate grid w-full max-w-md grid-cols-3 rounded-lg bg-secondary p-1">
         <span aria-hidden="true" className="admin-tab-indicator" style={{ width: "calc((100% - .5rem) / 3)", translate: `${LOCALES.indexOf(draft.locale) * 100}% 0` }} />
         {LOCALES.map((loc) => (
           <button

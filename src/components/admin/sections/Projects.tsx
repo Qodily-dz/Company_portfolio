@@ -405,7 +405,7 @@ function ProjectForm({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <input type="color" className="h-[38px] w-[44px] shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5" value={draft.accentA} onChange={(e) => setBase("accentA", e.target.value)} />
             <input type="color" className="h-[38px] w-[44px] shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5" value={draft.accentB} onChange={(e) => setBase("accentB", e.target.value)} />
-            <input className={`${fieldCls} min-w-0 flex-1 basis-[12rem]`} value={draft.span} onChange={(e) => setBase("span", e.target.value)} placeholder="span class" />
+            <input className={`${fieldCls} min-w-0 flex-1 basis-[12rem]`} value={draft.span} onChange={(e) => setBase("span", e.target.value)} placeholder={pt("spanPlaceholder", "span class")} />
           </div>
         </Field>
         <div className="col-span-2 flex items-center justify-between rounded border border-border px-4 py-3">
@@ -417,7 +417,7 @@ function ProjectForm({
       <div className="rounded border border-border p-4">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted">{pt("caseStudy", "Case study")}</span>
-          <div role="tablist" aria-label={pt("languageTabs", "Project languages")} className="relative isolate grid grid-cols-3 rounded-lg bg-secondary p-1">
+          <div dir="ltr" role="tablist" aria-label={pt("languageTabs", "Project languages")} className="relative isolate grid grid-cols-3 rounded-lg bg-secondary p-1">
             <span aria-hidden="true" className="admin-tab-indicator" style={{ width: "calc((100% - .5rem) / 3)", translate: `${LOCALES.indexOf(draft.locale) * 100}% 0` }} />
             {LOCALES.map((loc) => (
               <button
@@ -455,16 +455,16 @@ function ProjectForm({
             <textarea rows={3} className={fieldCls} value={t.design} onChange={(e) => setLoc("design", e.target.value)} />
           </Field>
           <Field label={pt("architecture", "Architecture")}>
-            <textarea rows={3} className={fieldCls} value={t.architecture} onChange={(e) => setLoc("architecture", e.target.value)} placeholder="Falls back to approach" />
+            <textarea rows={3} className={fieldCls} value={t.architecture} onChange={(e) => setLoc("architecture", e.target.value)} placeholder={pt("architecturePlaceholder", "Falls back to approach")} />
           </Field>
           <Field label={pt("product", "The product")}>
             <textarea rows={3} className={fieldCls} value={t.product} onChange={(e) => setLoc("product", e.target.value)} />
           </Field>
-          <Field label="Outcome / results">
+          <Field label={pt("outcome", "Outcome / results")}>
             <textarea rows={3} className={fieldCls} value={t.outcome} onChange={(e) => setLoc("outcome", e.target.value)} />
           </Field>
           <Field label={pt("technologies", "Technologies")} hint={pt("commaSeparated", "comma separated")}>
-            <input className={fieldCls} value={draft.technologies} onChange={(e) => setBase("technologies", e.target.value)} placeholder="Next.js, Supabase, TypeScript" />
+            <input className={fieldCls} value={draft.technologies} onChange={(e) => setBase("technologies", e.target.value)} placeholder={pt("technologiesPlaceholder", "Next.js, Supabase, TypeScript")} />
           </Field>
           <div className="flex gap-2">
             <Button
@@ -477,7 +477,7 @@ function ProjectForm({
                 }))
               }
             >
-              Copy English → FR / AR
+              {pt("copyEnglish", "Copy English → FR / AR")}
             </Button>
           </div>
         </div>
@@ -497,7 +497,7 @@ function ProjectForm({
 
         <div className="flex flex-col gap-3">
           {draft.gallery.length === 0 && (
-            <p className="text-[11px] text-muted-more">No images yet — add product screenshots or photos.</p>
+            <p className="text-[11px] text-muted-more">{pt("noImages", "No images yet — add product screenshots or photos.")}</p>
           )}
           {draft.gallery.map((g, i) => (
             <div key={i} className="flex items-start gap-2">

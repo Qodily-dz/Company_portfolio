@@ -1619,6 +1619,7 @@ body {
 }
 
 .admin-hold::before {content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--color-error) 62%,transparent);transform-origin:left;transform:scaleX(0)}
+.admin-shell fieldset:disabled input,.admin-shell fieldset:disabled textarea,.admin-shell fieldset:disabled select {background:var(--color-secondary);border-color:color-mix(in srgb,var(--color-border) 70%,transparent);color:var(--color-muted);cursor:not-allowed;opacity:.82}
 .admin-hold[data-holding=true]::before {transform:scaleX(1);transition:transform 2s linear}
 .admin-skeleton {background:var(--color-border)}
 .admin-tab-indicator {position:absolute;z-index:-1;top:.25rem;bottom:.25rem;left:.25rem;width:calc((100% - .5rem)/3);border-radius:.375rem;background:var(--color-surface);box-shadow:0 1px 4px #0002;pointer-events:none}

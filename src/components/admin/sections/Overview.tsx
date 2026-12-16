@@ -75,7 +75,7 @@ function TrendChart({ points, formatter = (value: number) => value.toLocaleStrin
   );
 }
 
-function DonutChart({ segments, projectsLabel = "Projects", emptyLabel = "No project statuses yet.", ariaLabel = "Project status breakdown" }: { segments: { label: string; value: number }[]; projectsLabel?: string; emptyLabel?: string; ariaLabel?: string }) {
+function DonutChart({ segments, projectsLabel = "Projects", emptyLabel = "No project statuses yet.", ariaLabel = "Project status breakdown", translateLabel = (label) => label }: { segments: { label: string; value: number }[]; projectsLabel?: string; emptyLabel?: string; ariaLabel?: string; translateLabel?: (label: string) => string }) {
   const colors = ["#29238C", "#fbbf24", "#737373", "#a3a3a3", "#d4d4d4"];
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   const radius = 42;
@@ -96,7 +96,7 @@ function DonutChart({ segments, projectsLabel = "Projects", emptyLabel = "No pro
         <div className="absolute inset-0 grid place-items-center text-center"><div><p className="text-2xl font-semibold tracking-[-0.05em] text-foreground">{total}</p><p className="text-[10px] uppercase tracking-[0.12em] text-muted">{projectsLabel}</p></div></div>
       </div>
       <div className="space-y-3">
-        {segments.length === 0 ? <p className="text-sm text-muted">{emptyLabel}</p> : segments.map((segment, index) => <div key={segment.label} className="flex items-center gap-2.5 text-xs"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} /><span className="min-w-0 flex-1 truncate capitalize text-muted">{segment.label.toLowerCase().replaceAll("_", " ")}</span><span className="font-medium tabular-nums text-foreground">{segment.value}</span></div>)}
+        {segments.length === 0 ? <p className="text-sm text-muted">{emptyLabel}</p> : segments.map((segment, index) => <div key={segment.label} className="flex items-center gap-2.5 text-xs"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} /><span className="min-w-0 flex-1 truncate capitalize text-muted">{translateLabel(segment.label)}</span><span className="font-medium tabular-nums text-foreground">{segment.value}</span></div>)}
       </div>
     </div>
   );
@@ -106,6 +106,8 @@ export default function Overview() {
   const locale = useAdminLocale();
   const copy = getAdminPageCopy("dashboard", locale);
   const t = (key: string, fallback: string) => copy.labels[key] || fallback;
+  const translateActivity = (value: string) => t(`activity_${value.toLowerCase().replaceAll(" ", "_")}`, value.replaceAll("_", " "));
+  const translateEntity = (value: string) => t(`entity_${value.toLowerCase().replaceAll(" ", "_")}`, value.replaceAll("_", " "));
   const [data, setData] = useState<DashboardData | null>(null);
   const [activity, setActivity] = useState<ActivityRecord[]>([]);
   const [error, setError] = useState("");
@@ -196,7 +198,7 @@ export default function Overview() {
         </Card>
         <Card className="overflow-hidden">
           <CardHeader className="border-b border-border/80"><CardTitle>{t("projectPipeline", "Project pipeline")}</CardTitle><CardDescription>{t("deliveryToday", "Where delivery work sits today.")}</CardDescription></CardHeader>
-          <CardContent><DonutChart segments={data.analytics.projectStatus} projectsLabel={copy.labels.projects} emptyLabel={t("noStatuses", "No project statuses yet.")} ariaLabel={t("statusBreakdown", "Project status breakdown")} /></CardContent>
+          <CardContent><DonutChart segments={data.analytics.projectStatus} projectsLabel={copy.labels.projects} emptyLabel={t("noStatuses", "No project statuses yet.")} ariaLabel={t("statusBreakdown", "Project status breakdown")} translateLabel={translateActivity} /></CardContent>
         </Card>
       </section>
 
@@ -252,7 +254,7 @@ export default function Overview() {
           <span className="text-xs text-muted">{t("lastActions", "Last 10 actions")}</span>
         </CardHeader>
         <CardContent className="p-0">
-          {activity.length === 0 ? <EmptyState icon="article" title={t("noActivity", "No activity yet")} body={t("workspaceChanges", "Workspace changes will appear here as your team works.")} /> : <div className="divide-y divide-border/70">{activity.map((item) => <div key={item.id} className="flex items-center gap-3 px-5 py-3.5"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-dim text-[10px] font-semibold uppercase text-accent-soft">{(item.actor?.name || "S").slice(0, 1)}</span><div className="min-w-0 flex-1"><p className="truncate text-sm text-foreground"><span className="font-medium">{item.actor?.name || t("system", "System")}</span> {item.action} <span className="text-muted">{item.entity_type.replaceAll("_", " ")}</span></p><p className="text-xs text-muted">{formatDate(item.created_at, true)}</p></div><span className="hidden rounded-full border border-border px-2 py-1 text-[10px] uppercase tracking-[0.08em] text-muted sm:inline">{item.action}</span></div>)}</div>}
+          {activity.length === 0 ? <EmptyState icon="article" title={t("noActivity", "No activity yet")} body={t("workspaceChanges", "Workspace changes will appear here as your team works.")} /> : <div className="divide-y divide-border/70">{activity.map((item) => <div key={item.id} className="flex items-center gap-3 px-5 py-3.5"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-dim text-[10px] font-semibold uppercase text-accent-soft">{(item.actor?.name || "S").slice(0, 1)}</span><div className="min-w-0 flex-1"><p className="truncate text-sm text-foreground"><span className="font-medium">{item.actor?.name || t("system", "System")}</span> {translateActivity(item.action)} <span className="text-muted">{translateEntity(item.entity_type)}</span></p><p className="text-xs text-muted">{formatDate(item.created_at, true, locale)}</p></div><span className="hidden rounded-full border border-border px-2 py-1 text-[10px] uppercase tracking-[0.08em] text-muted sm:inline">{translateActivity(item.action)}</span></div>)}</div>}
         </CardContent>
       </Card>
 

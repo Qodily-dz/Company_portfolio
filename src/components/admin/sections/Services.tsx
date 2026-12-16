@@ -90,6 +90,8 @@ export default function Services() {
   const [busy, setBusy] = useState(false);
   const [addServiceFor, setAddServiceFor] = useState<string | null>(null);
   const [newServiceName, setNewServiceName] = useState("");
+  const [pillarPanelOpen, setPillarPanelOpen] = useState(false);
+  const [pillarName, setPillarName] = useState("");
 
   const loadPillars = async () => {
     try {
@@ -228,19 +230,27 @@ export default function Services() {
     }
   }
 
-  async function createPillar() {
-    const label = window.prompt("New pillar label (English):", "");
-    if (!label || !label.trim()) return;
-    const name = label.trim();
+  function createPillar() {
+    setPillarName("");
+    setPillarPanelOpen(true);
+  }
+
+  async function savePillar() {
+    const name = pillarName.trim();
+    if (!name) return;
+    setBusy(true);
     try {
       await adminApi.pillarCreate({
         name,
         order: pillars?.length ?? 0,
         translations: { en: { label: name }, fr: { label: name }, ar: { label: name } },
       });
+      setPillarPanelOpen(false);
       await loadPillars();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : st("createPillarError", "Failed to create pillar."));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -268,7 +278,7 @@ export default function Services() {
 
       {error && <div className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}
 
-      <div role="tablist" aria-label={st("workspace", "Services workspace")} className="relative isolate grid w-full max-w-md grid-cols-2 rounded-lg bg-secondary p-1">
+      <div dir="ltr" role="tablist" aria-label={st("workspace", "Services workspace")} className="relative isolate grid w-full max-w-md grid-cols-2 rounded-lg bg-secondary p-1">
         <span aria-hidden="true" className="admin-tab-indicator" style={{ width: "calc((100% - .5rem) / 2)", translate: view === "packs" ? "0 0" : "100% 0" }} />
         <button type="button" role="tab" aria-selected={view === "packs"} data-state={view === "packs" ? "active" : "inactive"} className="relative z-10 rounded-md px-3 py-2 text-xs text-muted data-[state=active]:text-foreground" onClick={() => setView("packs")}>{st("packs", "Packs")}</button>
         <button type="button" role="tab" aria-selected={view === "capabilities"} data-state={view === "capabilities" ? "active" : "inactive"} className="relative z-10 rounded-md px-3 py-2 text-xs text-muted data-[state=active]:text-foreground" onClick={() => setView("capabilities")}>{st("capabilities", "Capabilities")}</button>
@@ -416,6 +426,10 @@ export default function Services() {
         </>
       ) : (
         <div className="flex flex-col gap-4">
+          <Drawer open={pillarPanelOpen} onClose={() => setPillarPanelOpen(false)} eyebrow={st("capabilities", "Capabilities")} title={st("newPillar", "New pillar")} footer={<><Button variant="ghost" onClick={() => setPillarPanelOpen(false)}>{st("cancel", "Cancel")}</Button><Button onClick={() => void savePillar()} disabled={busy || !pillarName.trim()}>{busy ? st("saving", "Saving…") : st("createPillar", "Create pillar")}</Button></>}>
+            <Field label={st("pillarName", "Pillar name")}><input autoFocus className={fieldCls} value={pillarName} onChange={(event) => setPillarName(event.target.value)} placeholder={st("pillarPlaceholder", "e.g. Product design")} /></Field>
+            <p className="mt-3 text-xs leading-5 text-muted">{st("pillarHelp", "Pillars are the top-level service streams.")}</p>
+          </Drawer>
           {!pillars ? (
             <Loading label={st("loadingCapabilities", "Loading capabilities…")} />
           ) : pillars.length === 0 ? (

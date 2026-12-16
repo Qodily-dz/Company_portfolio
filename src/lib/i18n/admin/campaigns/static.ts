@@ -6,4 +6,19 @@ const labels: Record<Locale, Record<string, string>> = {
   ar: { eyebrow: "مساحة التسويق", title: "الحملات", description: "خطط للحملات وجهّز المحتوى وحافظ على تقدم كل قناة من الفكرة إلى النشر.", campaigns: "الحملات", calendar: "تقويم المحتوى", media: "مكتبة الوسائط", contentCalendar: "تقويم المحتوى", previous: "الفترة السابقة", next: "الفترة التالية", today: "اليوم", scheduled: "مجدول", unscheduled: "غير مجدول", unscheduledBody: "عناصر غير مجدولة باقية في مساحة الحملة.", campaignLayout: "تخطيط الحملات", cardView: "عرض البطاقات", tableView: "عرض الجدول", createCampaign: "إنشاء حملة", search: "البحث عن الحملات…", statusFilter: "التصفية حسب حالة الحملة", platformFilter: "التصفية حسب المنصة", all: "الكل", noCampaigns: "لا توجد حملات", createOne: "استخدم أيقونة الإضافة بجانب العنوان لإنشاء حملة.", campaign: "الحملة", channels: "القنوات", budget: "الميزانية", status: "الحالة", content: "المحتوى", noObjective: "لا يوجد هدف", mediaTitle: "مكتبة الوسائط", noMedia: "لا توجد وسائط مرفقة", addAsset: "أضف رابط الوسائط أثناء تعديل عنصر المحتوى.", marketing: "التسويق", overview: "نظرة عامة على الحملة", newCampaign: "حملة جديدة", cancel: "إلغاء", saving: "جارٍ الحفظ…", saveChanges: "حفظ التغييرات", create: "إنشاء الحملة", campaignName: "اسم الحملة", channel: "القناة", objective: "الهدف", budgetDzd: "الميزانية (دج)", starts: "البداية", ends: "النهاية", notes: "ملاحظات", contentPlan: "خطة المحتوى", addContent: "إضافة محتوى", noContent: "لا توجد عناصر محتوى", noContentBody: "أضف منشورات أو مقاطع أو قصصاً أو نصوصاً إلى هذه الحملة.", contentItem: "عنصر محتوى", editContent: "تعديل المحتوى", newContent: "إضافة محتوى", saveContent: "حفظ المحتوى", titleField: "العنوان", format: "التنسيق", plannedFor: "مقرر في", platforms: "المنصات", caption: "الوصف", hashtags: "الوسوم", callToAction: "الدعوة إلى الإجراء", script: "النص", productionNotes: "ملاحظات الإنتاج", assetUrl: "رابط الوسائط", assetName: "اسم الوسائط", publishedUrl: "الرابط المنشور", reviewNotes: "ملاحظات المراجعة", delete: "حذف", statusACTIVE: "نشطة", statusDRAFT: "مسودة", statusPAUSED: "متوقفة", statusCOMPLETED: "مكتملة" }
 };
 
+for (const locale of ["en", "fr", "ar"] as const) Object.assign(labels[locale], {
+  backToCampaigns: locale === "fr" ? "Retour aux campagnes" : locale === "ar" ? "العودة إلى الحملات" : "Back to campaigns",
+  editCampaign: locale === "fr" ? "Modifier la campagne" : locale === "ar" ? "تعديل الحملة" : "Edit campaign",
+  campaignDetails: locale === "fr" ? "Détails de la campagne" : locale === "ar" ? "تفاصيل الحملة" : "Campaign details",
+  addContentHint: locale === "fr" ? "Ajoutez les publications, vidéos et scripts de cette campagne." : locale === "ar" ? "أضف منشورات وفيديوهات ونصوص هذه الحملة." : "Add this campaign’s posts, videos and scripts.",
+  files: locale === "fr" ? "Fichiers" : locale === "ar" ? "الملفات" : "Files",
+  noFiles: locale === "fr" ? "Aucun fichier" : locale === "ar" ? "لا توجد ملفات" : "No files",
+  preview: locale === "fr" ? "Aperçu" : locale === "ar" ? "معاينة" : "Preview",
+  close: locale === "fr" ? "Fermer" : locale === "ar" ? "إغلاق" : "Close",
+  noPreview: locale === "fr" ? "Aucun aperçu disponible" : locale === "ar" ? "لا توجد معاينة متاحة" : "No preview available",
+  openFile: locale === "fr" ? "Ouvrir le fichier" : locale === "ar" ? "فتح الملف" : "Open file",
+  sheetViewerHint: locale === "fr" ? "Aperçu de la feuille" : locale === "ar" ? "معاينة الجدول" : "Spreadsheet preview",
+  unsupportedPreview: locale === "fr" ? "Aperçu non pris en charge" : locale === "ar" ? "المعاينة غير مدعومة" : "Preview not supported",
+  openDownload: locale === "fr" ? "Ouvrir ou télécharger" : locale === "ar" ? "فتح أو تنزيل" : "Open or download",
+});
 export default labels;
