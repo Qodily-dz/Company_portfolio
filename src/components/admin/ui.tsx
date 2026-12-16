@@ -199,15 +199,17 @@ export function Toggle({
       aria-checked={checked}
       aria-label={label}
       dir="ltr"
-      className={`admin-toggle inline-flex h-[17px] w-[29px] items-center justify-start overflow-hidden rounded-full border-0 p-0.5 transition-colors ${
+      className={`admin-toggle inline-flex shrink-0 items-center justify-start overflow-hidden rounded-full border-0 p-0.5 transition-colors ${
         checked ? "bg-accent" : "bg-white/[.16]"
       }`}
+      style={{ width: 29, height: 17, boxSizing: "border-box" }}
       onClick={() => onChange(!checked)}
     >
       <span
-        className={`admin-toggle-thumb block h-[13px] w-[13px] shrink-0 rounded-full transition-transform ${
-          checked ? "translate-x-3 bg-white" : "bg-muted"
+        className={`admin-toggle-thumb block shrink-0 rounded-full bg-muted transition-transform ${
+          checked ? "bg-white" : ""
         }`}
+        style={{ width: 13, height: 13, transform: `translateX(${checked ? 12 : 0}px)` }}
       />
     </button>
   );
