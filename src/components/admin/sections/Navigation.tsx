@@ -99,14 +99,19 @@ export default function Navigation() {
 
       {error && <div className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}
 
-      <div className="flex gap-1.5">
+      <div role="tablist" aria-label={nt("location", "Navigation location")} className="relative isolate grid w-full max-w-md grid-cols-2 rounded-lg bg-secondary p-1">
+        <span aria-hidden="true" className="admin-tab-indicator" style={{ width: "calc((100% - .5rem) / 2)", translate: location === "header" ? "0 0" : "100% 0" }} />
         {LOCATIONS.map((loc) => (
           <button
             key={loc}
-            className={`rounded-full border px-3.5 py-2 text-[11px] ${location === loc ? "border-accent bg-accent/10 text-accent-soft" : "border-border bg-transparent text-muted hover:text-white"}`}
+            type="button"
+            role="tab"
+            aria-selected={location === loc}
+            data-state={location === loc ? "active" : "inactive"}
+            className="relative z-10 rounded-md px-3 py-2 text-xs text-muted data-[state=active]:text-foreground"
             onClick={() => setLocation(loc)}
           >
-            {loc}
+            {nt(`location${loc[0].toUpperCase()}${loc.slice(1)}`, loc === "header" ? "Header" : "Footer")}
           </button>
         ))}
       </div>

@@ -195,7 +195,7 @@ export const clientProjectSchema = z.object({
   clientId: z.string().optional().nullable(),
   leadId: z.string().optional().nullable(),
   portfolioProjectId: z.string().optional().nullable(),
-  status: z.enum(["PLANNING", "IN_PROGRESS", "BLOCKED", "DELIVERED", "CANCELLED"]).default("PLANNING"),
+  status: z.enum(["PLANNING", "AWAITING_DEPOSIT", "IN_PROGRESS", "ACTIVE", "ON_HOLD", "REVIEW", "BLOCKED", "DELIVERED", "CLOSED", "ARCHIVED", "CANCELLED"]).default("PLANNING"),
   progressPercent: z.number().min(0).max(100).default(0),
   agreedPrice: z.number().min(0).default(0),
   currency: z.literal("DZD").default("DZD"),
@@ -287,4 +287,139 @@ export const adminUserUpdateSchema = z.object({
   email: z.string().email().max(254).optional(),
   role: z.enum(["FOUNDER", "ADMIN", "EDITOR", "FREELANCER"]).optional(),
   password: z.string().min(8).max(200).optional(),
+});
+
+export const proposalTranslationSchema = z.object({
+  coverTitle: z.string().max(240).optional().default(""),
+  executiveSummary: z.string().max(12000).optional().default(""),
+  aboutQodily: z.string().max(12000).optional().default(""),
+  projectVision: z.string().max(12000).optional().default(""),
+  objectives: z.array(z.unknown()).max(100).optional().default([]),
+  scope: z.record(z.unknown()).optional().default({}),
+  functionalRequirements: z.array(z.unknown()).max(200).optional().default([]),
+  nonFunctionalRequirements: z.array(z.unknown()).max(100).optional().default([]),
+  technologyArchitecture: z.record(z.unknown()).optional().default({}),
+  clientResponsibilities: z.array(z.unknown()).max(100).optional().default([]),
+  assumptions: z.array(z.unknown()).max(100).optional().default([]),
+  supportTerms: z.string().max(12000).optional().default(""),
+  closingTerms: z.string().max(12000).optional().default(""),
+});
+
+export const proposalSchema = z.object({
+  title: z.string().min(1).max(240),
+  projectName: z.string().min(1).max(240),
+  clientId: z.string().optional().nullable(),
+  leadId: z.string().optional().nullable(),
+  primaryLanguage: z.enum(["en", "fr", "ar"]).default("en"),
+  validUntil: z.string().optional().nullable(),
+  totalAmount: z.number().min(0).default(0),
+  discountType: z.enum(["PERCENT", "FIXED"]).optional().nullable(),
+  discountValue: z.number().min(0).optional().nullable(),
+  warrantyDays: z.number().int().min(1).max(3650).default(30),
+  summary: z.string().max(12000).optional().default(""),
+  translations: z.record(z.enum(["en", "fr", "ar"]), proposalTranslationSchema).optional().default({}),
+  phases: z.array(z.object({ phaseNumber: z.number().int().min(1), name: z.string().min(1).max(200), objective: z.string().max(5000).optional().default(""), description: z.string().max(10000).optional().default(""), deliverables: z.array(z.unknown()).max(100).optional().default([]), acceptanceCriteria: z.array(z.unknown()).max(100).optional().default([]), clientInputs: z.array(z.unknown()).max(100).optional().default([]), dependencies: z.array(z.unknown()).max(100).optional().default([]), priceDzd: z.number().min(0).default(0), startsOn: z.string().optional().nullable(), dueOn: z.string().optional().nullable() })).max(100).optional().default([]),
+  milestones: z.array(z.object({ phaseNumber: z.number().int().min(1).optional().nullable(), name: z.string().min(1).max(200), amountDzd: z.number().min(0).default(0), percent: z.number().min(0).max(100).optional().nullable(), targetDate: z.string().optional().nullable(), triggerCondition: z.string().max(5000).optional().default(""), notes: z.string().max(5000).optional().default("") })).max(100).optional().default([]),
+});
+
+export const proposalStatusSchema = z.object({
+  status: z.enum(["DRAFT", "SENT", "CLIENT_REVIEW", "REVISION_REQUESTED", "ACCEPTED", "ARCHIVED"]),
+  acceptanceLanguage: z.enum(["en", "fr", "ar"]).optional(),
+  acceptanceEvidence: z.string().max(5000).optional(),
+});
+
+export const proposalRevisionSchema = z.object({
+  changeSummary: z.string().min(1).max(10000),
+  totalAmount: z.number().min(0).optional(),
+  warrantyDays: z.number().int().min(1).max(3650).optional(),
+  translations: z.record(z.enum(["en", "fr", "ar"]), proposalTranslationSchema).optional().default({}),
+});
+
+export const projectPhaseSchema = z.object({
+  phaseNumber: z.number().int().min(1),
+  name: z.string().min(1).max(160),
+  objective: z.string().max(5000).optional().default(""),
+  description: z.string().max(10000).optional().default(""),
+  status: z.enum(["NOT_STARTED", "IN_PROGRESS", "INTERNAL_REVIEW", "CLIENT_REVIEW", "REVISION_REQUESTED", "APPROVED", "COMPLETED", "BLOCKED", "ON_HOLD", "CANCELLED"]).default("NOT_STARTED"),
+  progressPercent: z.number().min(0).max(100).default(0),
+  priceDzd: z.number().min(0).default(0),
+  startsAt: z.string().optional().nullable(),
+  dueAt: z.string().optional().nullable(),
+  notes: z.string().max(5000).optional().default(""),
+});
+
+export const projectDeliverableSchema = z.object({
+  title: z.string().min(1).max(200),
+  description: z.string().max(10000).optional().default(""),
+  outputFormat: z.string().max(120).optional().default(""),
+  acceptanceCriteria: z.array(z.unknown()).max(100).optional().default([]),
+  clientInputs: z.array(z.unknown()).max(100).optional().default([]),
+  required: z.boolean().default(true),
+});
+
+export const projectTaskSchema = z.object({
+  title: z.string().min(1).max(200),
+  description: z.string().max(10000).optional().default(""),
+  taskType: z.string().max(80).optional().default("GENERAL"),
+  priority: z.enum(["MUST_HAVE", "SHOULD_HAVE", "NICE_TO_HAVE"]).default("SHOULD_HAVE"),
+  status: z.enum(["BACKLOG", "AVAILABLE", "ASSIGNED", "IN_PROGRESS", "INTERNAL_REVIEW", "CHANGES_REQUESTED", "DONE", "BLOCKED", "ON_HOLD", "CANCELLED"]).default("BACKLOG"),
+  deliverableId: z.string().optional().nullable(),
+  assigneeId: z.string().optional().nullable(),
+  targetAt: z.string().optional().nullable(),
+  weight: z.number().positive().default(1),
+  dependencies: z.array(z.unknown()).max(100).optional().default([]),
+  acceptanceCriteria: z.array(z.unknown()).max(100).optional().default([]),
+  blockerReason: z.string().max(2000).optional().nullable(),
+  completionSummary: z.string().max(5000).optional().nullable(),
+});
+
+export const deliverableApprovalSchema = z.object({
+  decision: z.enum(["INTERNAL_APPROVED", "INTERNAL_CHANGES", "CLIENT_ACCEPTED", "CLIENT_CHANGES"]),
+  versionId: z.string().optional().nullable(),
+  actorName: z.string().max(160).optional().default(""),
+  channel: z.string().max(80).optional().default("dashboard"),
+  notes: z.string().max(10000).optional().default(""),
+  evidence: z.string().max(5000).optional().nullable(),
+});
+
+export const projectChangeRequestSchema = z.object({
+  phaseId: z.string().optional().nullable(), title: z.string().min(1).max(200), description: z.string().max(12000).optional().default(""),
+  kind: z.enum(["NORMAL", "MAJOR_ARCHITECTURE"]).default("NORMAL"), status: z.enum(["IMPACT_ASSESSMENT", "PROPOSED", "APPROVED", "REJECTED", "IMPLEMENTING", "COMPLETED", "CANCELLED"]).default("IMPACT_ASSESSMENT"),
+  impactSummary: z.string().max(12000).optional().default(""), priceImpactDzd: z.number().min(0).default(0), timelineImpactDays: z.number().int().min(0).default(0), warrantyImpact: z.string().max(5000).optional().default(""), requestedBy: z.string().max(160).optional().default(""),
+});
+
+export const projectMeetingSchema = z.object({
+  phaseId: z.string().optional().nullable(), taskId: z.string().optional().nullable(), meetingAt: z.string(), meetingType: z.enum(["ONLINE", "IN_PERSON"]), locationOrLink: z.string().max(500).optional().default(""), participants: z.array(z.unknown()).max(100).optional().default([]), agenda: z.string().max(5000).optional().default(""), notes: z.string().max(12000).optional().default(""), decisions: z.array(z.unknown()).max(100).optional().default([]), actionItems: z.array(z.unknown()).max(100).optional().default([]), followUpAt: z.string().optional().nullable(), attachments: z.array(z.unknown()).max(100).optional().default([]),
+});
+
+export const projectCommunicationSchema = z.object({
+  phaseId: z.string().optional().nullable(), taskId: z.string().optional().nullable(), channel: z.enum(["EMAIL", "PHONE", "DASHBOARD", "WHATSAPP", "OTHER"]), communicatedAt: z.string(), sender: z.string().max(160).optional().default(""), recipients: z.array(z.unknown()).max(100).optional().default([]), summary: z.string().max(5000).optional().default(""), exactRequest: z.string().max(12000).optional().default(""), responseStatus: z.enum(["OPEN", "RESPONDED", "CLOSED"]).default("OPEN"), ownerId: z.string().optional().nullable(), followUpAt: z.string().optional().nullable(), attachments: z.array(z.unknown()).max(100).optional().default([]),
+});
+
+export const projectDecisionSchema = z.object({
+  phaseId: z.string().optional().nullable(), title: z.string().min(1).max(200), context: z.string().max(10000).optional().default(""), options: z.array(z.unknown()).max(100).optional().default([]), decision: z.string().max(10000).optional().default(""), approver: z.string().max(160).optional().default(""), decidedAt: z.string().optional(), impact: z.string().max(5000).optional().default(""), evidence: z.string().max(5000).optional().nullable(),
+});
+
+export const projectDelaySchema = z.object({
+  phaseId: z.string().optional().nullable(), reason: z.string().min(1).max(5000), ownerType: z.enum(["CLIENT", "QODILY", "THIRD_PARTY"]), days: z.number().int().min(0).default(0), originalTarget: z.string().optional().nullable(), revisedTarget: z.string().optional().nullable(), sourceType: z.string().max(80).optional().nullable(), sourceId: z.string().optional().nullable(),
+});
+
+export const projectPaymentMilestoneSchema = z.object({
+  phaseId: z.string().optional().nullable(), name: z.string().min(1).max(200), amountDzd: z.number().min(0).default(0), targetDate: z.string().optional().nullable(), triggerCondition: z.string().max(5000).optional().default(""), status: z.enum(["SCHEDULED", "DUE", "PARTIALLY_PAID", "PAID", "OVERDUE", "WAIVED", "CANCELLED"]).default("SCHEDULED"), invoiceReference: z.string().max(160).optional().nullable(), notes: z.string().max(5000).optional().default(""),
+});
+
+export const projectPaymentTransactionSchema = z.object({
+  milestoneId: z.string().optional().nullable(), amountDzd: z.number().positive(), paidAt: z.string(), method: z.enum(["CASH", "MOBILE", "BANK_TRANSFER", "OTHER"]), reference: z.string().max(160).optional().nullable(), proofUrl: z.string().max(1000).optional().nullable(), note: z.string().max(5000).optional().default(""), status: z.enum(["RECORDED", "VERIFIED", "REVERSED"]).default("RECORDED"), editReason: z.string().max(5000).optional().nullable(),
+});
+
+export const projectCloseoutSchema = z.object({
+  status: z.enum(["FINAL_REVIEW", "AWAITING_CLIENT_APPROVAL", "AWAITING_FINAL_PAYMENT", "HANDOVER", "CLOSED", "ARCHIVED"]).optional(), finalApprovalAt: z.string().optional().nullable(), finalApprovalEvidence: z.string().max(5000).optional().nullable(), finalPaymentVerifiedAt: z.string().optional().nullable(), handoverNotes: z.string().max(12000).optional(), finalMeetingId: z.string().optional().nullable(), warrantyConfirmed: z.boolean().optional(), caseStudyPermission: z.boolean().optional(), openChangeRequestsResolved: z.boolean().optional(), finalReportUrl: z.string().max(1000).optional().nullable(),
+});
+
+export const projectSupportSchema = z.object({
+  title: z.string().min(1).max(200), description: z.string().max(12000).optional().default(""), status: z.enum(["SUBMITTED", "TRIAGED", "ACCEPTED_UNDER_WARRANTY", "QUOTED_SEPARATELY", "IN_PROGRESS", "RESOLVED", "CLIENT_CONFIRMED"]).default("SUBMITTED"), warrantyEligible: z.boolean().optional().nullable(), warrantyReason: z.string().max(5000).optional().default(""), responseTargetAt: z.string().optional().nullable(), resolutionTargetAt: z.string().optional().nullable(), resolvedAt: z.string().optional().nullable(), notes: z.string().max(10000).optional().default(""),
+});
+
+export const projectDepositSchema = z.object({
+  status: z.enum(["DUE", "RECORDED", "VERIFIED", "PAID", "WAIVED"]), amountDzd: z.number().min(0), paidAt: z.string().optional().nullable(), method: z.enum(["CASH", "MOBILE", "BANK_TRANSFER", "OTHER"]).optional(), note: z.string().max(5000).optional().default(""), reason: z.string().max(5000).optional().default(""),
 });

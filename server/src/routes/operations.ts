@@ -11,7 +11,25 @@ import {
   leadIngestSchema,
   leadUpdateSchema,
   payoutScheduleSchema,
+  proposalSchema,
+  proposalTranslationSchema,
+  proposalRevisionSchema,
+  proposalStatusSchema,
   projectDocumentSchema,
+  projectDeliverableSchema,
+  deliverableApprovalSchema,
+  projectChangeRequestSchema,
+  projectMeetingSchema,
+  projectCommunicationSchema,
+  projectDecisionSchema,
+  projectDelaySchema,
+  projectPaymentMilestoneSchema,
+  projectPaymentTransactionSchema,
+  projectCloseoutSchema,
+  projectSupportSchema,
+  projectDepositSchema,
+  projectPhaseSchema,
+  projectTaskSchema,
   transactionSchema,
 } from "../validators/schemas.js";
 
@@ -48,6 +66,19 @@ async function audit(req: Request, entityType: string, entityId: string, action:
     after_data: afterData || null,
   });
 }
+
+const phaseTransitions: Record<string, string[]> = {
+  NOT_STARTED: ["NOT_STARTED", "IN_PROGRESS", "ON_HOLD", "CANCELLED"],
+  IN_PROGRESS: ["IN_PROGRESS", "INTERNAL_REVIEW", "BLOCKED", "ON_HOLD", "CANCELLED"],
+  INTERNAL_REVIEW: ["INTERNAL_REVIEW", "CLIENT_REVIEW", "REVISION_REQUESTED", "IN_PROGRESS", "BLOCKED", "ON_HOLD"],
+  CLIENT_REVIEW: ["CLIENT_REVIEW", "REVISION_REQUESTED", "APPROVED", "IN_PROGRESS", "ON_HOLD"],
+  REVISION_REQUESTED: ["REVISION_REQUESTED", "IN_PROGRESS", "INTERNAL_REVIEW", "ON_HOLD"],
+  APPROVED: ["APPROVED", "COMPLETED"], COMPLETED: ["COMPLETED"], BLOCKED: ["BLOCKED", "IN_PROGRESS", "ON_HOLD"], ON_HOLD: ["ON_HOLD", "IN_PROGRESS", "CANCELLED"], CANCELLED: ["CANCELLED"],
+};
+const taskTransitions: Record<string, string[]> = {
+  BACKLOG: ["BACKLOG", "AVAILABLE", "ASSIGNED", "CANCELLED"], AVAILABLE: ["AVAILABLE", "ASSIGNED", "IN_PROGRESS", "CANCELLED"], ASSIGNED: ["ASSIGNED", "IN_PROGRESS", "ON_HOLD", "CANCELLED"], IN_PROGRESS: ["IN_PROGRESS", "INTERNAL_REVIEW", "BLOCKED", "ON_HOLD", "CANCELLED"], INTERNAL_REVIEW: ["INTERNAL_REVIEW", "CHANGES_REQUESTED", "DONE", "IN_PROGRESS"], CHANGES_REQUESTED: ["CHANGES_REQUESTED", "IN_PROGRESS", "INTERNAL_REVIEW"], DONE: ["DONE"], BLOCKED: ["BLOCKED", "IN_PROGRESS", "ON_HOLD"], ON_HOLD: ["ON_HOLD", "IN_PROGRESS", "CANCELLED"], CANCELLED: ["CANCELLED"],
+};
+function transitionAllowed(map: Record<string, string[]>, current: string, next: string) { return Boolean(map[current]?.includes(next)); }
 
 function mapLead(input: Record<string, unknown>) {
   const leadStage = input.leadStage || "NEW";
@@ -311,6 +342,13 @@ admin.get("/client-projects", async (_req: Request, res: Response) => {
   res.json({ data: await addSignedDocumentUrls(data || []) });
 });
 
+admin.get("/client-projects/:id", async (req: Request, res: Response) => {
+  const { data, error } = await supabase.from("client_projects").select("*, client:clients(*), lead:contact_requests(id, name, email, company, lead_stage), documents:project_documents(*), assignments:project_freelancers(*, freelancer:freelancers(*), payouts:payout_schedules(*))").eq("id", req.params.id).maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: "Client project not found" });
+  res.json({ data: (await addSignedDocumentUrls([data]))[0] });
+});
+
 admin.post("/client-projects", async (req: Request, res: Response) => {
   const parsed = clientProjectSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid client project", details: parsed.error.flatten() });
@@ -331,6 +369,10 @@ admin.patch("/client-projects/:id", async (req: Request, res: Response) => {
   if (!parsed.success) return res.status(400).json({ error: "Invalid client project", details: parsed.error.flatten() });
   const p = parsed.data;
   if (p.clientId === null && p.leadId === null) return res.status(400).json({ error: "A project must remain linked to a client or lead" });
+  if (p.status === "ACTIVE") {
+    const { data: current } = await supabase.from("client_projects").select("deposit_status").eq("id", req.params.id).maybeSingle();
+    if (!current || !["VERIFIED", "PAID", "SETTLED"].includes(String(current.deposit_status).toUpperCase())) return res.status(409).json({ error: "Verify the project deposit before activating the project" });
+  }
   const patch = {
     ...(p.name !== undefined ? { name: p.name } : {}), ...(p.clientId !== undefined ? { client_id: p.clientId } : {}),
     ...(p.leadId !== undefined ? { lead_id: p.leadId } : {}),
@@ -343,14 +385,633 @@ admin.patch("/client-projects/:id", async (req: Request, res: Response) => {
   };
   const { data, error } = await supabase.from("client_projects").update(patch).eq("id", req.params.id).select("*").single();
   if (error || !data) return res.status(404).json({ error: "Client project not found" });
+  if (p.status === "CANCELLED") {
+    const taskResult = await supabase.from("project_tasks").update({ status: "CANCELLED", assignee_id: null, updated_at: new Date().toISOString() }).eq("project_id", req.params.id);
+    if (taskResult.error) return res.status(500).json({ error: taskResult.error.message });
+    const assignmentResult = await supabase.from("project_freelancers").delete().eq("project_id", req.params.id);
+    if (assignmentResult.error) return res.status(500).json({ error: assignmentResult.error.message });
+  }
   await audit(req, "client_project", data.id, "updated", patch);
+  if (p.status === "CANCELLED") await audit(req, "client_project", data.id, "freelancers_unlinked", { reason: "Project cancelled" });
   res.json({ data });
 });
 
 admin.delete("/client-projects/:id", async (req: Request, res: Response) => {
+  const { data: project, error: projectError } = await supabase.from("client_projects").select("id,status").eq("id", req.params.id).maybeSingle();
+  if (projectError) return res.status(500).json({ error: projectError.message });
+  if (!project) return res.status(404).json({ error: "Client project not found" });
+  if (project.status !== "CANCELLED") return res.status(409).json({ error: "Cancel the project before deleting it. Cancellation also unlinks freelancers and cancels assigned tasks." });
+  const { count: assignmentCount, error: assignmentError } = await supabase.from("project_freelancers").select("id", { count: "exact", head: true }).eq("project_id", req.params.id);
+  if (assignmentError) return res.status(500).json({ error: assignmentError.message });
+  if ((assignmentCount || 0) > 0) return res.status(409).json({ error: "Project still has freelancer assignments. Refresh after cancellation before deleting." });
   const { error } = await supabase.from("client_projects").delete().eq("id", req.params.id);
   if (error) return res.status(500).json({ error: error.message });
+  await audit(req, "client_project", String(req.params.id), "deleted", { status: "CANCELLED" });
   res.json({ message: "Client project deleted" });
+});
+
+admin.get("/proposals", async (req: Request, res: Response) => {
+  const status = typeof req.query.status === "string" ? req.query.status : null;
+  let query = supabase
+    .from("proposals")
+    .select("*, client:clients(*), lead:contact_requests(id,name,email,company,lead_stage), versions:proposal_versions!proposal_versions_proposal_id_fkey(id,version_number,status,total_amount,warranty_days,accepted_at,created_at)")
+    .order("updated_at", { ascending: false });
+  if (status) query = query.eq("status", status);
+  const { data, error } = await query;
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ data: data || [] });
+});
+
+admin.get("/proposals/:id", async (req: Request, res: Response) => {
+  const { data, error } = await supabase
+    .from("proposals")
+    .select("*, client:clients(*), lead:contact_requests(id,name,email,company,lead_stage), versions:proposal_versions!proposal_versions_proposal_id_fkey(*, translations:proposal_translations(*), phases:proposal_phases(*), milestones:proposal_payment_milestones(*))")
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: "Proposal not found" });
+  res.json({ data });
+});
+
+admin.post("/proposals", async (req: Request, res: Response) => {
+  const parsed = proposalSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid proposal", details: parsed.error.flatten() });
+  const p = parsed.data;
+  if (!p.clientId && !p.leadId) return res.status(400).json({ error: "Link the proposal to a client or lead before saving" });
+
+  const { data: proposal, error: proposalError } = await supabase.from("proposals").insert({
+    title: p.title,
+    project_name: p.projectName,
+    client_id: p.clientId || null,
+    lead_id: p.leadId || null,
+    prepared_by: actorId(req),
+    primary_language: p.primaryLanguage,
+    valid_until: p.validUntil || null,
+  }).select("*").single();
+  if (proposalError || !proposal) return res.status(500).json({ error: proposalError?.message || "Failed to create proposal" });
+
+  const { data: version, error: versionError } = await supabase.from("proposal_versions").insert({
+    proposal_id: proposal.id,
+    version_number: 1,
+    status: "DRAFT",
+    total_amount: p.totalAmount,
+    discount_type: p.discountType || null,
+    discount_value: p.discountValue ?? null,
+    warranty_days: p.warrantyDays,
+    created_by: actorId(req),
+  }).select("*").single();
+  if (versionError || !version) {
+    await supabase.from("proposals").delete().eq("id", proposal.id);
+    return res.status(500).json({ error: versionError?.message || "Failed to create proposal version" });
+  }
+
+  const translations = Object.entries(p.translations || {});
+  if (!translations.length && p.summary) translations.push([p.primaryLanguage, {
+    coverTitle: p.title,
+    executiveSummary: p.summary,
+    aboutQodily: "",
+    projectVision: "",
+    objectives: [],
+    scope: {},
+    functionalRequirements: [],
+    nonFunctionalRequirements: [],
+    technologyArchitecture: {},
+    clientResponsibilities: [],
+    assumptions: [],
+    supportTerms: "",
+    closingTerms: "",
+  }]);
+  if (translations.length) {
+    const rows = translations.map(([locale, value]) => ({
+      version_id: version.id,
+      locale,
+      cover_title: value.coverTitle || p.title,
+      executive_summary: value.executiveSummary || (locale === p.primaryLanguage ? p.summary : ""),
+      about_qodily: value.aboutQodily || "",
+      project_vision: value.projectVision || "",
+      objectives: value.objectives || [],
+      scope: value.scope || {},
+      functional_requirements: value.functionalRequirements || [],
+      non_functional_requirements: value.nonFunctionalRequirements || [],
+      technology_architecture: value.technologyArchitecture || {},
+      client_responsibilities: value.clientResponsibilities || [],
+      assumptions: value.assumptions || [],
+      support_terms: value.supportTerms || "",
+      closing_terms: value.closingTerms || "",
+    }));
+    const { error: translationError } = await supabase.from("proposal_translations").insert(rows);
+    if (translationError) return res.status(500).json({ error: translationError.message });
+  }
+  if (p.phases.length) {
+    const { data: phases, error: phaseError } = await supabase.from("proposal_phases").insert(p.phases.map((phase) => ({ version_id: version.id, phase_number: phase.phaseNumber, name: phase.name, objective: phase.objective, description: phase.description, deliverables: phase.deliverables, acceptance_criteria: phase.acceptanceCriteria, client_inputs: phase.clientInputs, dependencies: phase.dependencies, price_dzd: phase.priceDzd, starts_on: phase.startsOn || null, due_on: phase.dueOn || null }))).select("*");
+    if (phaseError) return res.status(500).json({ error: phaseError.message });
+    if (p.milestones.length) {
+      const phaseByNumber = new Map((phases || []).map((phase) => [phase.phase_number, phase.id]));
+      const { error: milestoneError } = await supabase.from("proposal_payment_milestones").insert(p.milestones.map((milestone) => ({ version_id: version.id, phase_id: milestone.phaseNumber ? phaseByNumber.get(milestone.phaseNumber) || null : null, name: milestone.name, amount_dzd: milestone.amountDzd, percent: milestone.percent ?? null, target_date: milestone.targetDate || null, trigger_condition: milestone.triggerCondition, notes: milestone.notes })));
+      if (milestoneError) return res.status(500).json({ error: milestoneError.message });
+    }
+  } else if (p.milestones.length) {
+    const { error: milestoneError } = await supabase.from("proposal_payment_milestones").insert(p.milestones.map((milestone) => ({ version_id: version.id, name: milestone.name, amount_dzd: milestone.amountDzd, percent: milestone.percent ?? null, target_date: milestone.targetDate || null, trigger_condition: milestone.triggerCondition, notes: milestone.notes })));
+    if (milestoneError) return res.status(500).json({ error: milestoneError.message });
+  }
+  const { data: updated, error: updateError } = await supabase.from("proposals").update({ current_version_id: version.id, updated_at: new Date().toISOString() }).eq("id", proposal.id).select("*").single();
+  if (updateError || !updated) return res.status(500).json({ error: updateError?.message || "Failed to finalize proposal" });
+  await audit(req, "proposal", proposal.id, "created", { ...updated, version_id: version.id });
+  res.status(201).json({ data: { ...updated, current_version: version, versions: [version] } });
+});
+
+admin.post("/proposals/:id/revisions", async (req: Request, res: Response) => {
+  const parsed = proposalRevisionSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid proposal revision", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const { data: proposal } = await supabase.from("proposals").select("id,status,current_version_id").eq("id", req.params.id).maybeSingle();
+  if (!proposal) return res.status(404).json({ error: "Proposal not found" });
+  if (proposal.status === "ACCEPTED") return res.status(409).json({ error: "Accepted proposals require a controlled change request" });
+  const { data: previous } = await supabase.from("proposal_versions").select("version_number,total_amount,warranty_days,currency").eq("proposal_id", req.params.id).order("version_number", { ascending: false }).limit(1).maybeSingle();
+  const { data: version, error } = await supabase.from("proposal_versions").insert({ proposal_id: req.params.id, version_number: Number(previous?.version_number || 0) + 1, status: "REVISION_REQUESTED", total_amount: p.totalAmount ?? previous?.total_amount ?? 0, warranty_days: p.warrantyDays ?? previous?.warranty_days ?? 30, currency: previous?.currency || "DZD", change_summary: p.changeSummary, created_by: actorId(req) }).select("*").single();
+  if (error || !version) return res.status(500).json({ error: error?.message || "Failed to create proposal revision" });
+  const translations = Object.entries(p.translations || {});
+  if (translations.length) {
+    const { error: translationError } = await supabase.from("proposal_translations").insert(translations.map(([locale, value]) => ({ version_id: version.id, locale, cover_title: value.coverTitle || "", executive_summary: value.executiveSummary || "", about_qodily: value.aboutQodily || "", project_vision: value.projectVision || "", objectives: value.objectives || [], scope: value.scope || {}, functional_requirements: value.functionalRequirements || [], non_functional_requirements: value.nonFunctionalRequirements || [], technology_architecture: value.technologyArchitecture || {}, client_responsibilities: value.clientResponsibilities || [], assumptions: value.assumptions || [], support_terms: value.supportTerms || "", closing_terms: value.closingTerms || "" })));
+    if (translationError) return res.status(500).json({ error: translationError.message });
+  }
+  const { data: updated, error: updateError } = await supabase.from("proposals").update({ current_version_id: version.id, status: "REVISION_REQUESTED", updated_at: new Date().toISOString() }).eq("id", req.params.id).select("*").single();
+  if (updateError || !updated) return res.status(500).json({ error: updateError?.message || "Failed to update proposal revision" });
+  await audit(req, "proposal", proposal.id, "revision_created", { versionId: version.id, changeSummary: p.changeSummary });
+  res.status(201).json({ data: { ...updated, current_version: version } });
+});
+
+admin.patch("/proposal-versions/:versionId/translations/:locale", async (req: Request, res: Response) => {
+  const locale = String(req.params.locale);
+  if (!["en", "fr", "ar"].includes(locale)) return res.status(400).json({ error: "Unsupported proposal language" });
+  const parsed = proposalTranslationSchema.partial().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid proposal translation", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const values = { version_id: String(req.params.versionId), locale, ...(p.coverTitle !== undefined ? { cover_title: p.coverTitle } : {}), ...(p.executiveSummary !== undefined ? { executive_summary: p.executiveSummary } : {}), ...(p.aboutQodily !== undefined ? { about_qodily: p.aboutQodily } : {}), ...(p.projectVision !== undefined ? { project_vision: p.projectVision } : {}), ...(p.objectives !== undefined ? { objectives: p.objectives } : {}), ...(p.scope !== undefined ? { scope: p.scope } : {}), ...(p.functionalRequirements !== undefined ? { functional_requirements: p.functionalRequirements } : {}), ...(p.nonFunctionalRequirements !== undefined ? { non_functional_requirements: p.nonFunctionalRequirements } : {}), ...(p.technologyArchitecture !== undefined ? { technology_architecture: p.technologyArchitecture } : {}), ...(p.clientResponsibilities !== undefined ? { client_responsibilities: p.clientResponsibilities } : {}), ...(p.assumptions !== undefined ? { assumptions: p.assumptions } : {}), ...(p.supportTerms !== undefined ? { support_terms: p.supportTerms } : {}), ...(p.closingTerms !== undefined ? { closing_terms: p.closingTerms } : {}), updated_at: new Date().toISOString() };
+  const { data, error } = await supabase.from("proposal_translations").upsert(values, { onConflict: "version_id,locale" }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to save proposal translation" });
+  await audit(req, "proposal_translation", data.id, "updated", data); res.json({ data });
+});
+
+admin.patch("/proposals/:id", async (req: Request, res: Response) => {
+  const parsed = proposalSchema.partial().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid proposal", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const { data: existingProposal } = await supabase.from("proposals").select("status").eq("id", req.params.id).maybeSingle();
+  if (!existingProposal) return res.status(404).json({ error: "Proposal not found" });
+  if (existingProposal.status === "ACCEPTED") return res.status(409).json({ error: "Accepted proposals are locked; create a new revision instead" });
+  const patch = {
+    ...(p.title !== undefined ? { title: p.title } : {}),
+    ...(p.projectName !== undefined ? { project_name: p.projectName } : {}),
+    ...(p.clientId !== undefined ? { client_id: p.clientId } : {}),
+    ...(p.leadId !== undefined ? { lead_id: p.leadId } : {}),
+    ...(p.primaryLanguage !== undefined ? { primary_language: p.primaryLanguage } : {}),
+    ...(p.validUntil !== undefined ? { valid_until: p.validUntil || null } : {}),
+    updated_at: new Date().toISOString(),
+  };
+  const { data, error } = await supabase.from("proposals").update(patch).eq("id", req.params.id).select("*").maybeSingle();
+  if (error || !data) return res.status(404).json({ error: "Proposal not found" });
+  await audit(req, "proposal", data.id, "updated", patch);
+  res.json({ data });
+});
+
+admin.patch("/proposals/:id/status", async (req: Request, res: Response) => {
+  const parsed = proposalStatusSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid proposal status", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const { data: proposal, error: proposalError } = await supabase.from("proposals").select("id,current_version_id,status").eq("id", req.params.id).maybeSingle();
+  if (proposalError || !proposal) return res.status(404).json({ error: "Proposal not found" });
+  if (p.status === "ACCEPTED" && !p.acceptanceEvidence?.trim()) return res.status(400).json({ error: "Accepted proposals require acceptance evidence" });
+  if (p.status === "ACCEPTED" && !p.acceptanceLanguage) return res.status(400).json({ error: "Choose the language accepted by the client" });
+  if (["SENT", "CLIENT_REVIEW", "ACCEPTED"].includes(p.status) && proposal.current_version_id) {
+    const { data: translations, error: translationError } = await supabase.from("proposal_translations").select("locale,executive_summary,project_vision,scope,client_responsibilities").eq("version_id", proposal.current_version_id);
+    if (translationError) return res.status(500).json({ error: translationError.message });
+    const byLocale = new Map((translations || []).map((row) => [row.locale, row]));
+    const missing = (["en", "fr", "ar"] as const).filter((locale) => {
+      const row = byLocale.get(locale);
+      const scope = row?.scope as Record<string, unknown> | null | undefined;
+      const responsibilities = row?.client_responsibilities as unknown[] | null | undefined;
+      return !row || !String(row.executive_summary || "").trim() || !String(row.project_vision || "").trim() || !scope || Object.keys(scope).length === 0 || !responsibilities?.length;
+    });
+    if (missing.length) return res.status(409).json({ error: `Complete the mandatory translations before sending this proposal (${missing.join(", ")})` });
+  }
+  const now = new Date().toISOString();
+  const { data, error } = await supabase.from("proposals").update({ status: p.status, updated_at: now }).eq("id", req.params.id).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to update proposal status" });
+  if (proposal.current_version_id) {
+    await supabase.from("proposal_versions").update({
+      status: p.status === "ACCEPTED" ? "ACCEPTED" : p.status === "REVISION_REQUESTED" ? "REVISION_REQUESTED" : p.status === "CLIENT_REVIEW" ? "CLIENT_REVIEW" : p.status === "SENT" ? "SENT" : "DRAFT",
+      ...(p.status === "ACCEPTED" ? { accepted_at: now, accepted_language: p.acceptanceLanguage || null, acceptance_evidence: p.acceptanceEvidence || null } : {}),
+    }).eq("id", proposal.current_version_id);
+  }
+  await audit(req, "proposal", data.id, "status_changed", { status: p.status, acceptanceLanguage: p.acceptanceLanguage || null });
+  res.json({ data });
+});
+
+admin.post("/proposals/:id/convert-to-project", async (req: Request, res: Response) => {
+  const { data: proposal, error: proposalError } = await supabase.from("proposals").select("*, version:proposal_versions!proposals_current_version_fk(*, translations:proposal_translations(*))").eq("id", req.params.id).maybeSingle();
+  if (proposalError || !proposal) return res.status(404).json({ error: "Proposal not found" });
+  if (proposal.status !== "ACCEPTED") return res.status(409).json({ error: "Only an accepted proposal can become a project" });
+  if (!proposal.current_version_id || !proposal.version) return res.status(409).json({ error: "The accepted proposal version is missing" });
+  const { data: existing } = await supabase.from("client_projects").select("id").eq("proposal_id", proposal.id).maybeSingle();
+  if (existing) return res.status(409).json({ error: "This proposal is already linked to a project", projectId: existing.id });
+  const { data: project, error } = await supabase.from("client_projects").insert({
+    name: proposal.project_name,
+    client_id: proposal.client_id || null,
+    lead_id: proposal.lead_id || null,
+    status: "AWAITING_DEPOSIT",
+    progress_percent: 0,
+    agreed_price: proposal.version.total_amount,
+    currency: proposal.version.currency || "DZD",
+    description: proposal.version.translations?.[0]?.executive_summary || "",
+    proposal_id: proposal.id,
+    proposal_version_id: proposal.current_version_id,
+    warranty_days: proposal.version.warranty_days,
+    deposit_status: "DUE",
+    deposit_amount_dzd: 0,
+  }).select("*").single();
+  if (error || !project) return res.status(500).json({ error: error?.message || "Failed to convert proposal" });
+  await audit(req, "client_project", project.id, "created_from_proposal", { proposalId: proposal.id, proposalVersionId: proposal.current_version_id });
+  res.status(201).json({ data: project });
+});
+
+admin.get("/client-projects/:id/execution", async (req: Request, res: Response) => {
+  if (req.query.view === "summary") {
+    const [projectResult, phasesResult] = await Promise.all([
+      supabase.from("client_projects").select("id,name,status,progress_percent").eq("id", req.params.id).maybeSingle(),
+      supabase.from("project_phases").select("id,project_id,phase_number,name,objective,description,status,progress_percent,price_dzd,starts_at,due_at").eq("project_id", req.params.id).order("phase_number", { ascending: true }),
+    ]);
+    if (projectResult.error || !projectResult.data) return res.status(404).json({ error: "Client project not found" });
+    if (phasesResult.error) return res.status(500).json({ error: phasesResult.error.message });
+    return res.json({ data: { project: projectResult.data, phases: phasesResult.data || [] } });
+  }
+  const [projectResult, phasesResult] = await Promise.all([
+    supabase.from("client_projects").select("id,name,status,progress_percent").eq("id", req.params.id).maybeSingle(),
+    supabase.from("project_phases").select("id,project_id,phase_number,name,objective,description,status,progress_percent,price_dzd,starts_at,due_at,deliverables:project_deliverables(id,phase_id,title,description,output_format,acceptance_criteria,required,status,current_version,client_notes,accepted_at),tasks:project_tasks(id,project_id,phase_id,deliverable_id,title,description,task_type,priority,status,assignee_id,target_at,weight,blocker_reason,completion_summary,assignee:freelancers(id,name,email))").eq("project_id", req.params.id).order("phase_number", { ascending: true }),
+  ]);
+  if (projectResult.error || !projectResult.data) return res.status(404).json({ error: "Client project not found" });
+  if (phasesResult.error) return res.status(500).json({ error: phasesResult.error.message });
+  res.json({ data: { project: projectResult.data, phases: phasesResult.data || [] } });
+});
+
+admin.post("/client-projects/:id/phases", async (req: Request, res: Response) => {
+  const parsed = projectPhaseSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid project phase", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const { data: project } = await supabase.from("client_projects").select("id").eq("id", req.params.id).maybeSingle();
+  if (!project) return res.status(404).json({ error: "Client project not found" });
+  const { data, error } = await supabase.from("project_phases").insert({
+    project_id: req.params.id,
+    phase_number: p.phaseNumber,
+    name: p.name,
+    objective: p.objective,
+    description: p.description,
+    status: p.status,
+    progress_percent: p.progressPercent,
+    price_dzd: p.priceDzd,
+    starts_at: p.startsAt || null,
+    due_at: p.dueAt || null,
+    notes: p.notes,
+    created_by: actorId(req),
+  }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to create project phase" });
+  await audit(req, "project_phase", data.id, "created", data);
+  res.status(201).json({ data });
+});
+
+admin.patch("/project-phases/:id", async (req: Request, res: Response) => {
+  const parsed = projectPhaseSchema.partial().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid project phase", details: parsed.error.flatten() });
+  const p = parsed.data;
+  if (p.status !== undefined) {
+    const { data: current } = await supabase.from("project_phases").select("status").eq("id", req.params.id).maybeSingle();
+    if (!current) return res.status(404).json({ error: "Project phase not found" });
+    if (!transitionAllowed(phaseTransitions, String(current.status), p.status)) return res.status(409).json({ error: `Phase cannot move from ${current.status} to ${p.status}` });
+    if (["APPROVED", "COMPLETED"].includes(p.status)) {
+      const { data: deliverables, error: deliverableError } = await supabase.from("project_deliverables").select("status,required").eq("phase_id", req.params.id);
+      if (deliverableError) return res.status(500).json({ error: deliverableError.message });
+      const pendingRequired = (deliverables || []).filter((item) => item.required !== false && item.status !== "ACCEPTED");
+      if (pendingRequired.length) return res.status(409).json({ error: "All required deliverables must be client-accepted before approving this phase" });
+    }
+  }
+  const patch = {
+    ...(p.phaseNumber !== undefined ? { phase_number: p.phaseNumber } : {}),
+    ...(p.name !== undefined ? { name: p.name } : {}),
+    ...(p.objective !== undefined ? { objective: p.objective } : {}),
+    ...(p.description !== undefined ? { description: p.description } : {}),
+    ...(p.status !== undefined ? { status: p.status } : {}),
+    ...(p.progressPercent !== undefined ? { progress_percent: p.progressPercent } : {}),
+    ...(p.priceDzd !== undefined ? { price_dzd: p.priceDzd } : {}),
+    ...(p.startsAt !== undefined ? { starts_at: p.startsAt || null } : {}),
+    ...(p.dueAt !== undefined ? { due_at: p.dueAt || null } : {}),
+    ...(p.notes !== undefined ? { notes: p.notes } : {}),
+    ...(p.status === "APPROVED" || p.status === "COMPLETED" ? { approved_at: new Date().toISOString(), approved_by: actorId(req) } : {}),
+    updated_at: new Date().toISOString(),
+  };
+  const { data, error } = await supabase.from("project_phases").update(patch).eq("id", req.params.id).select("*").maybeSingle();
+  if (error || !data) return res.status(404).json({ error: "Project phase not found" });
+  await audit(req, "project_phase", data.id, "updated", patch);
+  res.json({ data });
+});
+
+admin.post("/project-phases/:id/deliverables", async (req: Request, res: Response) => {
+  const parsed = projectDeliverableSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid deliverable", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const { data: phase } = await supabase.from("project_phases").select("id").eq("id", req.params.id).maybeSingle();
+  if (!phase) return res.status(404).json({ error: "Project phase not found" });
+  const { data, error } = await supabase.from("project_deliverables").insert({ phase_id: req.params.id, title: p.title, description: p.description, output_format: p.outputFormat, acceptance_criteria: p.acceptanceCriteria, client_inputs: p.clientInputs, required: p.required, created_by: actorId(req) }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to create deliverable" });
+  await audit(req, "project_deliverable", data.id, "created", data);
+  res.status(201).json({ data });
+});
+
+admin.post("/project-phases/:id/tasks", async (req: Request, res: Response) => {
+  const parsed = projectTaskSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid task", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const { data: phase } = await supabase.from("project_phases").select("id,project_id").eq("id", req.params.id).maybeSingle();
+  if (!phase) return res.status(404).json({ error: "Project phase not found" });
+  const { data, error } = await supabase.from("project_tasks").insert({
+    project_id: phase.project_id,
+    phase_id: req.params.id,
+    deliverable_id: p.deliverableId || null,
+    title: p.title,
+    description: p.description,
+    task_type: p.taskType,
+    priority: p.priority,
+    status: p.status,
+    assignee_id: p.assigneeId || null,
+    target_at: p.targetAt || null,
+    weight: p.weight,
+    dependencies: p.dependencies,
+    acceptance_criteria: p.acceptanceCriteria,
+    blocker_reason: p.blockerReason || null,
+    completion_summary: p.completionSummary || null,
+    created_by: actorId(req),
+  }).select("*, assignee:freelancers(id,name,email)").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to create task" });
+  await audit(req, "project_task", data.id, "created", data);
+  res.status(201).json({ data });
+});
+
+admin.patch("/project-tasks/:id", async (req: Request, res: Response) => {
+  const parsed = projectTaskSchema.partial().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid task", details: parsed.error.flatten() });
+  const p = parsed.data;
+  if (p.status !== undefined) {
+    const { data: current } = await supabase.from("project_tasks").select("status").eq("id", req.params.id).maybeSingle();
+    if (!current) return res.status(404).json({ error: "Project task not found" });
+    if (!transitionAllowed(taskTransitions, String(current.status), p.status)) return res.status(409).json({ error: `Task cannot move from ${current.status} to ${p.status}` });
+  }
+  const patch = {
+    ...(p.title !== undefined ? { title: p.title } : {}),
+    ...(p.description !== undefined ? { description: p.description } : {}),
+    ...(p.taskType !== undefined ? { task_type: p.taskType } : {}),
+    ...(p.priority !== undefined ? { priority: p.priority } : {}),
+    ...(p.status !== undefined ? { status: p.status, ...(p.status === "DONE" ? { completed_at: new Date().toISOString() } : {}) } : {}),
+    ...(p.deliverableId !== undefined ? { deliverable_id: p.deliverableId || null } : {}),
+    ...(p.assigneeId !== undefined ? { assignee_id: p.assigneeId || null } : {}),
+    ...(p.targetAt !== undefined ? { target_at: p.targetAt || null } : {}),
+    ...(p.weight !== undefined ? { weight: p.weight } : {}),
+    ...(p.dependencies !== undefined ? { dependencies: p.dependencies } : {}),
+    ...(p.acceptanceCriteria !== undefined ? { acceptance_criteria: p.acceptanceCriteria } : {}),
+    ...(p.blockerReason !== undefined ? { blocker_reason: p.blockerReason || null } : {}),
+    ...(p.completionSummary !== undefined ? { completion_summary: p.completionSummary || null } : {}),
+    updated_at: new Date().toISOString(),
+  };
+  const { data, error } = await supabase.from("project_tasks").update(patch).eq("id", req.params.id).select("*, assignee:freelancers(id,name,email)").maybeSingle();
+  if (error || !data) return res.status(404).json({ error: "Project task not found" });
+  await audit(req, "project_task", data.id, "updated", patch);
+  res.json({ data });
+});
+
+admin.patch("/client-projects/:id/deposit", async (req: Request, res: Response) => {
+  const parsed = projectDepositSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid deposit record", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const { data: current } = await supabase.from("client_projects").select("id,status,deposit_status,deposit_amount_dzd").eq("id", req.params.id).maybeSingle();
+  if (!current) return res.status(404).json({ error: "Client project not found" });
+  if (p.status === "VERIFIED" && !p.reason.trim()) return res.status(400).json({ error: "A verification note is required" });
+  const patch = { deposit_status: p.status, deposit_amount_dzd: p.amountDzd, updated_at: new Date().toISOString() };
+  const { data, error } = await supabase.from("client_projects").update(patch).eq("id", req.params.id).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to update deposit" });
+  if (p.status === "VERIFIED" && ["AWAITING_DEPOSIT", "PLANNING"].includes(String(current.status))) await supabase.from("client_projects").update({ status: "ACTIVE", updated_at: new Date().toISOString() }).eq("id", req.params.id);
+  await audit(req, "client_project", data.id, "deposit_updated", { ...patch, method: p.method || null, paidAt: p.paidAt || null, note: p.note, reason: p.reason });
+  res.json({ data });
+});
+
+admin.get("/client-projects/:id/workspace", async (req: Request, res: Response) => {
+  const projectId = req.params.id;
+  const requestedTab = typeof req.query.tab === "string" ? req.query.tab : "all";
+  if (requestedTab !== "all") {
+    const selectedResult = requestedTab === "overview"
+        ? Promise.all([
+            supabase.from("project_phases").select("id", { count: "exact", head: true }).eq("project_id", projectId),
+            supabase.from("project_change_requests").select("id", { count: "exact", head: true }).eq("project_id", projectId),
+            supabase.from("project_meetings").select("id", { count: "exact", head: true }).eq("project_id", projectId),
+            supabase.from("project_payment_transactions").select("id", { count: "exact", head: true }).eq("project_id", projectId),
+          ])
+        : requestedTab === "approvals"
+          ? supabase.from("project_phases").select("id,project_id,phase_number,name,deliverables:project_deliverables(id,phase_id,title,description,output_format,acceptance_criteria,required,status,current_version,client_notes,accepted_at)").eq("project_id", projectId).order("phase_number", { ascending: true })
+          : requestedTab === "changes"
+            ? supabase.from("project_change_requests").select("*").eq("project_id", projectId).order("updated_at", { ascending: false })
+            : requestedTab === "meetings"
+              ? supabase.from("project_meetings").select("*").eq("project_id", projectId).order("meeting_at", { ascending: false })
+              : requestedTab === "communications"
+                ? supabase.from("project_communications").select("*").eq("project_id", projectId).order("communicated_at", { ascending: false })
+                : requestedTab === "decisions"
+                  ? supabase.from("project_decisions").select("*").eq("project_id", projectId).order("decided_at", { ascending: false })
+                  : requestedTab === "delays"
+                    ? supabase.from("project_delays").select("*").eq("project_id", projectId).order("created_at", { ascending: false })
+                    : requestedTab === "payments"
+                      ? Promise.all([
+                          supabase.from("project_payment_milestones").select("*").eq("project_id", projectId).order("target_date", { ascending: true }),
+                          supabase.from("project_payment_transactions").select("*").eq("project_id", projectId).order("paid_at", { ascending: false }),
+                        ])
+                      : requestedTab === "closeout"
+                        ? supabase.from("project_closeouts").select("*").eq("project_id", projectId).maybeSingle()
+                        : requestedTab === "support"
+                          ? supabase.from("project_support_requests").select("*").eq("project_id", projectId).order("submitted_at", { ascending: false })
+                          : Promise.resolve({ data: null, error: { message: `Unknown workspace tab: ${requestedTab}` } });
+    const empty = { project: null, phases: [], changeRequests: [], meetings: [], communications: [], decisions: [], delays: [], milestones: [], transactions: [], closeout: null, supportRequests: [] };
+    if (requestedTab === "overview") {
+      const results = selectedResult as unknown as Array<{ count?: number | null; error?: { message: string } | null }>;
+      const failed = results.find((result) => result.error);
+      if (failed?.error) return res.status(500).json({ error: failed.error.message });
+      return res.json({ data: { ...empty, overview: { phaseCount: results[0]?.count || 0, changeCount: results[1]?.count || 0, meetingCount: results[2]?.count || 0, paymentCount: results[3]?.count || 0 } } });
+    }
+    if (requestedTab === "payments") {
+      const results = selectedResult as unknown as Array<{ data: unknown[] | null; error?: { message: string } | null }>;
+      const failed = results.find((result) => result.error);
+      if (failed?.error) return res.status(500).json({ error: failed.error.message });
+      return res.json({ data: { ...empty, milestones: results[0]?.data || [], transactions: results[1]?.data || [] } });
+    }
+    const result = selectedResult as unknown as { data: unknown | null; error?: { message: string } | null };
+    if (result.error) return res.status(500).json({ error: result.error.message });
+    const data = result.data;
+    if (requestedTab === "approvals") return res.json({ data: { ...empty, phases: data || [] } });
+    if (requestedTab === "changes") return res.json({ data: { ...empty, changeRequests: data || [] } });
+    if (requestedTab === "meetings") return res.json({ data: { ...empty, meetings: data || [] } });
+    if (requestedTab === "communications") return res.json({ data: { ...empty, communications: data || [] } });
+    if (requestedTab === "decisions") return res.json({ data: { ...empty, decisions: data || [] } });
+    if (requestedTab === "delays") return res.json({ data: { ...empty, delays: data || [] } });
+    if (requestedTab === "closeout") return res.json({ data: { ...empty, closeout: data || null } });
+    if (requestedTab === "support") return res.json({ data: { ...empty, supportRequests: data || [] } });
+  }
+  const [projectResult, phasesResult, changesResult, meetingsResult, communicationsResult, decisionsResult, delaysResult, milestonesResult, transactionsResult, closeoutResult, supportResult] = await Promise.all([
+    supabase.from("client_projects").select("*, client:clients(*), lead:contact_requests(id,name,email,company)").eq("id", projectId).maybeSingle(),
+    supabase.from("project_phases").select("*, deliverables:project_deliverables(*, versions:project_deliverable_versions(*), approvals:project_deliverable_approvals(*)), tasks:project_tasks(*, assignee:freelancers(id,name,email))").eq("project_id", projectId).order("phase_number", { ascending: true }),
+    supabase.from("project_change_requests").select("*").eq("project_id", projectId).order("updated_at", { ascending: false }),
+    supabase.from("project_meetings").select("*").eq("project_id", projectId).order("meeting_at", { ascending: false }),
+    supabase.from("project_communications").select("*").eq("project_id", projectId).order("communicated_at", { ascending: false }),
+    supabase.from("project_decisions").select("*").eq("project_id", projectId).order("decided_at", { ascending: false }),
+    supabase.from("project_delays").select("*").eq("project_id", projectId).order("created_at", { ascending: false }),
+    supabase.from("project_payment_milestones").select("*").eq("project_id", projectId).order("target_date", { ascending: true }),
+    supabase.from("project_payment_transactions").select("*").eq("project_id", projectId).order("paid_at", { ascending: false }),
+    supabase.from("project_closeouts").select("*").eq("project_id", projectId).maybeSingle(),
+    supabase.from("project_support_requests").select("*").eq("project_id", projectId).order("submitted_at", { ascending: false }),
+  ]);
+  if (projectResult.error || !projectResult.data) return res.status(404).json({ error: "Client project not found" });
+  const failed = [phasesResult, changesResult, meetingsResult, communicationsResult, decisionsResult, delaysResult, milestonesResult, transactionsResult, closeoutResult, supportResult].find((result) => result.error);
+  if (failed?.error) return res.status(500).json({ error: failed.error.message });
+  res.json({ data: { project: projectResult.data, phases: phasesResult.data || [], changeRequests: changesResult.data || [], meetings: meetingsResult.data || [], communications: communicationsResult.data || [], decisions: decisionsResult.data || [], delays: delaysResult.data || [], milestones: milestonesResult.data || [], transactions: transactionsResult.data || [], closeout: closeoutResult.data || null, supportRequests: supportResult.data || [] } });
+});
+
+admin.get("/client-projects/:id/report", async (req: Request, res: Response) => {
+  const projectId = req.params.id;
+  const [projectResult, phasesResult, milestonesResult, transactionsResult, changesResult, delaysResult] = await Promise.all([
+    supabase.from("client_projects").select("id,name,status,progress_percent,agreed_price,currency,warranty_days,warranty_started_at,due_at").eq("id", projectId).maybeSingle(),
+    supabase.from("project_phases").select("id,status,progress_percent,tasks:project_tasks(id,status,weight)").eq("project_id", projectId),
+    supabase.from("project_payment_milestones").select("id,amount_dzd,status,target_date").eq("project_id", projectId),
+    supabase.from("project_payment_transactions").select("id,amount_dzd,status,paid_at").eq("project_id", projectId),
+    supabase.from("project_change_requests").select("id,status,kind,price_impact_dzd,timeline_impact_days").eq("project_id", projectId),
+    supabase.from("project_delays").select("id,owner_type,days,reason").eq("project_id", projectId),
+  ]);
+  if (projectResult.error || !projectResult.data) return res.status(404).json({ error: "Client project not found" });
+  const failed = [phasesResult, milestonesResult, transactionsResult, changesResult, delaysResult].find((result) => result.error); if (failed?.error) return res.status(500).json({ error: failed.error.message });
+  const phases = phasesResult.data || []; const milestones = milestonesResult.data || []; const transactions = transactionsResult.data || [];
+  const paid = transactions.filter((transaction) => transaction.status === "VERIFIED").reduce((sum, transaction) => sum + Number(transaction.amount_dzd || 0), 0);
+  res.json({ data: { project: projectResult.data, phaseCount: phases.length, completedPhases: phases.filter((phase) => ["APPROVED", "COMPLETED"].includes(String(phase.status))).length, taskCount: phases.reduce((sum, phase) => sum + ((phase.tasks as Array<Record<string, unknown>> | null)?.length || 0), 0), completedTasks: phases.reduce((sum, phase) => sum + (((phase.tasks as Array<Record<string, unknown>> | null) || []).filter((task) => task.status === "DONE").length), 0), milestones, transactions, paidAmountDzd: paid, remainingAmountDzd: Math.max(0, Number(projectResult.data.agreed_price || 0) - paid), openChanges: (changesResult.data || []).filter((change) => !["COMPLETED", "REJECTED", "CANCELLED"].includes(String(change.status))), delays: delaysResult.data || [] } });
+});
+
+admin.post("/project-deliverables/:id/approvals", async (req: Request, res: Response) => {
+  const parsed = deliverableApprovalSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid deliverable approval", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const statusByDecision = { INTERNAL_APPROVED: "READY_FOR_CLIENT", INTERNAL_CHANGES: "INTERNAL_REVIEW", CLIENT_ACCEPTED: "ACCEPTED", CLIENT_CHANGES: "CHANGES_REQUESTED" } as const;
+  const { data: deliverable } = await supabase.from("project_deliverables").select("id,status").eq("id", req.params.id).maybeSingle();
+  if (!deliverable) return res.status(404).json({ error: "Deliverable not found" });
+  if (p.decision === "CLIENT_ACCEPTED" && !["READY_FOR_CLIENT", "CLIENT_REVIEW", "RESUBMITTED"].includes(String(deliverable.status))) return res.status(409).json({ error: "The deliverable must pass internal review before client acceptance" });
+  if (p.decision === "CLIENT_ACCEPTED" && !p.evidence?.trim()) return res.status(400).json({ error: "Client acceptance requires evidence" });
+  if (p.decision === "CLIENT_CHANGES" && !["CLIENT_REVIEW", "RESUBMITTED"].includes(String(deliverable.status))) return res.status(409).json({ error: "The deliverable is not currently awaiting client feedback" });
+  const { data: approval, error } = await supabase.from("project_deliverable_approvals").insert({ deliverable_id: req.params.id, version_id: p.versionId || null, decision: p.decision, actor_name: p.actorName, actor_id: actorId(req), channel: p.channel, notes: p.notes, evidence: p.evidence || null }).select("*").single();
+  if (error || !approval) return res.status(500).json({ error: error?.message || "Failed to record approval" });
+  const update = { status: statusByDecision[p.decision], ...(p.decision === "CLIENT_ACCEPTED" ? { accepted_at: new Date().toISOString(), accepted_by: actorId(req), client_notes: p.notes } : { client_notes: p.notes }), updated_at: new Date().toISOString() };
+  await supabase.from("project_deliverables").update(update).eq("id", req.params.id);
+  await audit(req, "project_deliverable", String(req.params.id), "approval_recorded", { approval, update });
+  res.status(201).json({ data: approval });
+});
+
+admin.post("/client-projects/:id/change-requests", async (req: Request, res: Response) => {
+  const parsed = projectChangeRequestSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid change request", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const { data, error } = await supabase.from("project_change_requests").insert({ project_id: req.params.id, phase_id: p.phaseId || null, title: p.title, description: p.description, kind: p.kind, status: p.status, impact_summary: p.impactSummary, price_impact_dzd: p.priceImpactDzd, timeline_impact_days: p.timelineImpactDays, warranty_impact: p.warrantyImpact, requested_by: p.requestedBy, created_by: actorId(req) }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to create change request" });
+  await audit(req, "project_change_request", data.id, "created", data); res.status(201).json({ data });
+});
+
+admin.patch("/project-change-requests/:id", async (req: Request, res: Response) => {
+  const parsed = projectChangeRequestSchema.partial().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid change request", details: parsed.error.flatten() });
+  const p = parsed.data;
+  const patch = { ...(p.phaseId !== undefined ? { phase_id: p.phaseId || null } : {}), ...(p.title !== undefined ? { title: p.title } : {}), ...(p.description !== undefined ? { description: p.description } : {}), ...(p.kind !== undefined ? { kind: p.kind } : {}), ...(p.status !== undefined ? { status: p.status, ...(p.status === "APPROVED" ? { approved_by: actorId(req), approved_at: new Date().toISOString() } : {}) } : {}), ...(p.impactSummary !== undefined ? { impact_summary: p.impactSummary } : {}), ...(p.priceImpactDzd !== undefined ? { price_impact_dzd: p.priceImpactDzd } : {}), ...(p.timelineImpactDays !== undefined ? { timeline_impact_days: p.timelineImpactDays } : {}), ...(p.warrantyImpact !== undefined ? { warranty_impact: p.warrantyImpact } : {}), ...(p.requestedBy !== undefined ? { requested_by: p.requestedBy } : {}), updated_at: new Date().toISOString() };
+  const { data, error } = await supabase.from("project_change_requests").update(patch).eq("id", req.params.id).select("*").maybeSingle();
+  if (error || !data) return res.status(404).json({ error: "Change request not found" });
+  await audit(req, "project_change_request", data.id, "updated", patch); res.json({ data });
+});
+
+admin.post("/client-projects/:id/meetings", async (req: Request, res: Response) => {
+  const parsed = projectMeetingSchema.safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid meeting", details: parsed.error.flatten() }); const p = parsed.data;
+  const { data, error } = await supabase.from("project_meetings").insert({ project_id: req.params.id, phase_id: p.phaseId || null, task_id: p.taskId || null, meeting_at: p.meetingAt, meeting_type: p.meetingType, location_or_link: p.locationOrLink, participants: p.participants, agenda: p.agenda, notes: p.notes, decisions: p.decisions, action_items: p.actionItems, follow_up_at: p.followUpAt || null, attachments: p.attachments, created_by: actorId(req) }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to create meeting" }); await audit(req, "project_meeting", data.id, "created", data); res.status(201).json({ data });
+});
+
+admin.post("/client-projects/:id/communications", async (req: Request, res: Response) => {
+  const parsed = projectCommunicationSchema.safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid communication", details: parsed.error.flatten() }); const p = parsed.data;
+  const { data, error } = await supabase.from("project_communications").insert({ project_id: req.params.id, phase_id: p.phaseId || null, task_id: p.taskId || null, channel: p.channel, communicated_at: p.communicatedAt, sender: p.sender, recipients: p.recipients, summary: p.summary, exact_request: p.exactRequest, response_status: p.responseStatus, owner_id: p.ownerId || null, follow_up_at: p.followUpAt || null, attachments: p.attachments, created_by: actorId(req) }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to create communication" }); await audit(req, "project_communication", data.id, "created", data); res.status(201).json({ data });
+});
+
+admin.post("/client-projects/:id/decisions", async (req: Request, res: Response) => {
+  const parsed = projectDecisionSchema.safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid decision", details: parsed.error.flatten() }); const p = parsed.data;
+  const { data, error } = await supabase.from("project_decisions").insert({ project_id: req.params.id, phase_id: p.phaseId || null, title: p.title, context: p.context, options: p.options, decision: p.decision, approver: p.approver, decided_at: p.decidedAt || new Date().toISOString(), impact: p.impact, evidence: p.evidence || null, created_by: actorId(req) }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to create decision" }); await audit(req, "project_decision", data.id, "created", data); res.status(201).json({ data });
+});
+
+admin.post("/client-projects/:id/delays", async (req: Request, res: Response) => {
+  const parsed = projectDelaySchema.safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid delay", details: parsed.error.flatten() }); const p = parsed.data;
+  const { data, error } = await supabase.from("project_delays").insert({ project_id: req.params.id, phase_id: p.phaseId || null, reason: p.reason, owner_type: p.ownerType, days: p.days, original_target: p.originalTarget || null, revised_target: p.revisedTarget || null, source_type: p.sourceType || null, source_id: p.sourceId || null, created_by: actorId(req) }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to record delay" }); await audit(req, "project_delay", data.id, "created", data); res.status(201).json({ data });
+});
+
+admin.post("/client-projects/:id/payment-milestones", async (req: Request, res: Response) => {
+  const parsed = projectPaymentMilestoneSchema.safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid payment milestone", details: parsed.error.flatten() }); const p = parsed.data;
+  const { data, error } = await supabase.from("project_payment_milestones").insert({ project_id: req.params.id, phase_id: p.phaseId || null, name: p.name, amount_dzd: p.amountDzd, target_date: p.targetDate || null, trigger_condition: p.triggerCondition, status: p.status, invoice_reference: p.invoiceReference || null, notes: p.notes, created_by: actorId(req) }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to create payment milestone" }); await audit(req, "project_payment_milestone", data.id, "created", data); res.status(201).json({ data });
+});
+
+admin.patch("/project-payment-milestones/:id", async (req: Request, res: Response) => {
+  const parsed = projectPaymentMilestoneSchema.partial().safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid payment milestone", details: parsed.error.flatten() }); const p = parsed.data;
+  const patch = { ...(p.phaseId !== undefined ? { phase_id: p.phaseId || null } : {}), ...(p.name !== undefined ? { name: p.name } : {}), ...(p.amountDzd !== undefined ? { amount_dzd: p.amountDzd } : {}), ...(p.targetDate !== undefined ? { target_date: p.targetDate || null } : {}), ...(p.triggerCondition !== undefined ? { trigger_condition: p.triggerCondition } : {}), ...(p.status !== undefined ? { status: p.status } : {}), ...(p.invoiceReference !== undefined ? { invoice_reference: p.invoiceReference || null } : {}), ...(p.notes !== undefined ? { notes: p.notes } : {}), updated_at: new Date().toISOString() };
+  const { data, error } = await supabase.from("project_payment_milestones").update(patch).eq("id", req.params.id).select("*").maybeSingle(); if (error || !data) return res.status(404).json({ error: "Payment milestone not found" }); await audit(req, "project_payment_milestone", data.id, "updated", patch); res.json({ data });
+});
+
+admin.post("/client-projects/:id/payment-transactions", async (req: Request, res: Response) => {
+  const parsed = projectPaymentTransactionSchema.safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid payment transaction", details: parsed.error.flatten() }); const p = parsed.data;
+  if (p.status === "VERIFIED" && !p.editReason?.trim()) return res.status(400).json({ error: "A verification reason is required" });
+  const { data, error } = await supabase.from("project_payment_transactions").insert({ project_id: req.params.id, milestone_id: p.milestoneId || null, amount_dzd: p.amountDzd, paid_at: p.paidAt, method: p.method, reference: p.reference || null, proof_url: p.proofUrl || null, note: p.note, status: p.status, recorded_by: actorId(req), ...(p.status === "VERIFIED" ? { verified_by: actorId(req), verified_at: new Date().toISOString() } : {}) }).select("*").single();
+  if (error || !data) return res.status(500).json({ error: error?.message || "Failed to record payment" }); await audit(req, "project_payment_transaction", data.id, "created", data); res.status(201).json({ data });
+});
+
+admin.patch("/project-payment-transactions/:id", async (req: Request, res: Response) => {
+  const parsed = projectPaymentTransactionSchema.partial().safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid payment transaction", details: parsed.error.flatten() }); const p = parsed.data;
+  if (p.status === "VERIFIED" && !p.editReason?.trim()) return res.status(400).json({ error: "A verification reason is required" });
+  const patch = { ...(p.milestoneId !== undefined ? { milestone_id: p.milestoneId || null } : {}), ...(p.amountDzd !== undefined ? { amount_dzd: p.amountDzd } : {}), ...(p.paidAt !== undefined ? { paid_at: p.paidAt } : {}), ...(p.method !== undefined ? { method: p.method } : {}), ...(p.reference !== undefined ? { reference: p.reference || null } : {}), ...(p.proofUrl !== undefined ? { proof_url: p.proofUrl || null } : {}), ...(p.note !== undefined ? { note: p.note } : {}), ...(p.status !== undefined ? { status: p.status, ...(p.status === "VERIFIED" ? { verified_by: actorId(req), verified_at: new Date().toISOString() } : {}) } : {}), ...(p.editReason !== undefined ? { edit_reason: p.editReason || null } : {}), updated_at: new Date().toISOString() };
+  const { data, error } = await supabase.from("project_payment_transactions").update(patch).eq("id", req.params.id).select("*").maybeSingle(); if (error || !data) return res.status(404).json({ error: "Payment transaction not found" }); await audit(req, "project_payment_transaction", data.id, "updated", patch); res.json({ data });
+});
+
+admin.put("/client-projects/:id/closeout", async (req: Request, res: Response) => {
+  const parsed = projectCloseoutSchema.safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid closeout", details: parsed.error.flatten() }); const p = parsed.data;
+  if (p.status === "CLOSED") {
+    const [phaseResult, changeResult, projectResult] = await Promise.all([
+      supabase.from("project_phases").select("status").eq("project_id", req.params.id),
+      supabase.from("project_change_requests").select("status").eq("project_id", req.params.id),
+      supabase.from("client_projects").select("agreed_price,warranty_days").eq("id", req.params.id).maybeSingle(),
+    ]);
+    if (phaseResult.error || changeResult.error || projectResult.error || !projectResult.data) return res.status(500).json({ error: "Could not validate project closeout" });
+    if ((phaseResult.data || []).some((phase) => !["APPROVED", "COMPLETED"].includes(String(phase.status)))) return res.status(409).json({ error: "Every phase must be approved or completed before closeout" });
+    if ((changeResult.data || []).some((change) => !["COMPLETED", "REJECTED", "CANCELLED"].includes(String(change.status)))) return res.status(409).json({ error: "Resolve all open change requests before closeout" });
+    if (!p.finalApprovalAt || !p.finalApprovalEvidence?.trim()) return res.status(400).json({ error: "Final client approval date and evidence are required" });
+    if (!p.finalPaymentVerifiedAt) return res.status(400).json({ error: "Verify the final payment before closeout" });
+    if (p.warrantyConfirmed !== true) return res.status(400).json({ error: "Confirm the project-specific warranty before closeout" });
+  }
+  const patch = { ...(p.status !== undefined ? { status: p.status } : {}), ...(p.finalApprovalAt !== undefined ? { final_approval_at: p.finalApprovalAt || null } : {}), ...(p.finalApprovalEvidence !== undefined ? { final_approval_evidence: p.finalApprovalEvidence || null } : {}), ...(p.finalPaymentVerifiedAt !== undefined ? { final_payment_verified_at: p.finalPaymentVerifiedAt || null } : {}), ...(p.handoverNotes !== undefined ? { handover_notes: p.handoverNotes } : {}), ...(p.finalMeetingId !== undefined ? { final_meeting_id: p.finalMeetingId || null } : {}), ...(p.warrantyConfirmed !== undefined ? { warranty_confirmed: p.warrantyConfirmed } : {}), ...(p.caseStudyPermission !== undefined ? { case_study_permission: p.caseStudyPermission } : {}), ...(p.openChangeRequestsResolved !== undefined ? { open_change_requests_resolved: p.openChangeRequestsResolved } : {}), ...(p.finalReportUrl !== undefined ? { final_report_url: p.finalReportUrl || null } : {}), ...(p.status === "CLOSED" ? { closed_by: actorId(req), closed_at: new Date().toISOString() } : {}), updated_at: new Date().toISOString() };
+  const { data, error } = await supabase.from("project_closeouts").upsert({ project_id: req.params.id, ...patch }, { onConflict: "project_id" }).select("*").single(); if (error || !data) return res.status(500).json({ error: error?.message || "Failed to update closeout" });
+  if (p.status === "CLOSED") await supabase.from("client_projects").update({ status: "CLOSED", closed_at: new Date().toISOString(), warranty_started_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", req.params.id);
+  await audit(req, "project_closeout", data.id, "updated", patch); res.json({ data });
+});
+
+admin.post("/client-projects/:id/support-requests", async (req: Request, res: Response) => {
+  const parsed = projectSupportSchema.safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid support request", details: parsed.error.flatten() }); const p = parsed.data;
+  const { data, error } = await supabase.from("project_support_requests").insert({ project_id: req.params.id, title: p.title, description: p.description, status: p.status, warranty_eligible: p.warrantyEligible ?? null, warranty_reason: p.warrantyReason, response_target_at: p.responseTargetAt || null, resolution_target_at: p.resolutionTargetAt || null, resolved_at: p.resolvedAt || null, notes: p.notes, created_by: actorId(req) }).select("*").single(); if (error || !data) return res.status(500).json({ error: error?.message || "Failed to create support request" }); await audit(req, "project_support_request", data.id, "created", data); res.status(201).json({ data });
+});
+
+admin.patch("/project-support-requests/:id", async (req: Request, res: Response) => {
+  const parsed = projectSupportSchema.partial().safeParse(req.body); if (!parsed.success) return res.status(400).json({ error: "Invalid support request", details: parsed.error.flatten() }); const p = parsed.data;
+  const patch = { ...(p.title !== undefined ? { title: p.title } : {}), ...(p.description !== undefined ? { description: p.description } : {}), ...(p.status !== undefined ? { status: p.status } : {}), ...(p.warrantyEligible !== undefined ? { warranty_eligible: p.warrantyEligible } : {}), ...(p.warrantyReason !== undefined ? { warranty_reason: p.warrantyReason } : {}), ...(p.responseTargetAt !== undefined ? { response_target_at: p.responseTargetAt || null } : {}), ...(p.resolutionTargetAt !== undefined ? { resolution_target_at: p.resolutionTargetAt || null } : {}), ...(p.resolvedAt !== undefined ? { resolved_at: p.resolvedAt || null } : {}), ...(p.notes !== undefined ? { notes: p.notes } : {}), updated_at: new Date().toISOString() };
+  const { data, error } = await supabase.from("project_support_requests").update(patch).eq("id", req.params.id).select("*").maybeSingle(); if (error || !data) return res.status(404).json({ error: "Support request not found" }); await audit(req, "project_support_request", data.id, "updated", patch); res.json({ data });
 });
 
 admin.post("/client-projects/:id/documents", async (req: Request, res: Response) => {
@@ -436,8 +1097,12 @@ admin.get("/activity", async (_req: Request, res: Response) => {
   res.json({ data: data || [] });
 });
 
-admin.get("/freelancers", async (_req: Request, res: Response) => {
-  const { data, error } = await supabase.from("freelancers").select("*, assignments:project_freelancers(project:client_projects(id,name,status,progress_percent))").order("name");
+admin.get("/freelancers", async (req: Request, res: Response) => {
+  const compact = req.query.compact === "1";
+  const query = compact
+    ? supabase.from("freelancers").select("id,name,email").order("name")
+    : supabase.from("freelancers").select("*, assignments:project_freelancers(project:client_projects(id,name,status,progress_percent))").order("name");
+  const { data, error } = await query;
   if (error) return res.status(500).json({ error: error.message });
   res.json({ data: data || [] });
 });

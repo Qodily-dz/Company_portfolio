@@ -268,19 +268,10 @@ export default function Services() {
 
       {error && <div className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}
 
-      <div className="flex gap-1.5">
-        <button
-          className={`rounded-full border px-3.5 py-2 text-[11px] ${view === "packs" ? "border-accent bg-accent/10 text-accent-soft" : "border-border bg-transparent text-muted hover:text-white"}`}
-          onClick={() => setView("packs")}
-        >
-          {st("packs", "Packs")}
-        </button>
-        <button
-          className={`rounded-full border px-3.5 py-2 text-[11px] ${view === "capabilities" ? "border-accent bg-accent/10 text-accent-soft" : "border-border bg-transparent text-muted hover:text-white"}`}
-          onClick={() => setView("capabilities")}
-        >
-          {st("capabilities", "Capabilities")}
-        </button>
+      <div role="tablist" aria-label={st("workspace", "Services workspace")} className="relative isolate grid w-full max-w-md grid-cols-2 rounded-lg bg-secondary p-1">
+        <span aria-hidden="true" className="admin-tab-indicator" style={{ width: "calc((100% - .5rem) / 2)", translate: view === "packs" ? "0 0" : "100% 0" }} />
+        <button type="button" role="tab" aria-selected={view === "packs"} data-state={view === "packs" ? "active" : "inactive"} className="relative z-10 rounded-md px-3 py-2 text-xs text-muted data-[state=active]:text-foreground" onClick={() => setView("packs")}>{st("packs", "Packs")}</button>
+        <button type="button" role="tab" aria-selected={view === "capabilities"} data-state={view === "capabilities" ? "active" : "inactive"} className="relative z-10 rounded-md px-3 py-2 text-xs text-muted data-[state=active]:text-foreground" onClick={() => setView("capabilities")}>{st("capabilities", "Capabilities")}</button>
       </div>
 
       {view === "packs" ? (
@@ -319,7 +310,7 @@ export default function Services() {
                       </div>
                     </div>
                     <button
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-white"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-foreground"
                       onClick={() => previewPack()}
                       aria-label={st("preview", "Preview")}
                       title={st("openServices", "Open the services page")}
@@ -327,7 +318,7 @@ export default function Services() {
                       <Icon name="eye" className="h-4 w-4" />
                     </button>
                     <button
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-white"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-foreground"
                       onClick={() => {
                         setPackId(p.id);
                         setPackDraft(toPackDraft(p));
@@ -467,7 +458,7 @@ export default function Services() {
                       <div key={s.id} className="flex items-center justify-between border-b border-border/60 px-[19px] py-3 last:border-0">
                         <span className="text-[12px] text-foreground">{s.translations?.en?.name || s.name}</span>
                         <div className="flex gap-1">
-                          <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-white" onClick={() => renameService(s.id, s.translations?.en?.name || s.name)} aria-label="Rename">
+                          <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-foreground" onClick={() => renameService(s.id, s.translations?.en?.name || s.name)} aria-label="Rename">
                             <Icon name="settings" className="h-3.5 w-3.5" />
                           </button>
                           <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error" onClick={() => removeService(s.id)} aria-label="Remove">
@@ -490,7 +481,7 @@ export default function Services() {
                       </div>
                     ) : (
                       <button
-                        className="flex items-center gap-2 border-t border-border px-[19px] py-3 text-left text-[11px] text-muted hover:text-white"
+                        className="flex items-center gap-2 border-t border-border px-[19px] py-3 text-left text-[11px] text-muted hover:text-foreground"
                         onClick={() => setAddServiceFor(p.id)}
                       >
                         <Icon name="plus" className="h-3 w-3" /> {st("addService", "Add service")}

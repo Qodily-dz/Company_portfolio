@@ -147,7 +147,7 @@ export default function Overview() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div className="flex items-start gap-3.5">
-          <span className="admin-workspace-orb mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-white">
+          <span className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border bg-surface text-accent-soft">
             <Activity className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
@@ -177,7 +177,6 @@ export default function Overview() {
             <Button href="/admin?section=leads" variant="ghost" size="sm">{t("openLeads", "Open leads")}</Button>
           </div>
         </div>
-        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-accent-soft/10 blur-3xl" />
       </section>
 
       <MetricStrip items={[

@@ -43,8 +43,8 @@ function HoldDialog({message,finish}:{message:string;finish:(ok:boolean)=>void})
     return ()=>{window.removeEventListener("blur",stop);document.removeEventListener("visibilitychange",stop);if(timer.current!==null)clearTimeout(timer.current)};
   },[]);
   return <Dialog.Root open onOpenChange={v=>{if(!v)finish(false)}}><Dialog.Portal>
-    <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/55"/>
-    <Dialog.Content className="fixed left-1/2 top-1/2 z-[91] w-[min(90vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-surface p-5 text-foreground shadow-xl">
+    <Dialog.Overlay className="fixed inset-0 z-[105] bg-black/55"/>
+    <Dialog.Content className="fixed left-1/2 top-1/2 z-[110] w-[min(90vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-surface p-5 text-foreground shadow-xl">
       <Dialog.Title className="font-semibold">{message}</Dialog.Title>
       <Dialog.Description className="my-3 text-sm text-muted">Hold for 2 seconds to confirm. Release early to cancel.</Dialog.Description>
       <div className="flex justify-end gap-2"><Dialog.Close className="rounded-md border border-border px-3 py-2">Cancel</Dialog.Close>

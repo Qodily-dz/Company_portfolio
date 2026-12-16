@@ -228,10 +228,10 @@ export function Drawer({
   footer?: ReactNode;
 }) {
   return <Dialog.Root open={open} onOpenChange={next=>{if(!next)onClose()}}>
-    <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/45"/>
-    <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-border bg-surface text-foreground shadow-xl">
-      <div className="flex items-start justify-between border-b border-border p-5"><div><small className="text-muted">{eyebrow}</small><Dialog.Title className="text-xl font-semibold">{title}</Dialog.Title></div><Dialog.Close aria-label="Close sheet" className="rounded-md p-2 hover:bg-secondary"><Icon name="close"/></Dialog.Close></div>
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">{children}</div>{footer && <footer className="flex justify-end gap-2 border-t border-border p-4">{footer}</footer>}
+    <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[105] bg-black/45"/>
+    <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 right-0 z-[110] flex w-full max-w-xl flex-col border-l border-border bg-surface text-foreground shadow-xl">
+      <div className="flex items-start justify-between border-b border-border p-5"><div className="min-w-0"><small className="text-muted">{eyebrow}</small><Dialog.Title className="truncate text-xl font-semibold">{title}</Dialog.Title></div><Dialog.Close aria-label="Close sheet" className="shrink-0 rounded-md p-2 hover:bg-secondary"><Icon name="close"/></Dialog.Close></div>
+      <div className="min-w-0 flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-5">{children}</div>{footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-border p-4">{footer}</footer>}
     </Dialog.Content></Dialog.Portal></Dialog.Root>;
 }
 

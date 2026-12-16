@@ -11,6 +11,7 @@ export type AdminSection =
   | "messages"
   | "leads"
   | "client-projects"
+  | "proposals"
   | "finance"
   | "freelancers"
   | "campaigns"

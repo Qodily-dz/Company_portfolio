@@ -169,8 +169,8 @@ export default function Leads() {
               <td className="px-[19px] py-3 text-[12px] text-muted-more">{formatDateTime(lead.created_at)}</td>
               <td className="px-[19px] py-3 text-[12px] text-muted">{owners.find((owner) => owner.id === lead.owner_id)?.name || "Unassigned"}</td>
               <td className="px-[19px] py-3"><div className="flex items-center gap-1">
-                <button type="button" title="View lead" aria-label={`View ${lead.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-white/[.08] hover:text-white" onClick={() => openView(lead)}><Icon name="eye" /></button>
-                <button type="button" title="Edit lead" aria-label={`Edit ${lead.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-white/[.08] hover:text-white" onClick={() => openEdit(lead)}><Icon name="edit" /></button>
+                <button type="button" title="View lead" aria-label={`View ${lead.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface-elevated hover:text-foreground" onClick={() => openView(lead)}><Icon name="eye" /></button>
+                <button type="button" title="Edit lead" aria-label={`Edit ${lead.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface-elevated hover:text-foreground" onClick={() => openEdit(lead)}><Icon name="edit" /></button>
                 <button type="button" title="Delete lead" aria-label={`Delete ${lead.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-error/10 hover:text-error" onClick={() => void deleteLead(lead)}><Icon name="trash" /></button>
               </div></td>
             </tr>)}

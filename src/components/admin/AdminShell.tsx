@@ -22,6 +22,7 @@ const navGroups = [
       ["services", "Services", "wrench"],
       ["insights", "Insights", "insights"],
       ["client-projects", "Client projects", "folder"],
+      ["proposals", "Proposals", "file"],
       ["finance", "Finance", "wallet"],
       ["freelancers", "Freelancers", "users"],
       ["campaigns", "Campaigns", "globe"],
@@ -171,7 +172,7 @@ export function AdminShell({
       >
         {/* Header / Brand */}
         <div
-          className={`flex h-[64px] items-center border-b border-border transition-all ${
+          className={`flex h-[64px] items-center border-b border-border transition-[padding,flex-direction,gap] duration-180 ${
             compact
               ? "flex-col justify-center gap-1.5 px-2"
               : "justify-between px-[19px]"
@@ -307,7 +308,7 @@ export function AdminShell({
 
         {/* Footer / User Profile */}
         <div
-          className={`flex items-center border-t border-border py-4 transition-all ${
+          className={`flex items-center border-t border-border py-4 transition-[padding,justify-content,gap] duration-180 ${
             compact ? "justify-center px-2" : "gap-2.5 px-3.5"
           }`}
         >

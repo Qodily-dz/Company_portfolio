@@ -217,7 +217,7 @@ export type ClientProjectRecord = {
   id: string;
   name: string;
   description: string;
-  status: "PLANNING" | "IN_PROGRESS" | "BLOCKED" | "DELIVERED" | "CANCELLED";
+  status: "PLANNING" | "AWAITING_DEPOSIT" | "IN_PROGRESS" | "ACTIVE" | "ON_HOLD" | "REVIEW" | "BLOCKED" | "DELIVERED" | "CLOSED" | "ARCHIVED" | "CANCELLED";
   progress_percent: number;
   agreed_price: number;
   currency: string;
@@ -229,6 +229,125 @@ export type ClientProjectRecord = {
   documents: ProjectDocumentRecord[];
   portfolio_project_id: string | null;
   assignments?: Array<{ id: string; pool_share_percent: number; freelancer: FreelancerRecord; payouts?: PayoutRecord[] }>;
+};
+
+export type ProposalTranslationRecord = {
+  id?: string;
+  locale: "en" | "fr" | "ar";
+  cover_title: string;
+  executive_summary: string;
+  about_qodily: string;
+  project_vision: string;
+  objectives: unknown[];
+  scope: Record<string, unknown>;
+  functional_requirements: unknown[];
+  non_functional_requirements: unknown[];
+  technology_architecture: Record<string, unknown>;
+  client_responsibilities: unknown[];
+  assumptions: unknown[];
+  support_terms: string;
+  closing_terms: string;
+};
+
+export type ProposalVersionRecord = {
+  id: string;
+  version_number: number;
+  status: "DRAFT" | "SENT" | "CLIENT_REVIEW" | "REVISION_REQUESTED" | "ACCEPTED" | "SUPERSEDED";
+  total_amount: number;
+  currency: string;
+  discount_type: "PERCENT" | "FIXED" | null;
+  discount_value: number | null;
+  warranty_days: number;
+  change_summary?: string;
+  accepted_at: string | null;
+  created_at: string;
+  translations?: ProposalTranslationRecord[];
+  phases?: Array<{ id: string; phase_number: number; name: string; objective: string; description: string; price_dzd: number; starts_on: string | null; due_on: string | null }>;
+  milestones?: Array<{ id: string; name: string; amount_dzd: number; percent: number | null; target_date: string | null; status: string }>;
+};
+
+export type ProposalRecord = {
+  id: string;
+  title: string;
+  project_name: string;
+  client_id: string | null;
+  lead_id: string | null;
+  primary_language: "en" | "fr" | "ar";
+  status: "DRAFT" | "SENT" | "CLIENT_REVIEW" | "REVISION_REQUESTED" | "ACCEPTED" | "ARCHIVED";
+  valid_until: string | null;
+  current_version_id: string | null;
+  client: ClientRecord | null;
+  lead: Pick<LeadRecord, "id" | "name" | "email" | "company" | "lead_stage"> | null;
+  versions: ProposalVersionRecord[];
+  current_version?: ProposalVersionRecord | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ProjectTaskRecord = {
+  id: string;
+  project_id: string;
+  phase_id: string;
+  deliverable_id: string | null;
+  title: string;
+  description: string;
+  task_type: string;
+  priority: "MUST_HAVE" | "SHOULD_HAVE" | "NICE_TO_HAVE";
+  status: "BACKLOG" | "AVAILABLE" | "ASSIGNED" | "IN_PROGRESS" | "INTERNAL_REVIEW" | "CHANGES_REQUESTED" | "DONE" | "BLOCKED" | "ON_HOLD" | "CANCELLED";
+  assignee_id: string | null;
+  assignee?: { id: string; name: string; email: string | null } | null;
+  target_at: string | null;
+  weight: number;
+  blocker_reason: string | null;
+  completion_summary: string | null;
+};
+
+export type ProjectDeliverableRecord = {
+  id: string;
+  phase_id: string;
+  title: string;
+  description: string;
+  output_format: string;
+  acceptance_criteria: unknown[];
+  required: boolean;
+  status: "DRAFT" | "INTERNAL_REVIEW" | "READY_FOR_CLIENT" | "CLIENT_REVIEW" | "CHANGES_REQUESTED" | "RESUBMITTED" | "ACCEPTED";
+  current_version: number;
+  client_notes: string;
+  accepted_at: string | null;
+};
+
+export type ProjectPhaseRecord = {
+  id: string;
+  project_id: string;
+  phase_number: number;
+  name: string;
+  objective: string;
+  description: string;
+  status: "NOT_STARTED" | "IN_PROGRESS" | "INTERNAL_REVIEW" | "CLIENT_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "COMPLETED" | "BLOCKED" | "ON_HOLD" | "CANCELLED";
+  progress_percent: number;
+  price_dzd: number;
+  starts_at: string | null;
+  due_at: string | null;
+  deliverables?: ProjectDeliverableRecord[];
+  tasks?: ProjectTaskRecord[];
+};
+
+export type ProjectExecutionRecord = {
+  project: Pick<ClientProjectRecord, "id" | "name" | "status" | "progress_percent">;
+  phases: ProjectPhaseRecord[];
+};
+
+export type ProjectWorkspaceRecord = Omit<ProjectExecutionRecord, "project"> & {
+  project: ProjectExecutionRecord["project"] | null;
+  changeRequests: Array<{ id: string; title: string; description: string; kind: string; status: string; price_impact_dzd: number; timeline_impact_days: number; requested_by: string; updated_at: string }>;
+  meetings: Array<{ id: string; meeting_at: string; meeting_type: string; location_or_link: string; notes: string; agenda: string }>;
+  communications: Array<{ id: string; communicated_at: string; channel: string; sender: string; summary: string; exact_request: string; response_status: string }>;
+  decisions: Array<{ id: string; title: string; decision: string; approver: string; decided_at: string; impact: string }>;
+  delays: Array<{ id: string; reason: string; owner_type: string; days: number; original_target: string | null; revised_target: string | null; created_at: string }>;
+  milestones: Array<{ id: string; name: string; amount_dzd: number; target_date: string | null; status: string; trigger_condition: string }>;
+  transactions: Array<{ id: string; amount_dzd: number; paid_at: string; method: string; status: string; note: string }>;
+  closeout: { id: string; status: string; warranty_confirmed: boolean; case_study_permission: boolean; open_change_requests_resolved: boolean; closed_at: string | null } | null;
+  supportRequests: Array<{ id: string; title: string; description: string; status: string; warranty_eligible: boolean | null; submitted_at: string }>;
 };
 
 export type FreelancerRecord = {
@@ -410,7 +529,7 @@ function doFetch<T>(path: string, options: { method?: string; body?: unknown; si
 
 async function request<T>(
   path: string,
-  options: { method?: string; body?: unknown } = {}
+  options: { method?: string; body?: unknown; signal?: AbortSignal } = {}
 ): Promise<T> {
   const method = options.method || "GET";
 
@@ -538,9 +657,41 @@ export const adminApi = {
   clientUpdate: (id: string, body: unknown) => request<{ data: ClientRecord }>(`/api/admin/clients/${id}`, { method: "PATCH", body }),
   clientDelete: (id: string) => request<{ message: string }>(`/api/admin/clients/${id}`, { method: "DELETE" }),
   clientProjectsList: () => request<{ data: ClientProjectRecord[] }>("/api/admin/client-projects"),
+  clientProjectGet: (id: string) => request<{ data: ClientProjectRecord }>(`/api/admin/client-projects/${id}`),
   clientProjectCreate: (body: unknown) => request<{ data: ClientProjectRecord }>("/api/admin/client-projects", { method: "POST", body }),
   clientProjectUpdate: (id: string, body: unknown) => request<{ data: ClientProjectRecord }>(`/api/admin/client-projects/${id}`, { method: "PATCH", body }),
   clientProjectDelete: (id: string) => request<{ message: string }>(`/api/admin/client-projects/${id}`, { method: "DELETE" }),
+  proposalsList: (status = "") => request<{ data: ProposalRecord[] }>(`/api/admin/proposals${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+  proposalGet: (id: string) => request<{ data: ProposalRecord }>(`/api/admin/proposals/${id}`),
+  proposalCreate: (body: unknown) => request<{ data: ProposalRecord }>("/api/admin/proposals", { method: "POST", body }),
+  proposalUpdate: (id: string, body: unknown) => request<{ data: ProposalRecord }>(`/api/admin/proposals/${id}`, { method: "PATCH", body }),
+  proposalStatus: (id: string, body: unknown) => request<{ data: ProposalRecord }>(`/api/admin/proposals/${id}/status`, { method: "PATCH", body }),
+  proposalRevisionCreate: (id: string, body: unknown) => request<{ data: ProposalRecord }>(`/api/admin/proposals/${id}/revisions`, { method: "POST", body }),
+  proposalTranslationUpdate: (versionId: string, locale: "en" | "fr" | "ar", body: unknown) => request<{ data: ProposalTranslationRecord }>(`/api/admin/proposal-versions/${versionId}/translations/${locale}`, { method: "PATCH", body }),
+  proposalConvertToProject: (id: string) => request<{ data: ClientProjectRecord }>(`/api/admin/proposals/${id}/convert-to-project`, { method: "POST" }),
+  projectExecution: (id: string, view?: "summary", signal?: AbortSignal) => request<{ data: ProjectExecutionRecord }>(`/api/admin/client-projects/${id}/execution${view ? `?view=${view}` : ""}`, { signal }),
+  projectPhaseCreate: (id: string, body: unknown) => request<{ data: ProjectPhaseRecord }>(`/api/admin/client-projects/${id}/phases`, { method: "POST", body }),
+  projectPhaseUpdate: (id: string, body: unknown) => request<{ data: ProjectPhaseRecord }>(`/api/admin/project-phases/${id}`, { method: "PATCH", body }),
+  projectDeliverableCreate: (phaseId: string, body: unknown) => request<{ data: ProjectDeliverableRecord }>(`/api/admin/project-phases/${phaseId}/deliverables`, { method: "POST", body }),
+  projectTaskCreate: (phaseId: string, body: unknown) => request<{ data: ProjectTaskRecord }>(`/api/admin/project-phases/${phaseId}/tasks`, { method: "POST", body }),
+  projectTaskUpdate: (id: string, body: unknown) => request<{ data: ProjectTaskRecord }>(`/api/admin/project-tasks/${id}`, { method: "PATCH", body }),
+  projectDepositUpdate: (id: string, body: unknown) => request<{ data: ClientProjectRecord }>(`/api/admin/client-projects/${id}/deposit`, { method: "PATCH", body }),
+  projectWorkspace: (id: string, tab?: string, signal?: AbortSignal) => request<{ data: ProjectWorkspaceRecord & { overview?: { phaseCount: number; changeCount: number; meetingCount: number; paymentCount: number } } }>(`/api/admin/client-projects/${id}/workspace${tab ? `?tab=${encodeURIComponent(tab)}` : ""}`, { signal }),
+  projectReport: (id: string) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${id}/report`),
+  deliverableApproval: (id: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/project-deliverables/${id}/approvals`, { method: "POST", body }),
+  changeRequestCreate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/change-requests`, { method: "POST", body }),
+  changeRequestUpdate: (id: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/project-change-requests/${id}`, { method: "PATCH", body }),
+  meetingCreate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/meetings`, { method: "POST", body }),
+  communicationCreate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/communications`, { method: "POST", body }),
+  decisionCreate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/decisions`, { method: "POST", body }),
+  delayCreate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/delays`, { method: "POST", body }),
+  paymentMilestoneCreate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/payment-milestones`, { method: "POST", body }),
+  paymentMilestoneUpdate: (id: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/project-payment-milestones/${id}`, { method: "PATCH", body }),
+  paymentTransactionCreate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/payment-transactions`, { method: "POST", body }),
+  paymentTransactionUpdate: (id: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/project-payment-transactions/${id}`, { method: "PATCH", body }),
+  closeoutUpdate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/closeout`, { method: "PUT", body }),
+  supportRequestCreate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/support-requests`, { method: "POST", body }),
+  supportRequestUpdate: (id: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/project-support-requests/${id}`, { method: "PATCH", body }),
   projectDocumentCreate: (projectId: string, body: unknown) => request<{ data: ProjectDocumentRecord }>(`/api/admin/client-projects/${projectId}/documents`, { method: "POST", body }),
   projectDocumentUpload: async (projectId: string, input: { name: string; documentType: ProjectDocumentRecord["document_type"]; mimeType: string; notes?: string; file: File }) => {
     const fileBase64 = await new Promise<string>((resolve, reject) => {
@@ -557,7 +708,7 @@ export const adminApi = {
   projectDocumentDelete: (projectId: string, documentId: string) => request<{ message: string }>(`/api/admin/client-projects/${projectId}/documents/${documentId}`, { method: "DELETE" }),
   projectFreelancerAssign: (id: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${id}/freelancers`, { method: "POST", body }),
 
-  freelancersList: () => request<{ data: FreelancerRecord[] }>("/api/admin/freelancers"),
+  freelancersList: (compact = false) => request<{ data: FreelancerRecord[] }>(`/api/admin/freelancers${compact ? "?compact=1" : ""}`),
   freelancerCreate: (body: unknown) => request<{ data: FreelancerRecord }>("/api/admin/freelancers", { method: "POST", body }),
   freelancerUpdate: (id: string, body: unknown) => request<{ data: FreelancerRecord }>(`/api/admin/freelancers/${id}`, { method: "PATCH", body }),
   payoutsList: () => request<{ data: PayoutRecord[] }>("/api/admin/payouts"),

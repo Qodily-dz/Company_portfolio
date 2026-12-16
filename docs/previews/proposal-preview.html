@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Qodily proposal preview — Nour Optique</title>
+  <style>
+    :root {
+      --ink: #08090b;
+      --muted: #55565d;
+      --paper: #f7f7f9;
+      --panel: #ffffff;
+      --line: #d8d8df;
+      --blue: #29238c;
+      --blue-soft: #e9e6f4;
+      --yellow: #b7a9d2;
+      --green: #187a58;
+      --red: #b33a45;
+      --shadow: 0 16px 45px rgba(8, 9, 11, .12);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+    a { color: inherit; }
+    button { font: inherit; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+      padding: 12px clamp(18px, 4vw, 52px);
+      color: #fff;
+      background: rgba(8, 9, 11, .96);
+      border-bottom: 1px solid rgba(255, 255, 255, .14);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.03em; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      color: var(--ink);
+      background: var(--yellow);
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .button {
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 9px;
+      padding: 9px 12px;
+      color: #fff;
+      background: transparent;
+      cursor: pointer;
+    }
+    .button:hover, .button:focus-visible { border-color: var(--yellow); outline: none; }
+    .button.primary { color: var(--ink); background: var(--yellow); border-color: var(--yellow); font-weight: 700; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(190px, 240px) minmax(0, 850px);
+      align-items: start;
+      gap: clamp(20px, 4vw, 58px);
+      width: min(1260px, calc(100% - 36px));
+      margin: 0 auto;
+      padding: 38px 0 80px;
+    }
+    .outline {
+      position: sticky;
+      top: 96px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .outline-title { margin: 0 0 12px; color: var(--ink); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .outline a { display: block; padding: 7px 10px; border-left: 2px solid transparent; text-decoration: none; }
+    .outline a:hover, .outline a:focus-visible { color: var(--blue); border-color: var(--blue); outline: none; }
+
+    .document { min-width: 0; }
+    .cover {
+      position: relative;
+      min-height: 590px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(28px, 5vw, 70px);
+      color: #fff;
+      background: var(--ink);
+      border-radius: 1.25rem;
+      box-shadow: var(--shadow);
+      isolation: isolate;
+    }
+    .cover::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: 430px;
+      height: 430px;
+      right: -130px;
+      top: -160px;
+      border: 1px solid rgba(183, 169, 210, .42);
+      border-radius: 50%;
+      box-shadow: 0 0 0 50px rgba(183, 169, 210, .06), 0 0 0 100px rgba(183, 169, 210, .04);
+    }
+    .cover::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: 180px;
+      height: 180px;
+      left: -84px;
+      bottom: -84px;
+      background: var(--blue);
+      border-radius: 50%;
+      opacity: .7;
+      filter: blur(1px);
+    }
+    .eyebrow { margin: 0; color: var(--yellow); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1, h2, h3 { margin: 0; letter-spacing: -.045em; line-height: 1.08; }
+    .cover h1 { max-width: 610px; margin-top: 24px; font-size: clamp(44px, 8vw, 88px); }
+    .cover-lede { max-width: 560px; margin: 22px 0 0; color: #c7cbd6; font-size: clamp(17px, 2vw, 21px); }
+    .cover-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 640px; padding-top: 26px; border-top: 1px solid rgba(255,255,255,.22); }
+    .meta-label { margin: 0 0 3px; color: #a5aaba; font-size: 11px; text-transform: uppercase; letter-spacing: .11em; }
+    .meta-value { margin: 0; font-weight: 700; }
+
+    .section {
+      margin-top: 24px;
+      padding: clamp(24px, 4vw, 42px);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      box-shadow: 0 9px 28px rgba(8, 9, 11, .045);
+    }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .section-kicker { margin: 0 0 7px; color: var(--blue); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .section h2 { font-size: clamp(26px, 4vw, 38px); }
+    .section-note { max-width: 280px; margin: 0; color: var(--muted); font-size: 13px; text-align: right; }
+    .prose { max-width: 720px; }
+    .prose p { margin: 18px 0 0; }
+    .callout { margin-top: 22px; padding: 18px 20px; background: var(--blue-soft); border-left: 4px solid var(--blue); }
+    .callout strong { display: block; margin-bottom: 3px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 24px; }
+    .mini { padding: 18px; background: #fbfbfd; border: 1px solid var(--line); border-radius: .75rem; }
+    .mini h3 { margin-bottom: 7px; font-size: 17px; }
+    .mini p, .mini ul { margin: 0; color: var(--muted); font-size: 14px; }
+    .mini ul { padding-left: 18px; }
+
+    .phase { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 17px; align-items: start; padding: 22px 0; border-bottom: 1px solid var(--line); }
+    .phase:last-child { padding-bottom: 0; border-bottom: 0; }
+    .phase-number { display: grid; place-items: center; width: 40px; height: 40px; color: var(--ink); background: var(--yellow); border-radius: 50%; font-weight: 800; }
+    .phase h3 { margin-bottom: 5px; font-size: 20px; }
+    .phase p { margin: 0; color: var(--muted); font-size: 14px; }
+    .phase-price { white-space: nowrap; color: var(--blue); font-weight: 800; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+    .tag { padding: 4px 8px; color: #4e4764; background: var(--blue-soft); border-radius: 6px; font-size: 12px; }
+
+    table { width: 100%; margin-top: 22px; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 13px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    td:last-child, th:last-child { text-align: right; }
+    .total-row td { padding-top: 18px; border-bottom: 0; color: var(--ink); font-size: 18px; font-weight: 800; }
+    .discount td { color: var(--green); }
+    .terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+    .term { padding: 16px; border: 1px solid var(--line); border-radius: .75rem; }
+    .term h3 { margin-bottom: 5px; font-size: 16px; }
+    .term p { margin: 0; color: var(--muted); font-size: 14px; }
+    .signature { display: grid; grid-template-columns: repeat(2, 1fr); gap: 38px; margin-top: 40px; }
+    .signature-line { padding-top: 38px; border-top: 1px solid var(--ink); font-size: 13px; }
+    .footnote { margin: 24px 0 0; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 820px) {
+      .layout { display: block; width: min(100% - 24px, 850px); padding-top: 18px; }
+      .outline { position: static; display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 3px; white-space: nowrap; }
+      .outline-title { display: none; }
+      .outline a { padding: 8px 10px; border: 1px solid var(--line); background: #fff; border-radius: 999px; }
+      .cover { min-height: 540px; }
+      .cover-meta { grid-template-columns: 1fr 1fr; }
+      .grid-2, .terms { grid-template-columns: 1fr; }
+      .section-head { display: block; }
+      .section-note { margin-top: 10px; text-align: left; }
+      .phase { grid-template-columns: 42px minmax(0, 1fr); }
+      .phase-price { grid-column: 2; }
+    }
+    @media (max-width: 500px) {
+      .topbar { padding-inline: 14px; }
+      .top-actions .button:not(.primary) { display: none; }
+      .cover { padding: 26px 22px; }
+      .cover h1 { font-size: 47px; }
+      .section { padding: 22px 18px; }
+      th:nth-child(2), td:nth-child(2) { display: none; }
+      .signature { grid-template-columns: 1fr; gap: 24px; }
+    }
+    @media print {
+      .topbar, .outline { display: none; }
+      .layout { display: block; width: 100%; padding: 0; }
+      .section, .cover { box-shadow: none; break-inside: avoid; }
+      .cover { min-height: 100vh; }
+      body { background: #fff; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .section { animation: rise .45s both; animation-timeline: view(); animation-range: entry 0% cover 18%; }
+      @keyframes rise { from { opacity: .6; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">Q</span><span>Qodily Dev Agency</span></div>
+    <div class="top-actions">
+      <button class="button" type="button" onclick="window.print()">Print / save PDF</button>
+      <button class="button primary" type="button" onclick="document.getElementById('acceptance').scrollIntoView({behavior:'smooth'})">Review acceptance</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <nav class="outline" aria-label="Proposal sections">
+      <p class="outline-title">Proposal outline</p>
+      <a href="#summary">Summary</a>
+      <a href="#vision">Vision</a>
+      <a href="#scope">Scope</a>
+      <a href="#requirements">Requirements</a>
+      <a href="#phases">Phases</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#terms">Terms</a>
+      <a href="#acceptance">Acceptance</a>
+    </nav>
+
+    <article class="document">
+      <section class="cover" aria-labelledby="proposal-title">
+        <div>
+          <p class="eyebrow">Revised proposal · v1.0</p>
+          <h1 id="proposal-title">A booking platform built for Nour Optique.</h1>
+          <p class="cover-lede">A clear, multilingual web experience for discovering services, booking appointments, and giving the team one reliable operating view.</p>
+        </div>
+        <div class="cover-meta">
+          <div><p class="meta-label">Prepared for</p><p class="meta-value">Nour Optique</p></div>
+          <div><p class="meta-label">Prepared by</p><p class="meta-value">Qodily Dev Agency</p></div>
+          <div><p class="meta-label">Issued</p><p class="meta-value">15 December 2026</p></div>
+          <div><p class="meta-label">Valid until</p><p class="meta-value">15 January 2027</p></div>
+          <div><p class="meta-label">Client language</p><p class="meta-value">English · FR · AR</p></div>
+          <div><p class="meta-label">Currency</p><p class="meta-value">DZD</p></div>
+        </div>
+      </section>
+
+      <section class="section" id="summary">
+        <div class="section-head"><div><p class="section-kicker">01 · Executive summary</p><h2>The problem, in one view.</h2></div><p class="section-note">Client-facing content · translated before sending</p></div>
+        <div class="prose">
+          <p>Nour Optique needs a faster way for customers to understand its services and reserve an appointment without back-and-forth messages. Qodily will design and deliver a responsive booking platform with a focused customer journey, an admin workspace for managing appointments, and a foundation that can grow with the business.</p>
+          <div class="callout"><strong>Expected outcome</strong>A launch-ready web app that turns service discovery into a clear, trackable booking flow.</div>
+        </div>
+      </section>
+
+      <section class="section" id="vision">
+        <div class="section-head"><div><p class="section-kicker">02 · Project vision</p><h2>Make the next appointment feel obvious.</h2></div><p class="section-note">Editable as paragraph or bullets</p></div>
+        <div class="grid-2">
+          <div class="mini"><h3>For customers</h3><p>Find the right service, understand what to expect, and book in a few confident steps.</p></div>
+          <div class="mini"><h3>For the team</h3><p>See demand, manage availability, and follow every booking from one calm workspace.</p></div>
+        </div>
+      </section>
+
+      <section class="section" id="scope">
+        <div class="section-head"><div><p class="section-kicker">03 · Scope of work</p><h2>What this proposal includes.</h2></div><p class="section-note">Included, excluded, and optional work stay explicit</p></div>
+        <div class="grid-2">
+          <div class="mini"><h3>Included</h3><ul><li>Responsive public booking experience</li><li>Service catalogue and availability flow</li><li>Admin booking management</li><li>English, French, and Arabic interface</li><li>Deployment and handover</li></ul></div>
+          <div class="mini"><h3>Excluded for now</h3><ul><li>Native iOS or Android applications</li><li>Payment gateway processing</li><li>Advanced CRM automation</li><li>Third-party subscription fees</li><li>New features outside the approved phases</li></ul></div>
+        </div>
+      </section>
+
+      <section class="section" id="requirements">
+        <div class="section-head"><div><p class="section-kicker">04 · Requirements</p><h2>How we will know it works.</h2></div><p class="section-note">Functional and quality expectations</p></div>
+        <div class="grid-2">
+          <div class="mini"><h3>Functional</h3><ul><li>Visitors can browse services and request an appointment.</li><li>Admins can confirm, reschedule, and cancel bookings.</li><li>Every booking has a visible status and history.</li></ul></div>
+          <div class="mini"><h3>Non-functional</h3><ul><li>Responsive on current mobile and desktop browsers.</li><li>Accessible labels, focus states, and readable contrast.</li><li>Secure credentials and documented deployment handover.</li></ul></div>
+        </div>
+      </section>
+
+      <section class="section" id="phases">
+        <div class="section-head"><div><p class="section-kicker">05 · Phases and deliverables</p><h2>A phased route to launch.</h2></div><p class="section-note">Target dates are estimates and can move with recorded delays</p></div>
+        <div class="phase"><div class="phase-number">1</div><div><h3>Discovery and experience direction</h3><p>Confirm goals, audiences, information architecture, and the approved booking flow.</p><div class="tags"><span class="tag">Workshop</span><span class="tag">User flow</span><span class="tag">Acceptance criteria</span></div></div><div class="phase-price">60,000 DZD</div></div>
+        <div class="phase"><div class="phase-number">2</div><div><h3>Interface design</h3><p>Design the responsive public experience and the admin booking workspace.</p><div class="tags"><span class="tag">UI system</span><span class="tag">Mobile</span><span class="tag">Prototype</span></div></div><div class="phase-price">120,000 DZD</div></div>
+        <div class="phase"><div class="phase-number">3</div><div><h3>Frontend and backend delivery</h3><p>Build the approved screens, booking logic, admin controls, and multilingual content structure.</p><div class="tags"><span class="tag">Web app</span><span class="tag">API</span><span class="tag">QA</span></div></div><div class="phase-price">280,000 DZD</div></div>
+        <div class="phase"><div class="phase-number">4</div><div><h3>Deployment and handover</h3><p>Configure production, verify the release, document the system, and hand over access.</p><div class="tags"><span class="tag">Production</span><span class="tag">Handover</span><span class="tag">Training</span></div></div><div class="phase-price">70,000 DZD</div></div>
+      </section>
+
+      <section class="section" id="pricing">
+        <div class="section-head"><div><p class="section-kicker">06 · Pricing and payments</p><h2>A fixed phase-based price.</h2></div><p class="section-note">All amounts in Algerian dinars</p></div>
+        <table>
+          <thead><tr><th>Phase / deliverable</th><th>Description</th><th>Fixed price</th></tr></thead>
+          <tbody>
+            <tr><td>Discovery</td><td>Goals, flow, and acceptance criteria</td><td>60,000 DZD</td></tr>
+            <tr><td>Interface design</td><td>Responsive UI and prototype</td><td>120,000 DZD</td></tr>
+            <tr><td>Frontend and backend</td><td>Approved booking platform scope</td><td>280,000 DZD</td></tr>
+            <tr><td>Deployment and handover</td><td>Release, documentation, and training</td><td>70,000 DZD</td></tr>
+            <tr class="discount"><td colspan="2">Remise · introductory adjustment</td><td>−30,000 DZD</td></tr>
+            <tr class="total-row"><td colspan="2">Total proposal</td><td>500,000 DZD</td></tr>
+          </tbody>
+        </table>
+        <div class="callout"><strong>Payment schedule</strong>30% deposit to begin · 40% after frontend/backend milestone acceptance · 30% after final acceptance. Dates are target dates, not rigid deadlines.</div>
+      </section>
+
+      <section class="section" id="terms">
+        <div class="section-head"><div><p class="section-kicker">07 · Boundaries and protection</p><h2>Clear rules keep the work fair.</h2></div><p class="section-note">Fixed master terms · lawyer review recommended</p></div>
+        <div class="terms">
+          <div class="term"><h3>Scope and architecture</h3><p>Major changes, new platforms, or architecture changes require a new proposal or approved paid change request.</p></div>
+          <div class="term"><h3>Phase lock</h3><p>Once a phase is accepted, it is not reopened later unless a paid change is approved. Defects in agreed scope remain covered.</p></div>
+          <div class="term"><h3>Warranty</h3><p>Thirty calendar days after final acceptance covers defects in the delivered scope. New requirements and third-party issues are excluded.</p></div>
+          <div class="term"><h3>Cancellation</h3><p>If the client cancels, the initial deposit is retained. Remaining prepaid funds are reconciled against completed work and non-refundable costs.</p></div>
+          <div class="term"><h3>Client responsibilities</h3><p>Content, access, feedback, decisions, and approvals must arrive through the agreed channels. Delays are recorded by responsible party.</p></div>
+          <div class="term"><h3>Change requests</h3><p>No out-of-scope work begins until price, timeline, and deliverables are documented and approved.</p></div>
+        </div>
+        <p class="footnote">This preview shows commercial structure, not final legal wording. Final terms should be reviewed by an Algerian lawyer.</p>
+      </section>
+
+      <section class="section" id="acceptance">
+        <div class="section-head"><div><p class="section-kicker">08 · Client acceptance</p><h2>Ready to move forward?</h2></div><p class="section-note">The accepted version becomes the project baseline</p></div>
+        <div class="prose"><p>By signing or approving this proposal, both parties confirm that they understand the scope, phases, pricing, payment schedule, responsibilities, and change-control rules described above.</p></div>
+        <div class="signature"><div class="signature-line">For Nour Optique · name and signature</div><div class="signature-line">For Qodily Dev Agency · name and signature</div></div>
+        <p class="footnote">Proposal version: 1.0 · Client language: English · French and Arabic translations are linked to this same version.</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

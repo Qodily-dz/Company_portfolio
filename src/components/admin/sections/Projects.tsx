@@ -258,7 +258,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
         <SectionCard
           title={`${rows.length} ${rows.length === 1 ? pt("record", "record") : pt("records", "records")}`}
           action={
-            <button className="border-0 bg-transparent text-[11px] text-muted hover:text-white" onClick={load}>
+            <button className="border-0 bg-transparent text-[11px] text-muted hover:text-foreground" onClick={load}>
               {pt("refresh", "Refresh")}
             </button>
           }
@@ -291,7 +291,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
                   <td className="px-[19px] py-3">
                     <div className="flex gap-1">
                       <button
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-white"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-foreground"
                         onClick={() => preview(p)}
                         aria-label={pt("preview", "Preview")}
                         title={pt("openPublic", "Open on the public site")}
@@ -299,7 +299,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
                         <Icon name="eye" className="h-3.5 w-3.5" />
                       </button>
                       <button
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-white"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-foreground"
                         onClick={() => openEdit(p)}
                         aria-label={pt("edit", "Edit")}
                       >
@@ -381,7 +381,7 @@ function ProjectForm({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-[14px]">
+      <div className="grid grid-cols-1 gap-[14px] sm:grid-cols-2">
         <Field label={pt("slug", "Slug")} hint={pt("slugHint", "lowercase, hyphens")}>
           <input className={fieldCls} value={draft.slug} onChange={(e) => setBase("slug", e.target.value)} placeholder="restaurant-management" />
         </Field>
@@ -402,10 +402,10 @@ function ProjectForm({
           </AdminSelect>
         </Field>
         <Field label={pt("highlight", "Highlight colour")}>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <input type="color" className="h-[38px] w-[44px] shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5" value={draft.accentA} onChange={(e) => setBase("accentA", e.target.value)} />
             <input type="color" className="h-[38px] w-[44px] shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5" value={draft.accentB} onChange={(e) => setBase("accentB", e.target.value)} />
-            <input className={fieldCls} value={draft.span} onChange={(e) => setBase("span", e.target.value)} placeholder="span class" />
+            <input className={`${fieldCls} min-w-0 flex-1 basis-[12rem]`} value={draft.span} onChange={(e) => setBase("span", e.target.value)} placeholder="span class" />
           </div>
         </Field>
         <div className="col-span-2 flex items-center justify-between rounded border border-border px-4 py-3">
@@ -417,14 +417,17 @@ function ProjectForm({
       <div className="rounded border border-border p-4">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted">{pt("caseStudy", "Case study")}</span>
-          <div className="flex gap-0.5">
+          <div role="tablist" aria-label={pt("languageTabs", "Project languages")} className="relative isolate grid grid-cols-3 rounded-lg bg-secondary p-1">
+            <span aria-hidden="true" className="admin-tab-indicator" style={{ width: "calc((100% - .5rem) / 3)", translate: `${LOCALES.indexOf(draft.locale) * 100}% 0` }} />
             {LOCALES.map((loc) => (
               <button
                 key={loc}
+                type="button"
+                role="tab"
+                aria-selected={draft.locale === loc}
+                data-state={draft.locale === loc ? "active" : "inactive"}
                 onClick={() => setDraft((d) => ({ ...d, locale: loc }))}
-                className={`rounded border-0 px-2.5 py-1 text-[10px] ${
-                  draft.locale === loc ? "bg-accent/15 text-accent-soft" : "bg-transparent text-muted hover:text-white"
-                }`}
+                className="relative z-10 rounded-md px-2 py-2 text-[11px] text-muted data-[state=active]:text-foreground"
               >
                 {locLabels[loc]}
               </button>

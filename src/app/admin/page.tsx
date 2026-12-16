@@ -24,10 +24,11 @@ import Finance from "@/components/admin/sections/Finance";
 import Freelancers from "@/components/admin/sections/Freelancers";
 import Campaigns from "@/components/admin/sections/Campaigns";
 import ClientProjects from "@/components/admin/sections/ClientProjects";
+import Proposals from "@/components/admin/sections/Proposals";
 
 const adminSections: AdminSection[] = [
   "dashboard", "projects", "case-studies", "services", "insights", "media", "messages","requests","search","notifications",
-  "leads", "client-projects", "finance", "freelancers", "campaigns", "website", "navigation",
+  "leads", "client-projects", "proposals", "finance", "freelancers", "campaigns", "website", "navigation",
   "seo", "users", "settings",
 ];
 
@@ -91,6 +92,7 @@ function AdminPageContent() {
       {active === "services" && <Services />}
       {active === "insights" && <Insights />}
       {active === "client-projects" && <ClientProjects />}
+      {active === "proposals" && <Proposals />}
       {active === "finance" && <Finance />}
       {active === "freelancers" && <Freelancers />}
       {active === "campaigns" && <Campaigns />}

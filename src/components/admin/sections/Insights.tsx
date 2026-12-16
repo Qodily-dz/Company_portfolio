@@ -262,12 +262,17 @@ function InsightsEditor({
         </Field>
       </div>
 
-      <div className="flex gap-0.5">
+      <div role="tablist" aria-label={it("languageTabs", "Article languages")} className="relative isolate grid w-full max-w-md grid-cols-3 rounded-lg bg-secondary p-1">
+        <span aria-hidden="true" className="admin-tab-indicator" style={{ width: "calc((100% - .5rem) / 3)", translate: `${LOCALES.indexOf(draft.locale) * 100}% 0` }} />
         {LOCALES.map((loc) => (
           <button
             key={loc}
+            type="button"
+            role="tab"
+            aria-selected={draft.locale === loc}
+            data-state={draft.locale === loc ? "active" : "inactive"}
             onClick={() => update((d) => ({ ...d, locale: loc }))}
-            className={`rounded border-0 px-2.5 py-1 text-[10px] ${draft.locale === loc ? "bg-accent/15 text-accent-soft" : "bg-transparent text-muted hover:text-white"}`}
+            className="relative z-10 rounded-md px-3 py-2 text-[11px] text-muted data-[state=active]:text-foreground"
           >
             {locLabels[loc]}
           </button>
