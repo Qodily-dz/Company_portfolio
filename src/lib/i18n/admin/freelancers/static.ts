@@ -6,6 +6,11 @@ const labels: Record<Locale, Record<string,string>> = {
 };
 for (const locale of ["en", "fr", "ar"] as const) Object.assign(labels[locale], {
   noAvailability: locale === "fr" ? "Aucune note de disponibilité." : locale === "ar" ? "لا توجد ملاحظات عن التوفر." : "No availability notes recorded.",
-  assignmentProgress: locale === "fr" ? "Missions et progression des livraisons." : locale === "ar" ? "التعيينات وتقدم التسليم." : "Assignments and delivery progress."
+  assignmentProgress: locale === "fr" ? "Missions et progression des livraisons." : locale === "ar" ? "التعيينات وتقدم التسليم." : "Assignments and delivery progress.",
+  statusACTIVE: locale === "fr" ? "Actif" : locale === "ar" ? "نشط" : "Active",
+  statusINACTIVE: locale === "fr" ? "Inactif" : locale === "ar" ? "غير نشط" : "Inactive",
+  statusPAID: locale === "fr" ? "Payé" : locale === "ar" ? "مدفوعة" : "Paid",
+  statusVOIDED: locale === "fr" ? "Annulé" : locale === "ar" ? "ملغاة" : "Voided",
+  statusPLANNED: locale === "fr" ? "Prévu" : locale === "ar" ? "مجدولة" : "Planned"
 });
 export default labels;
