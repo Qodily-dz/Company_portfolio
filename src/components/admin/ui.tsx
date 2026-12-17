@@ -4,6 +4,7 @@ import { type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 import { Button as CoreButton, type ButtonProps as CoreButtonProps } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/switch";
 
 /* ── Icons ──────────────────────────────────────────── */
 
@@ -193,25 +194,13 @@ export function Toggle({
   label?: string;
 }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
+    <Switch
+      checked={checked}
       aria-label={label}
       dir="ltr"
-      className={`admin-toggle inline-flex shrink-0 items-center justify-start overflow-hidden rounded-full border-0 p-0.5 transition-colors ${
-        checked ? "bg-accent" : "bg-white/[.16]"
-      }`}
-      style={{ width: 29, height: 17, boxSizing: "border-box" }}
-      onClick={() => onChange(!checked)}
-    >
-      <span
-        className={`admin-toggle-thumb block shrink-0 rounded-full bg-muted transition-transform ${
-          checked ? "bg-white" : ""
-        }`}
-        style={{ width: 13, height: 13, transform: `translateX(${checked ? 12 : 0}px)` }}
-      />
-    </button>
+      onCheckedChange={onChange}
+      className="admin-toggle"
+    />
   );
 }
 

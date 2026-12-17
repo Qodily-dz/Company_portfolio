@@ -14,3 +14,4 @@ export { Select } from "./Select";
 export { FormField } from "./FormField";
 export { Divider } from "./Divider";
 export { Tooltip, TooltipProvider } from "./Tooltip";
+export { Switch } from "./switch";
