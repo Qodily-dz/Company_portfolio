@@ -78,7 +78,7 @@ const checks = [
   {
     name: "user creation exposes every supported role",
     file: "src/components/admin/sections/Users.tsx",
-    test: (text) => text.includes("<select") && ["FOUNDER", "ADMIN", "EDITOR", "FREELANCER"].every((role) => text.includes(`value=\"${role}\"`)),
+    test: (text) => text.includes("<AdminSelect") && ["FOUNDER", "ADMIN", "EDITOR", "FREELANCER"].every((role) => text.includes(`value=\"${role}\"`)),
   },
   {
     name: "admin language selector uses the shared Radix select",

@@ -1,6 +1,7 @@
 "use client";
 import {confirmHold} from "../Motion";
 import { Pencil, Trash2 } from "lucide-react";
+import {AdminSelect} from "@/components/ui/Select";
 
 import { useEffect, useState } from "react";
 import { adminApi, ApiError, useAdminUser, type AdminUserRecord } from "../api";
@@ -227,7 +228,7 @@ export default function Users() {
           />
         </Field>
         <Field label={ut("role", "Role")}>
-          <select
+          <AdminSelect
             className={fieldCls}
             value={draft.role}
             onChange={(e) => setDraft((d) => ({ ...d, role: e.target.value as Role }))}
@@ -236,7 +237,7 @@ export default function Users() {
             <option value="ADMIN">{ut("roleAdmin", "Admin — full operational access")}</option>
             <option value="FOUNDER">{ut("roleFounder", "Founder — complete access")}</option>
             <option value="FREELANCER">{ut("roleFreelancer", "Freelancer — reserved for future portal access")}</option>
-          </select>
+          </AdminSelect>
         </Field>
         <Field
           label={editing ? ut("newPassword", "New password") : ut("password", "Password")}
