@@ -75,6 +75,11 @@ const checks = [
     file: "server/src/routes/team.ts",
     test: (text) => text.includes("while (!closed && Date.now() < deadline)") && !text.includes("const listeners = new Map"),
   },
+  {
+    name: "user creation exposes every supported role",
+    file: "src/components/admin/sections/Users.tsx",
+    test: (text) => text.includes("<select") && ["FOUNDER", "ADMIN", "EDITOR", "FREELANCER"].every((role) => text.includes(`value=\"${role}\"`)),
+  },
 ];
 
 for (const check of checks) {
