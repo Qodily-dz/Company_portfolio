@@ -11,6 +11,7 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { NotificationBell, WorkspaceSearch, useUnreadMessages } from "./WorkspaceTools";
 import { Icon } from "./ui";
 import { AdminSelect } from "@/components/ui/Select";
+import { ToastProvider } from "./Toast";
 import { getAdminLocale, adminLocaleNames, adminVocabulary, type AdminLocale } from "@/lib/i18n/admin";
 
 const navGroups = [
@@ -151,7 +152,7 @@ export function AdminShell({
   }
 
   return (
-    <div className={`admin-shell relative isolate flex min-h-screen bg-background text-foreground ${collapsed ? "admin-collapsed" : ""}`}>
+    <ToastProvider><div className={`admin-shell relative isolate flex min-h-screen bg-background text-foreground ${collapsed ? "admin-collapsed" : ""}`}>
       <a href="#admin-main" className="admin-skip-link">
         {copy.skipToContent}
       </a>
@@ -415,7 +416,7 @@ export function AdminShell({
 
         <main id="admin-main" tabIndex={-1} className="mx-auto w-full max-w-none px-4 py-6 sm:px-6 md:px-8 md:py-8 flex-1">{children}</main>
       </div>
-    </div>
+    </div></ToastProvider>
   );
 }
 

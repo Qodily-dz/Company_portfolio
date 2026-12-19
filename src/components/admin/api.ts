@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import { emitAdminToast } from "./Toast";
 
 export type AdminUser = {
   id: string;
@@ -525,9 +526,15 @@ function doFetch<T>(path: string, options: { method?: string; body?: unknown; si
         storeSession(null, null);
         evictAll();
       }
+      emitAdminToast({ kind: "error", message: msg });
       throw new ApiError(msg);
     }
     return payload as T;
+  }).catch((error) => {
+    if (error?.name === "AbortError") throw error;
+    if (error instanceof ApiError) throw error;
+    emitAdminToast({ kind: "connection", message: "The dashboard could not reach the API." });
+    throw error;
   });
 }
 
@@ -579,6 +586,7 @@ async function request<T>(
 
   const result = await doFetch<T>(path, options);
   evictPrefix(path);
+  emitAdminToast({ kind: "success" });
   return result;
 }
 

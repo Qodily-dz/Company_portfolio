@@ -90,6 +90,16 @@ const checks = [
     file: "src/components/ui/Select.tsx",
     test: (text) => text.includes("z-[200]") && text.includes("Primitive.Portal") && text.includes("Primitive.Content"),
   },
+  {
+    name: "admin operations expose shared toast feedback",
+    file: "src/components/admin/api.ts",
+    test: (text) => text.includes("emitAdminToast({ kind: \"error\"") && text.includes("emitAdminToast({ kind: \"connection\"") && text.includes("emitAdminToast({ kind: \"success\""),
+  },
+  {
+    name: "toast viewport is mounted above dashboard content",
+    file: "src/components/admin/AdminShell.tsx",
+    test: (text) => text.includes('import { ToastProvider } from "./Toast"') && text.includes("<ToastProvider>"),
+  },
 ];
 
 for (const check of checks) {
