@@ -85,6 +85,11 @@ const checks = [
     file: "src/components/admin/AdminShell.tsx",
     test: (text) => text.includes('import { AdminSelect } from "@/components/ui/Select"') && text.includes("<AdminSelect id=\"admin-language\""),
   },
+  {
+    name: "select menus stay above drawer overlays",
+    file: "src/components/ui/Select.tsx",
+    test: (text) => text.includes("z-[200]") && text.includes("Primitive.Portal") && text.includes("Primitive.Content"),
+  },
 ];
 
 for (const check of checks) {
