@@ -3,6 +3,7 @@ import {confirmHold} from "../Motion";
 import {AdminSelect} from "@/components/ui/Select";
 
 import { useEffect, useMemo, useState } from "react";
+import { Grid2X2, List, Search } from "lucide-react";
 import { adminApi, ApiError, type ProjectRecord, type GalleryImage, type ProjectTranslation } from "../api";
 import {
   Button,
@@ -115,6 +116,9 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | Draft["status"]>("ALL");
+  const [view, setView] = useState<"cards" | "table">("cards");
 
   async function load() {
     try {
@@ -148,6 +152,24 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
     }
     return map;
   }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    if (!rows) return [];
+    const needle = query.trim().toLowerCase();
+    return rows.filter((project) => {
+      const name = project.translations?.en?.title || project.slug;
+      const matchesStatus = statusFilter === "ALL" || project.status === statusFilter;
+      const matchesQuery = !needle || [name, project.slug, project.client, project.translations?.en?.category].some((value) => (value || "").toLowerCase().includes(needle));
+      return matchesStatus && matchesQuery;
+    });
+  }, [query, rows, statusFilter]);
+
+  const statusCounts = useMemo(() => ({
+    all: rows?.length || 0,
+    published: rows?.filter((project) => project.status === "PUBLISHED").length || 0,
+    progress: rows?.filter((project) => project.status === "IN_PROGRESS").length || 0,
+    draft: rows?.filter((project) => project.status === "DRAFT").length || 0,
+  }), [rows]);
 
   function openCreate() {
     setEditingId(null);
@@ -209,6 +231,10 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
     window.open(`${window.location.origin}/en/work/${p.slug}`, "_blank", "noopener");
   }
 
+  function statusLabel(status: ProjectRecord["status"]) {
+    return pt(status === "IN_PROGRESS" ? "inProgress" : status.toLowerCase(), status.replaceAll("_", " "));
+  }
+
   async function toggleFeatured(p: ProjectRecord, next: boolean) {
     try {
       await adminApi.projectSetFeatured(p.id, next);
@@ -256,15 +282,25 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
         </SectionCard>
       ) : (
         <SectionCard
-          title={`${rows.length} ${rows.length === 1 ? pt("record", "record") : pt("records", "records")}`}
+          title={`${filteredRows.length} ${filteredRows.length === 1 ? pt("record", "record") : pt("records", "records")}`}
           action={
-            <button className="border-0 bg-transparent text-[11px] text-muted hover:text-foreground" onClick={load}>
-              {pt("refresh", "Refresh")}
+            <button className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:border-accent/50 hover:text-foreground" onClick={load}>
+              <Icon name="refresh" className="h-3.5 w-3.5" />{pt("refresh", "Refresh")}
             </button>
           }
         >
-          <TableShell headers={[pt("project", "Project"), pt("client", "Client"), pt("status", "Status"), pt("featured", "Featured"), pt("cases", "Cases"), pt("edited", "Edited")]}>
-            {rows.map((p) => {
+          <div className="border-b border-border bg-secondary/45 p-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-muted focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/15"><Search size={14} aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={pt("search", "Search projects…")} aria-label={pt("search", "Search projects…")} className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-more" /></label>
+              <div className="flex flex-wrap items-center gap-2">
+                <AdminSelect className={`${fieldCls} h-9 min-w-[135px] py-2`} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)} aria-label={pt("filterStatus", "Filter by status")}><option value="ALL">{pt("allStatuses", "All statuses")}</option><option value="PUBLISHED">{pt("published", "Published")}</option><option value="IN_PROGRESS">{pt("inProgress", "In progress")}</option><option value="DRAFT">{pt("draft", "Draft")}</option></AdminSelect>
+                <div className="flex rounded-lg border border-border bg-surface p-1" role="group" aria-label={pt("view", "View") }><button type="button" onClick={() => setView("cards")} aria-label={pt("cards", "Card view")} className={`rounded-md p-1.5 ${view === "cards" ? "bg-accent-dim text-accent-soft" : "text-muted hover:text-foreground"}`}><Grid2X2 size={15} /></button><button type="button" onClick={() => setView("table")} aria-label={pt("table", "Table view")} className={`rounded-md p-1.5 ${view === "table" ? "bg-accent-dim text-accent-soft" : "text-muted hover:text-foreground"}`}><List size={15} /></button></div>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-muted"><span className="rounded-full bg-surface px-2.5 py-1">{statusCounts.all} {pt("total", "total")}</span><span className="rounded-full bg-success/10 px-2.5 py-1 text-success">{statusCounts.published} {pt("published", "published")}</span><span className="rounded-full bg-warning/10 px-2.5 py-1 text-warning">{statusCounts.progress} {pt("inProgress", "in progress")}</span><span className="rounded-full bg-surface-elevated px-2.5 py-1">{statusCounts.draft} {pt("draft", "draft")}</span></div>
+          </div>
+          {filteredRows.length === 0 ? <EmptyState icon="search" title={pt("noMatching", "No matching projects")} body={pt("tryDifferent", "Try a different search or status filter.")} /> : view === "cards" ? <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">{filteredRows.map((p) => <ProjectCard key={p.id} project={p} completion={completeness.get(p.id) ?? 0} statusLabel={statusLabel} translate={pt} onEdit={() => openEdit(p)} onPreview={() => preview(p)} onDelete={() => void remove(p)} onFeatured={(value) => void toggleFeatured(p, value)} />)}</div> : <TableShell headers={[pt("project", "Project"), pt("client", "Client"), pt("status", "Status"), pt("featured", "Featured"), pt("cases", "Cases"), pt("edited", "Edited"), pt("actions", "Actions")]}>
+            {filteredRows.map((p) => {
               const name = p.translations?.en?.title || p.slug;
               return (
                 <tr key={p.id} className="border-b border-border/60 last:border-0 hover:bg-white/[.02]">
@@ -276,7 +312,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
                   </td>
                   <td className="px-[19px] py-3 text-[12px] text-muted">{p.client || "—"}</td>
                   <td className="px-[19px] py-3">
-                    <StatusBadge tone={statusTone[p.status]}>{p.status}</StatusBadge>
+                    <StatusBadge tone={statusTone[p.status]}>{statusLabel(p.status)}</StatusBadge>
                   </td>
                   <td className="px-[19px] py-3">
                     <Toggle checked={p.featured} onChange={(v) => toggleFeatured(p, v)} />
@@ -317,7 +353,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
                 </tr>
               );
             })}
-          </TableShell>
+          </TableShell>}
         </SectionCard>
       )}
 
@@ -532,4 +568,15 @@ function ProjectForm({
       </div>
     </>
   );
+}
+
+function ProjectCard({ project, completion, statusLabel, translate, onEdit, onPreview, onDelete, onFeatured }: { project: ProjectRecord; completion: number; statusLabel: (status: ProjectRecord["status"]) => string; translate: (key: string, fallback: string) => string; onEdit: () => void; onPreview: () => void; onDelete: () => void; onFeatured: (value: boolean) => void }) {
+  const name = project.translations?.en?.title || project.slug;
+  return <article className="group relative overflow-hidden rounded-2xl border border-border bg-surface p-4 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-[0_16px_34px_rgba(0,0,0,.12)] motion-reduce:transform-none">
+    <div className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${project.accentA || "#29238C"}, ${project.accentB || "#fbbf24"})` }} aria-hidden="true" />
+    <div className="flex items-start justify-between gap-3 pt-1"><div className="min-w-0"><button type="button" onClick={onEdit} className="block max-w-full text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft"><span className="block truncate text-sm font-semibold text-foreground">{name}</span><span className="mt-1 block truncate text-[10px] text-muted-more">/{project.slug}</span></button></div><StatusBadge tone={statusTone[project.status]}>{statusLabel(project.status)}</StatusBadge></div>
+    <div className="mt-4 flex flex-wrap items-center gap-2 text-[10px] text-muted"><span className="rounded-full bg-secondary px-2 py-1">{project.client || translate("noClient", "No client")}</span>{project.translations?.en?.category && <span className="rounded-full bg-secondary px-2 py-1">{project.translations.en.category}</span>}</div>
+    <div className="mt-5"><div className="mb-1.5 flex items-center justify-between text-[10px] text-muted"><span>{translate("contentReadiness", "Content readiness")}</span><strong className="tabular-nums text-foreground">{completion}%</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-accent-soft transition-[width] duration-300" style={{ width: `${completion}%` }} /></div></div>
+    <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-3"><label className="flex items-center gap-2 text-[10px] text-muted"><Toggle checked={project.featured} onChange={onFeatured} label={translate("featureRail", "Feature on highlights rail")} />{translate("featured", "Featured")}</label><div className="flex items-center gap-1"><button type="button" onClick={onPreview} className="admin-action-button h-8 w-8" aria-label={translate("preview", "Preview")} title={translate("openPublic", "Open on the public site")}><Icon name="eye" className="h-3.5 w-3.5" /></button><button type="button" onClick={onEdit} className="admin-action-button h-8 w-8" aria-label={translate("edit", "Edit")} title={translate("edit", "Edit")}><Icon name="settings" className="h-3.5 w-3.5" /></button><button type="button" onClick={onDelete} className="admin-action-button h-8 w-8 text-error hover:bg-error/10" aria-label={translate("delete", "Delete")} title={translate("delete", "Delete")}><Icon name="trash" className="h-3.5 w-3.5" /></button></div></div>
+  </article>;
 }
