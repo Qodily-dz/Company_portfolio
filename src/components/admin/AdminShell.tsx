@@ -57,6 +57,7 @@ export function AdminShell({
   newContacts,
   user,
   onLogout,
+  navigationPending = false,
   children,
 }: {
   active: AdminSection;
@@ -66,6 +67,7 @@ export function AdminShell({
   newContacts?: number;
   user: AdminUser | null;
   onLogout: () => void;
+  navigationPending?: boolean;
   children: ReactNode;
 }) {
   const [theme, setTheme] = useState<"dark" | "light">(() => {
@@ -351,7 +353,8 @@ export function AdminShell({
       {/* Main Content Area */}
       <div className="min-w-0 flex-1 flex flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-[100] isolate flex h-[50px] items-center justify-between border-b border-border bg-background px-4 md:px-6 gap-3 md:gap-5 shadow-[0_1px_0_var(--color-border)]">
+        <header className="sticky top-0 z-[100] isolate flex h-[50px] items-center justify-between border-b border-border bg-background/98 px-4 md:px-6 gap-3 md:gap-5 shadow-[0_1px_0_var(--color-border)] backdrop-blur-xl">
+          {navigationPending && <span className="admin-navigation-progress" aria-hidden="true" />}
           <div className="flex items-center gap-3 text-[13px]">
             <button
               type="button"

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 type CardProps = React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean };
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(({ className, interactive = false, ...props }, ref) => (
-  <div ref={ref} className={cn("rounded-xl border border-border bg-surface text-foreground shadow-[0_1px_1.5px_rgba(10,10,10,.1)]", interactive && "transition-colors duration-200 hover:border-border-strong hover:bg-surface-elevated", className)} {...props} />
+  <div ref={ref} className={cn("admin-card rounded-xl border border-border bg-surface text-foreground shadow-[0_1px_1.5px_rgba(10,10,10,.1)]", interactive && "transition-colors duration-200 hover:border-border-strong hover:bg-surface-elevated", className)} {...props} />
 ));
 Card.displayName = "Card";
 

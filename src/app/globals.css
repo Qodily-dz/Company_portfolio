@@ -1465,6 +1465,78 @@ body {
 
   .admin-shell {
     background-color: var(--color-background);
+    scrollbar-gutter: stable;
+    background-image: radial-gradient(circle at 8% -12%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 34rem), radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--color-warning) 5%, transparent), transparent 28rem);
+  }
+
+  .admin-navigation-progress {
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1px;
+    height: 2px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    pointer-events: none;
+  }
+
+  .admin-navigation-progress::after {
+    content: "";
+    display: block;
+    width: 38%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-accent);
+    animation: admin-navigation-progress 900ms cubic-bezier(.2,.7,.2,1) infinite;
+  }
+
+  .admin-shell .admin-card,
+  .admin-shell .admin-section-card {
+    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .admin-shell .admin-card:hover,
+  .admin-shell .admin-section-card:hover {
+    border-color: color-mix(in srgb, var(--color-border-strong) 74%, var(--color-border));
+    box-shadow: 0 14px 34px color-mix(in srgb, #000 9%, transparent), 0 1px 2px color-mix(in srgb, #000 10%, transparent);
+  }
+
+  .admin-shell .admin-metric-primary {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .admin-shell .admin-metric-primary::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: -3rem;
+    inset-block-start: -4rem;
+    z-index: -1;
+    width: 12rem;
+    height: 12rem;
+    border: 1px solid color-mix(in srgb, var(--color-accent-soft) 24%, transparent);
+    border-radius: 999px;
+    box-shadow: 0 0 0 1.5rem color-mix(in srgb, var(--color-accent-soft) 7%, transparent), 0 0 0 3rem color-mix(in srgb, var(--color-accent-soft) 4%, transparent);
+    pointer-events: none;
+  }
+
+  .admin-shell .admin-current {
+    position: relative;
+  }
+
+  .admin-shell .admin-current::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block: 0.4rem;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--color-accent-soft);
+  }
+
+  @keyframes admin-navigation-progress {
+    from { transform: translateX(-120%); }
+    to { transform: translateX(360%); }
   }
 
   /* Keep data tables aligned with the document direction. A few legacy table
@@ -1579,6 +1651,10 @@ body {
     box-shadow: none;
   }
 
+  html[data-theme="light"] .admin-shell {
+    background-image: radial-gradient(circle at 8% -12%, rgba(41, 35, 140, .08), transparent 34rem), radial-gradient(circle at 92% 8%, rgba(251, 191, 36, .08), transparent 28rem);
+  }
+
   html[data-theme="light"] .admin-shell header {
     background: #f7f7f7;
     box-shadow: 0 1px 0 rgba(10, 10, 10, 0.08);
@@ -1650,4 +1726,10 @@ body {
   .admin-skeleton {animation:admin-skeleton-pulse 1.4s ease-in-out infinite alternate}
   @keyframes admin-skeleton-pulse {to{opacity:.45}}
   html:has(.admin-shell)::view-transition-old(root),html:has(.admin-shell)::view-transition-new(root){animation:none;mix-blend-mode:normal}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .admin-navigation-progress::after { animation: none; width: 100%; }
+  .admin-shell .admin-card,
+  .admin-shell .admin-section-card { transition: none; }
 }

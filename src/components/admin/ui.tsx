@@ -144,7 +144,7 @@ export function SectionCard({
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-surface shadow-[0_1px_1.5px_rgba(10,10,10,.1)]",
+        "admin-section-card overflow-hidden rounded-xl border border-border bg-surface shadow-[0_1px_1.5px_rgba(10,10,10,.1)]",
         className
       )}
     >
@@ -281,7 +281,7 @@ export function MetricStrip({
     muted: "border-border text-muted",
   };
   return (
-    <div className="admin-metric-strip grid grid-cols-2 gap-4 lg:grid-cols-[minmax(0,1.45fr)_repeat(2,minmax(0,1fr))] lg:grid-rows-2">
+    <div className="admin-metric-strip grid grid-cols-2 gap-4 lg:grid-cols-[minmax(0,1.45fr)_repeat(2,minmax(0,1fr))] lg:grid-rows-2" aria-label="Workspace metrics">
       {items.map((item) => (
         <div key={item.label} className={cn("flex min-w-0 items-start justify-between gap-3 p-4 md:p-5", item.featured && "admin-metric-primary col-span-2 row-span-2 flex-col justify-between lg:col-span-1 md:p-6")}>
           <div className="min-w-0">

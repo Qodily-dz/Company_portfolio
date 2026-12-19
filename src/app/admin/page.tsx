@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { LoginScreen } from "@/components/admin/LoginScreen";
@@ -47,6 +47,7 @@ function AdminPageContent() {
   });
   const [collapsed, setCollapsed] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
   const [newContacts, setNewContacts] = useState<number | undefined>(undefined);
+  const [isNavigating, startNavigation] = useTransition();
 
   const querySection = searchParams.get("section");
   const active = isAdminSection(querySection) ? querySection : activeState;
@@ -64,7 +65,7 @@ function AdminPageContent() {
     setActiveState(section);
     const params = new URLSearchParams(searchParams.toString());
     params.delete("find"); params.delete("q"); params.set("section", section);
-    router.replace(`/admin?${params.toString()}`);
+    startNavigation(() => router.replace(`/admin?${params.toString()}`));
   }
 
   async function logout() {
@@ -85,6 +86,7 @@ function AdminPageContent() {
       newContacts={newContacts}
       user={user}
       onLogout={logout}
+      navigationPending={isNavigating}
     >
       <div key={active+":"+searchParams.toString()}>{active === "dashboard" && <Overview />}
       {active === "projects" && <Projects mode="projects" />}
