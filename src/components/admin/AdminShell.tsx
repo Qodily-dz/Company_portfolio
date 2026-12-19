@@ -379,7 +379,7 @@ export function AdminShell({
             <button
               type="button"
               onClick={toggleTheme}
-              className="hidden h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:border-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent-soft min-[420px]:inline-flex"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-muted transition-colors hover:border-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent-soft"
               aria-label={theme === "dark" ? copy.switchLightMode : copy.switchDarkMode}
               title={theme === "dark" ? copy.switchLightMode : copy.switchDarkMode}
             >
