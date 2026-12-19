@@ -17,6 +17,8 @@ import publicGrowth from "./routes/public/growth.js";
 import publicLab from "./routes/public/lab.js";
 import publicContact from "./routes/public/contact.js";
 import publicSite from "./routes/public/site.js";
+import health from "./routes/health.js";
+import { pingDatabase } from "./routes/health.js";
 
 import adminAuth from "./routes/admin/auth.js";
 import adminDashboard from "./routes/admin/dashboard.js";
@@ -101,6 +103,16 @@ app.get("/", (_req, res) => {
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
+app.use("/api/health", health);
+
+// Keep the database connection path exercised while Railway keeps the API
+// process alive. The scheduled workflow is the wake-up mechanism; this timer
+// is a second line of defense when the service remains running.
+const DB_KEEPALIVE_INTERVAL_MS = 12 * 60 * 60 * 1000;
+const keepaliveTimer = setInterval(() => {
+  void pingDatabase();
+}, DB_KEEPALIVE_INTERVAL_MS);
+keepaliveTimer.unref();
 
 // ── Public API ──────────────────────────────────────
 app.use("/api/projects", publicProjects);

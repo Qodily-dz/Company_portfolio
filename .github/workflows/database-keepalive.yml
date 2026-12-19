@@ -1,0 +1,13 @@
+name: Database keepalive
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake API and verify database connectivity
+        run: curl --fail-with-body --retry 3 --retry-delay 5 --max-time 30 https://api-production-3b094457.up.railway.app/api/health/db
