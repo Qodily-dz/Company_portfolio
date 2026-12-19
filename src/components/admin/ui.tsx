@@ -79,9 +79,10 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-2 flex flex-col items-start gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
-      <div>
-        <div className="mb-2 text-[11px] font-medium text-muted">
+    <div className="admin-page-header mb-2 flex flex-col items-start gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
+      <div className="min-w-0">
+        <div className="admin-page-eyebrow mb-2 flex items-center gap-2 text-[11px] font-medium text-muted">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-soft" aria-hidden="true" />
           {eyebrow}
         </div>
         <h1 className="text-2xl font-semibold leading-tight tracking-[-0.03em] text-foreground">
@@ -148,7 +149,7 @@ export function SectionCard({
         className
       )}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
+      <div className="flex items-start justify-between gap-4 border-b border-border px-4 py-5 sm:px-6">
         <div className="min-w-0">
           <h2 className="text-base font-semibold tracking-[-0.02em] text-foreground">
             {title}

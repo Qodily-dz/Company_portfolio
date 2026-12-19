@@ -1534,6 +1534,27 @@ body {
     background: var(--color-accent-soft);
   }
 
+  .admin-page-header {
+    position: relative;
+    padding-block-end: 0.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .admin-page-header {
+      padding-block-end: 0.75rem;
+    }
+
+    .admin-page-header::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 1px;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 65%, transparent), color-mix(in srgb, var(--color-border) 70%, transparent) 28%, transparent 80%);
+      pointer-events: none;
+    }
+  }
+
   @keyframes admin-navigation-progress {
     from { transform: translateX(-120%); }
     to { transform: translateX(360%); }
