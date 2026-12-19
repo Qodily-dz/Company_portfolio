@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, Eye, Save } from "lucide-react";
+import { ArrowLeft, Check, Save } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminShell } from "../AdminShell";
@@ -10,7 +10,7 @@ import { useAdminUser } from "../api";
 import { getAdminPageCopy } from "@/lib/i18n/admin/index";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
 import { AdminSelect } from "@/components/ui/Select";
-import { Button, Field, Loading, PageHeader, SectionCard, fieldCls } from "../ui";
+import { Button, Field, PageHeader, SectionCard, fieldCls } from "../ui";
 
 const locales = ["en", "fr", "ar"] as const;
 type Locale = typeof locales[number];

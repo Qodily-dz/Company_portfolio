@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
+import { JSON_BODY_LIMIT } from "./lib/attachmentLimits.js";
 
 import { team } from "./routes/team.js";
 import { authMiddleware, adminOnly } from "./middleware/auth.js";
@@ -82,7 +83,9 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json({ limit: "12mb" }));
+// Team attachments are sent as base64 JSON, which adds roughly 33% overhead
+// to the binary size. Keep the documented 10 MB file limit usable on the wire.
+app.use(express.json({ limit: JSON_BODY_LIMIT }));
 app.use(cookieParser());
 
 // ── Root & Health ───────────────────────────────────

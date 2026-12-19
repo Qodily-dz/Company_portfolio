@@ -158,7 +158,7 @@ export default function Insights() {
         {!rows ? (
           <EmptyState icon="article" title={it("loadError", "Couldn’t load articles")} body={it("tryAgain", "Try again in a moment.")} />
         ) : rows.length === 0 ? (
-          <EmptyState icon="article" title={it("noArticles", "No articles yet")} body={it("publishFirst", "Publish your first insight.")} />
+          <EmptyState icon="article" title={it("noArticles", "No articles yet")} body={it("publishFirst", "Publish your first insight.")} action={<Button onClick={() => { setEditingId(null); setDraft(blankDraft()); }}><Icon name="plus" />{it("newArticle", "New article")}</Button>} />
         ) : (
           <TableShell headers={[it("article", "Article"), it("category", "Category"), it("status", "Status"), ""]}>
             {rows.map((a) => (

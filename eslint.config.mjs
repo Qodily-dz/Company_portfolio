@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     ".ua/**",
+    // Repository-local agent skills are tooling, not application source.
+    ".agents/**",
     // Separate Express backend project with its own package.json.
     "server/**",
   ]),

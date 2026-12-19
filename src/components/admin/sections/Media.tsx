@@ -130,7 +130,7 @@ export default function Media() {
         {!rows ? (
           <EmptyState icon="image" title={mt("loadError", "Couldn’t load media")} body={mt("tryAgain", "Try again in a moment.")} />
         ) : rows.length === 0 ? (
-          <EmptyState icon="image" title={mt("empty", "The library is empty")} body={mt("emptyBody", "Add the files you use across projects and content.")} />
+          <EmptyState icon="image" title={mt("empty", "The library is empty")} body={mt("emptyBody", "Add the files you use across projects and content.")} action={<Button onClick={() => setShowAdd(true)}><Icon name="plus" />{mt("addAsset", "Add asset")}</Button>} />
         ) : (
           <div className="grid grid-cols-1 gap-4 p-[19px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {rows.map((m) => (

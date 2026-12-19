@@ -9,4 +9,5 @@ const extras: Record<Locale, Record<string,string>> = {
   fr: { chartTitle:"Revenus et dépenses", today:"Aujourd’hui", week:"Cette semaine", month:"Ce mois-ci", chartPeriod:"Période du graphique", loading:"Chargement des finances…", directionINCOME:"Revenu", directionEXPENSE:"Dépense", directionREFUND:"Remboursement", statusSETTLED:"Réglé", statusPENDING:"En attente", statusPLANNED:"Prévu", statusVOIDED:"Annulé" },
   ar: { chartTitle:"الإيرادات والمصروفات", today:"اليوم", week:"هذا الأسبوع", month:"هذا الشهر", chartPeriod:"فترة المخطط", loading:"جارٍ تحميل المالية…", directionINCOME:"إيراد", directionEXPENSE:"مصروف", directionREFUND:"استرداد", statusSETTLED:"مسدد", statusPENDING:"قيد الانتظار", statusPLANNED:"مجدول", statusVOIDED:"ملغى" },
 };
-export default { en: { ...labels.en, ...extras.en }, fr: { ...labels.fr, ...extras.fr }, ar: { ...labels.ar, ...extras.ar } };
+const financeCopy = { en: { ...labels.en, ...extras.en }, fr: { ...labels.fr, ...extras.fr }, ar: { ...labels.ar, ...extras.ar } };
+export default financeCopy;

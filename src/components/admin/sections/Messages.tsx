@@ -12,7 +12,6 @@ import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
 const statuses: ContactRecord["status"][] = ["NEW", "CONTACTED", "IN_DISCUSSION", "CLOSED"];
 const statusTone: Record<ContactRecord["status"], "amber" | "gray" | "blue" | "green"> = { NEW: "amber", CONTACTED: "gray", IN_DISCUSSION: "blue", CLOSED: "green" };
 
-function initials(name: string) { return name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "??"; }
 function formatTime(value: string) { return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(value)); }
 
 export default function Messages() {

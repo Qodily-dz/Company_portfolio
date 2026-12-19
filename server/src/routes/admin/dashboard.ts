@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import { supabase } from "../../lib/supabase.js";
+import { calculateOutstandingClientBalances } from "../../lib/dashboardMetrics.js";
 
 const router = Router();
 
@@ -11,22 +12,28 @@ router.get("/", async (_req: Request, res: Response) => {
     supabase.from("contact_requests").select("*").order("created_at", { ascending: false }).limit(5),
     supabase.from("contact_requests").select("created_at"),
     supabase.from("projects").select("*, translations:project_translations!project_translations_project_id_fkey(title, locale)").order("updated_at", { ascending: false }),
-    supabase.from("financial_transactions").select("direction, status, amount, occurred_on").eq("currency","DZD"),
-    supabase.from("client_projects").select("agreed_price, status,currency"),
+    supabase.from("financial_transactions").select("project_id, direction, status, amount, occurred_on").eq("currency","DZD"),
+    supabase.from("client_projects").select("id, agreed_price, status,currency"),
     supabase.from("payout_schedules").select("amount_dzd, percent_of_payout, status, assignment:project_freelancers(pool_share_percent, project:client_projects(agreed_price,currency))").in("status", ["PLANNED", "DUE"]),
     supabase.from("contact_requests").select("id", { count: "exact", head: true }).not("lead_stage", "in", "(CLOSED,LOST)").lte("next_follow_up_at", new Date().toISOString()),
     supabase.from("client_projects").select("id", { count: "exact", head: true }).eq("status", "BLOCKED"),
   ]);
 
+  const queryResults = [projects, articles, contacts, recentContacts, contactDates, recentProjects, transactions, clientProjects, duePayouts, followUps, blockedProjects];
+  const failedQuery = queryResults.find((result) => result.error);
+  if (failedQuery?.error) {
+    return res.status(503).json({ error: "Dashboard data is temporarily unavailable" });
+  }
+
   const newContacts = await supabase
     .from("contact_requests")
     .select("id", { count: "exact", head: true })
     .eq("status", "NEW").eq("from_contact_form",true);
+  if (newContacts.error) return res.status(503).json({ error: "Dashboard data is temporarily unavailable" });
 
   const settledTransactions = transactions.data || [];
   const collectedIncome = settledTransactions.filter((t: any) => t.direction === "INCOME" && t.status === "SETTLED").reduce((sum: number, t: any) => sum + Number(t.amount || 0), 0);
   const settledExpenses = settledTransactions.filter((t: any) => t.direction === "EXPENSE" && t.status === "SETTLED").reduce((sum: number, t: any) => sum + Number(t.amount || 0), 0);
-  const agreedValue = (clientProjects.data || []).filter((p: any) => p.status !== "CANCELLED" && p.currency==="DZD").reduce((sum: number, p: any) => sum + Number(p.agreed_price || 0), 0);
   const upcomingPayouts = (duePayouts.data || []).reduce((sum: number, payout: any) => {
     if(payout.amount_dzd!=null)return sum+Number(payout.amount_dzd);
     if(payout.assignment?.project?.currency!=="DZD")return sum;
@@ -64,7 +71,7 @@ router.get("/", async (_req: Request, res: Response) => {
         newContacts: newContacts.count || 0,
         collectedIncome,
         settledExpenses,
-        outstandingClientBalances: Math.max(0, agreedValue - collectedIncome),
+        outstandingClientBalances: calculateOutstandingClientBalances(clientProjects.data || [], settledTransactions),
         upcomingPayouts,
         followUpsDue: followUps.count || 0,
         blockedProjects: blockedProjects.count || 0,

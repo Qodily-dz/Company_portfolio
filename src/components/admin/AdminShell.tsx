@@ -152,7 +152,7 @@ export function AdminShell({
   return (
     <div className={`admin-shell relative isolate flex min-h-screen bg-background text-foreground ${collapsed ? "admin-collapsed" : ""}`}>
       <a href="#admin-main" className="admin-skip-link">
-        Skip to main content
+        {copy.skipToContent}
       </a>
       {/* Mobile backdrop */}
       {mobileNav !== "hidden" && (
@@ -190,8 +190,8 @@ export function AdminShell({
             type="button"
             onClick={toggleNavigation}
             className="inline-flex h-6 w-6 items-center justify-center rounded bg-transparent text-muted hover:text-foreground"
-            aria-label="Toggle sidebar"
-            title={compact ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={copy.toggleNav}
+            title={copy.toggleNav}
           >
             <Icon name="menu" className={compact ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} />
           </button>
@@ -215,7 +215,7 @@ export function AdminShell({
                     // Close on mobile after navigation
                     closeMobileNavigation();
                   }}
-                  title={compact ? label : undefined}
+                  title={compact ? (copy.nav[id] || label) : undefined}
                   className={`w-full flex items-center ${
                     compact ? "justify-center px-0" : "gap-2 px-2"
                   } h-8 rounded-md border-0 text-left text-[13px] transition-colors duration-150 ${
@@ -271,7 +271,7 @@ export function AdminShell({
                   onNavigate("users");
                   closeMobileNavigation();
                 }}
-                title={compact ? "Users" : undefined}
+                title={compact ? copy.nav.users : undefined}
                 className={`w-full flex items-center ${
                   compact ? "justify-center px-0" : "gap-2 px-2"
                 } h-8 rounded-md border-0 text-left text-[13px] transition-colors duration-150 ${
@@ -367,7 +367,7 @@ export function AdminShell({
           </div>
 
           <div className="flex items-center gap-3 md:gap-4">
-            <a href="/admin?section=search" className="rounded-md border border-border p-2 sm:hidden" aria-label="Search workspace"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></a><div className="hidden w-[min(240px,24vw)] sm:block"><WorkspaceSearch/></div>
+            <Link href="/admin?section=search" className="rounded-md border border-border p-2 sm:hidden" aria-label="Search workspace"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></Link><div className="hidden w-[min(240px,24vw)] sm:block"><WorkspaceSearch/></div>
             <button
               type="button"
               onClick={toggleTheme}

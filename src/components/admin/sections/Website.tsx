@@ -33,14 +33,15 @@ export default function Website() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
+    const labels = getAdminPageCopy("website", locale).labels;
     adminApi
       .configGet()
       .then((r) => {
         setError("");
         setDraft(r.data as unknown as Config);
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : wt("loadError", "Failed to load website content.")));
-  }, []);
+      .catch((e) => setError(e instanceof ApiError ? e.message : labels.loadError || "Failed to load website content."));
+  }, [locale]);
 
   function set(field: keyof Config, value: string) {
     setDraft((d) => (d ? { ...d, [field]: value } : d));

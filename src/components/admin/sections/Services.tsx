@@ -114,21 +114,22 @@ export default function Services() {
   };
 
   useEffect(() => {
+    const labels = getAdminPageCopy("services", locale).labels;
     adminApi
       .servicesGet()
       .then((r) => {
         setError("");
         setPillars((r.data as unknown as PillarRaw[]).map(shapePillar));
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : st("loadCapabilitiesError", "Failed to load capabilities.")));
+      .catch((e) => setError(e instanceof ApiError ? e.message : labels.loadCapabilitiesError || "Failed to load capabilities."));
     adminApi
       .packsList()
       .then((r) => {
         setError("");
         setPacks(r.data);
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : st("loadPacksError", "Failed to load service packs.")));
-  }, []);
+      .catch((e) => setError(e instanceof ApiError ? e.message : labels.loadPacksError || "Failed to load service packs."));
+  }, [locale]);
 
   function setPackBase<V>(field: keyof PackDraft, value: V) {
     setPackDraft((d) => (d ? { ...d, [field]: value } : d));
@@ -303,7 +304,7 @@ export default function Services() {
             {!packs ? (
             <Loading label={st("loadingPacks", "Loading service packs…")} />
             ) : packs.length === 0 ? (
-              <EmptyState icon="layers" title={st("noPacks", "No service packs")} body={st("createPacks", "Create fixed-price plans clients can pick from.")} />
+              <EmptyState icon="layers" title={st("noPacks", "No service packs")} body={st("createPacks", "Create fixed-price plans clients can pick from.")} action={<Button onClick={() => { setPackId(null); setPackDraft(toPackDraft()); }}><Icon name="plus" />{st("newPack", "Create service pack")}</Button>} />
             ) : (
               <div className="divide-y divide-border/60">
                 {packs.map((p) => (
@@ -434,7 +435,7 @@ export default function Services() {
             <Loading label={st("loadingCapabilities", "Loading capabilities…")} />
           ) : pillars.length === 0 ? (
             <SectionCard title={st("capabilities", "Capabilities")}>
-              <EmptyState icon="layers" title={st("noPillars", "No pillars yet")} body={st("pillarHelp", "Pillars are the top-level service streams.")} />
+              <EmptyState icon="layers" title={st("noPillars", "No pillars yet")} body={st("pillarHelp", "Pillars are the top-level service streams.")} action={<Button onClick={createPillar}><Icon name="plus" />{st("createPillar", "Create pillar")}</Button>} />
             </SectionCard>
           ) : (
             <>

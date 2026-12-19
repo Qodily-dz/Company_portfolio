@@ -252,7 +252,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
 
       {rows.length === 0 ? (
         <SectionCard title={mode === "case-studies" ? pt("caseStudies", "Case studies") : pt("projects", "Projects")}>
-          <EmptyState icon="folder" title={pt("nothing", "Nothing here yet")} body={pt("createFirst", "Create your first project to get started.")} />
+        <EmptyState icon="folder" title={pt("nothing", "Nothing here yet")} body={pt("createFirst", "Create your first project to get started.")} action={<Button onClick={openCreate}><Icon name="plus" />{mode === "case-studies" ? pt("newCaseStudy", "New case study") : pt("newProject", "New project")}</Button>} />
         </SectionCard>
       ) : (
         <SectionCard

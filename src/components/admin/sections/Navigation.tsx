@@ -132,7 +132,7 @@ export default function Navigation() {
 
       <SectionCard title={`${location === "header" ? nt("locationHeader", "Header") : nt("locationFooter", "Footer")} · ${filtered.length} ${nt("links", "links")}`}>
         {filtered.length === 0 ? (
-          <EmptyState icon="layers" title={`${nt("noLinks", "No links in the")} ${location === "header" ? nt("locationHeader", "Header") : nt("locationFooter", "Footer")}`} body={nt("addFirst", "Add the first one above.")} />
+          <EmptyState icon="layers" title={`${nt("noLinks", "No links in the")} ${location === "header" ? nt("locationHeader", "Header") : nt("locationFooter", "Footer")}`} body={nt("addFirst", "Add the first one above.")} action={<Button onClick={() => setShowAdd(true)}><Icon name="plus" />{nt("addLink", "Add link")}</Button>} />
         ) : (
           <div className="divide-y divide-border/60">
             {filtered.map((n) => (

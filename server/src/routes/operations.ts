@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { Router, Request, Response } from "express";
+import { Router, Request, Response, RequestHandler, NextFunction } from "express";
 import { supabase } from "../lib/supabase.js";
 import {
   campaignSchema,
@@ -37,6 +37,19 @@ const admin = Router();
 const ingest = Router();
 const PROJECT_DOCUMENTS_BUCKET = "project-documents";
 
+// Express 4 does not forward rejected async handlers. Wrap every operations
+// route once so audit failures and other unexpected errors become responses
+// instead of unhandled promises.
+const adminRouter = admin as unknown as Record<string, (...args: unknown[]) => unknown>;
+for (const method of ["get", "post", "put", "patch", "delete"] as const) {
+  const original = adminRouter[method].bind(admin);
+  adminRouter[method] = ((path: unknown, ...handlers: unknown[]) => original(path, ...handlers.map((handler) => {
+    if (typeof handler !== "function") return handler;
+    const asyncHandler: RequestHandler = (req, res, next) => { void Promise.resolve((handler as RequestHandler)(req, res, next)).catch(next); };
+    return asyncHandler;
+  })));
+}
+
 async function ensureProjectDocumentsBucket() {
   const { error } = await supabase.storage.createBucket(PROJECT_DOCUMENTS_BUCKET, { public: false });
   if (error && !/already exists/i.test(error.message)) throw new Error(error.message);
@@ -58,13 +71,14 @@ function actorId(req: Request) {
 }
 
 async function audit(req: Request, entityType: string, entityId: string, action: string, afterData?: unknown) {
-  await supabase.from("audit_logs").insert({
+  const { error } = await supabase.from("audit_logs").insert({
     actor_id: actorId(req),
     entity_type: entityType,
     entity_id: entityId,
     action,
     after_data: afterData || null,
   });
+  if (error) throw new Error(`Audit log write failed: ${error.message}`);
 }
 
 const phaseTransitions: Record<string, string[]> = {
@@ -337,9 +351,38 @@ admin.delete("/clients/:id", async (req: Request, res: Response) => {
 });
 
 admin.get("/client-projects", async (_req: Request, res: Response) => {
-  const { data, error } = await supabase.from("client_projects").select("*, client:clients(*), lead:contact_requests(id, name, email, company, lead_stage), documents:project_documents(*), assignments:project_freelancers(*, freelancer:freelancers(*), payouts:payout_schedules(*))").order("updated_at", { ascending: false });
+  const { data, error } = await supabase.from("client_projects").select("id,name,description,status,progress_percent,agreed_price,currency,starts_at,due_at,portfolio_project_id,client:clients(id,name,company),lead:contact_requests(id,name,email,company,lead_stage),documents:project_documents(id)").order("updated_at", { ascending: false });
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ data: await addSignedDocumentUrls(data || []) });
+  res.json({ data: data || [] });
+});
+
+// Lightweight first paint for the project page. Heavy payout joins and
+// signed storage URLs stay out of this request and are fetched only when the
+// user opens a section or previews a document.
+admin.get("/client-projects/:id/shell", async (req: Request, res: Response) => {
+  const { data, error } = await supabase
+    .from("client_projects")
+    .select("id,name,description,status,progress_percent,agreed_price,currency,notes,starts_at,due_at,portfolio_project_id,client:clients(id,name,company,email,phone,country,notes),lead:contact_requests(id,name,email,company,lead_stage),documents:project_documents(id,name,document_type,url,storage_path,mime_type,notes,created_at),assignments:project_freelancers(id,pool_share_percent,freelancer:freelancers(id,name,email,phone,country,skills,status,notes,messaging_url))")
+    .eq("id", req.params.id)
+    .maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: "Client project not found" });
+  res.json({ data });
+});
+
+admin.get("/client-projects/:id/documents/:documentId/url", async (req: Request, res: Response) => {
+  const { data: document, error } = await supabase
+    .from("project_documents")
+    .select("id,url,storage_path")
+    .eq("id", req.params.documentId)
+    .eq("project_id", req.params.id)
+    .maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+  if (!document) return res.status(404).json({ error: "Project document not found" });
+  if (!document.storage_path) return res.json({ data: { url: document.url } });
+  const { data: signed, error: signedError } = await supabase.storage.from(PROJECT_DOCUMENTS_BUCKET).createSignedUrl(String(document.storage_path), 3600);
+  if (signedError || !signed?.signedUrl) return res.status(500).json({ error: signedError?.message || "Unable to create document URL" });
+  res.json({ data: { url: signed.signedUrl } });
 });
 
 admin.get("/client-projects/:id", async (req: Request, res: Response) => {
@@ -369,6 +412,15 @@ admin.patch("/client-projects/:id", async (req: Request, res: Response) => {
   if (!parsed.success) return res.status(400).json({ error: "Invalid client project", details: parsed.error.flatten() });
   const p = parsed.data;
   if (p.clientId === null && p.leadId === null) return res.status(400).json({ error: "A project must remain linked to a client or lead" });
+  if (p.status === "CANCELLED") {
+    const { data, error } = await supabase.rpc("cancel_client_project", {
+      p_project_id: req.params.id,
+      p_actor_id: actorId(req),
+    });
+    if (error) return res.status(error.message.includes("not found") ? 404 : 500).json({ error: error.message });
+    if (!data) return res.status(404).json({ error: "Client project not found" });
+    return res.json({ data });
+  }
   if (p.status === "ACTIVE") {
     const { data: current } = await supabase.from("client_projects").select("deposit_status").eq("id", req.params.id).maybeSingle();
     if (!current || !["VERIFIED", "PAID", "SETTLED"].includes(String(current.deposit_status).toUpperCase())) return res.status(409).json({ error: "Verify the project deposit before activating the project" });
@@ -385,14 +437,7 @@ admin.patch("/client-projects/:id", async (req: Request, res: Response) => {
   };
   const { data, error } = await supabase.from("client_projects").update(patch).eq("id", req.params.id).select("*").single();
   if (error || !data) return res.status(404).json({ error: "Client project not found" });
-  if (p.status === "CANCELLED") {
-    const taskResult = await supabase.from("project_tasks").update({ status: "CANCELLED", assignee_id: null, updated_at: new Date().toISOString() }).eq("project_id", req.params.id);
-    if (taskResult.error) return res.status(500).json({ error: taskResult.error.message });
-    const assignmentResult = await supabase.from("project_freelancers").delete().eq("project_id", req.params.id);
-    if (assignmentResult.error) return res.status(500).json({ error: assignmentResult.error.message });
-  }
   await audit(req, "client_project", data.id, "updated", patch);
-  if (p.status === "CANCELLED") await audit(req, "client_project", data.id, "freelancers_unlinked", { reason: "Project cancelled" });
   res.json({ data });
 });
 
@@ -636,7 +681,8 @@ admin.post("/proposals/:id/convert-to-project", async (req: Request, res: Respon
 });
 
 admin.get("/client-projects/:id/execution", async (req: Request, res: Response) => {
-  if (req.query.view === "summary") {
+  // Default to the small phase list. The nested tree is an explicit opt-in.
+  if (req.query.view !== "full") {
     const [projectResult, phasesResult] = await Promise.all([
       supabase.from("client_projects").select("id,name,status,progress_percent").eq("id", req.params.id).maybeSingle(),
       supabase.from("project_phases").select("id,project_id,phase_number,name,objective,description,status,progress_percent,price_dzd,starts_at,due_at").eq("project_id", req.params.id).order("phase_number", { ascending: true }),
@@ -652,6 +698,18 @@ admin.get("/client-projects/:id/execution", async (req: Request, res: Response) 
   if (projectResult.error || !projectResult.data) return res.status(404).json({ error: "Client project not found" });
   if (phasesResult.error) return res.status(500).json({ error: phasesResult.error.message });
   res.json({ data: { project: projectResult.data, phases: phasesResult.data || [] } });
+});
+
+admin.get("/client-projects/:id/execution/phases/:phaseId", async (req: Request, res: Response) => {
+  const { data, error } = await supabase
+    .from("project_phases")
+    .select("id,project_id,phase_number,name,objective,description,status,progress_percent,price_dzd,starts_at,due_at,deliverables:project_deliverables(id,phase_id,title,description,output_format,acceptance_criteria,required,status,current_version,client_notes,accepted_at),tasks:project_tasks(id,project_id,phase_id,deliverable_id,title,description,task_type,priority,status,assignee_id,target_at,weight,blocker_reason,completion_summary,assignee:freelancers(id,name,email))")
+    .eq("id", req.params.phaseId)
+    .eq("project_id", req.params.id)
+    .maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: "Project phase not found" });
+  res.json({ data });
 });
 
 admin.post("/client-projects/:id/phases", async (req: Request, res: Response) => {
@@ -803,7 +861,55 @@ admin.patch("/client-projects/:id/deposit", async (req: Request, res: Response) 
 
 admin.get("/client-projects/:id/workspace", async (req: Request, res: Response) => {
   const projectId = req.params.id;
-  const requestedTab = typeof req.query.tab === "string" ? req.query.tab : "all";
+  const requestedTab = typeof req.query.tab === "string" ? req.query.tab : "overview";
+  const groupEmpty = { project: null, phases: [], changeRequests: [], meetings: [], communications: [], decisions: [], delays: [], milestones: [], transactions: [], closeout: null, supportRequests: [] };
+
+  // Group reads keep the browser on one request while preserving the existing
+  // response shape. This removes client-side request fan-out without forcing
+  // the UI to know how the underlying tables are split.
+  if (["delivery", "communication", "payments", "closeout"].includes(requestedTab)) {
+    const queries = requestedTab === "delivery"
+      ? [
+          supabase.from("project_phases").select("id,project_id,phase_number,name,deliverables:project_deliverables(id,phase_id,title,description,output_format,acceptance_criteria,required,status,current_version,client_notes,accepted_at)").eq("project_id", projectId).order("phase_number", { ascending: true }),
+          supabase.from("project_change_requests").select("id,project_id,phase_id,title,description,kind,status,impact_summary,price_impact_dzd,timeline_impact_days,warranty_impact,requested_by,approved_by,approved_at,created_by,created_at,updated_at").eq("project_id", projectId).order("updated_at", { ascending: false }),
+          supabase.from("project_delays").select("id,project_id,phase_id,reason,owner_type,days,original_target,revised_target,source_type,source_id,created_by,created_at").eq("project_id", projectId).order("created_at", { ascending: false }),
+          supabase.from("project_decisions").select("id,project_id,phase_id,title,context,options,decision,approver,decided_at,impact,evidence,created_by,created_at").eq("project_id", projectId).order("decided_at", { ascending: false }),
+        ]
+      : requestedTab === "communication"
+        ? [
+            supabase.from("project_meetings").select("id,project_id,phase_id,task_id,meeting_at,meeting_type,location_or_link,participants,agenda,notes,decisions,action_items,follow_up_at,attachments,created_by,created_at").eq("project_id", projectId).order("meeting_at", { ascending: false }),
+            supabase.from("project_communications").select("id,project_id,phase_id,task_id,channel,communicated_at,sender,recipients,summary,exact_request,response_status,owner_id,follow_up_at,attachments,created_by,created_at").eq("project_id", projectId).order("communicated_at", { ascending: false }),
+          ]
+        : requestedTab === "payments"
+          ? [
+              supabase.from("project_payment_milestones").select("id,project_id,phase_id,name,amount_dzd,target_date,trigger_condition,status,invoice_reference,notes,created_by,created_at,updated_at").eq("project_id", projectId).order("target_date", { ascending: true }),
+              supabase.from("project_payment_transactions").select("id,project_id,milestone_id,amount_dzd,paid_at,method,reference,proof_url,note,status,recorded_by,verified_by,verified_at,edit_reason,created_at,updated_at").eq("project_id", projectId).order("paid_at", { ascending: false }),
+            ]
+          : [
+              supabase.from("project_closeouts").select("*").eq("project_id", projectId).maybeSingle(),
+              supabase.from("project_support_requests").select("id,project_id,title,description,status,submitted_at,warranty_eligible,warranty_reason,response_target_at,resolution_target_at,resolved_at,notes,created_by,updated_at").eq("project_id", projectId).order("submitted_at", { ascending: false }),
+            ];
+    const results = await Promise.all(queries);
+    const failed = results.find((result) => result.error);
+    if (failed?.error) return res.status(500).json({ error: failed.error.message });
+    const data = { ...groupEmpty } as Record<string, unknown>;
+    if (requestedTab === "delivery") {
+      data.phases = results[0].data || [];
+      data.changeRequests = results[1].data || [];
+      data.delays = results[2].data || [];
+      data.decisions = results[3].data || [];
+    } else if (requestedTab === "communication") {
+      data.meetings = results[0].data || [];
+      data.communications = results[1].data || [];
+    } else if (requestedTab === "payments") {
+      data.milestones = results[0].data || [];
+      data.transactions = results[1].data || [];
+    } else {
+      data.closeout = results[0].data || null;
+      data.supportRequests = results[1].data || [];
+    }
+    return res.json({ data });
+  }
   if (requestedTab !== "all") {
     const selectedResult = requestedTab === "overview"
         ? Promise.all([
@@ -815,39 +921,55 @@ admin.get("/client-projects/:id/workspace", async (req: Request, res: Response) 
         : requestedTab === "approvals"
           ? supabase.from("project_phases").select("id,project_id,phase_number,name,deliverables:project_deliverables(id,phase_id,title,description,output_format,acceptance_criteria,required,status,current_version,client_notes,accepted_at)").eq("project_id", projectId).order("phase_number", { ascending: true })
           : requestedTab === "changes"
-            ? supabase.from("project_change_requests").select("*").eq("project_id", projectId).order("updated_at", { ascending: false })
+            ? supabase.from("project_change_requests").select("id,project_id,phase_id,title,description,kind,status,impact_summary,price_impact_dzd,timeline_impact_days,warranty_impact,requested_by,approved_by,approved_at,created_by,created_at,updated_at").eq("project_id", projectId).order("updated_at", { ascending: false })
             : requestedTab === "meetings"
-              ? supabase.from("project_meetings").select("*").eq("project_id", projectId).order("meeting_at", { ascending: false })
+              ? supabase.from("project_meetings").select("id,project_id,phase_id,task_id,meeting_at,meeting_type,location_or_link,participants,agenda,notes,decisions,action_items,follow_up_at,attachments,created_by,created_at").eq("project_id", projectId).order("meeting_at", { ascending: false })
               : requestedTab === "communications"
-                ? supabase.from("project_communications").select("*").eq("project_id", projectId).order("communicated_at", { ascending: false })
+                ? supabase.from("project_communications").select("id,project_id,phase_id,task_id,channel,communicated_at,sender,recipients,summary,exact_request,response_status,owner_id,follow_up_at,attachments,created_by,created_at").eq("project_id", projectId).order("communicated_at", { ascending: false })
                 : requestedTab === "decisions"
-                  ? supabase.from("project_decisions").select("*").eq("project_id", projectId).order("decided_at", { ascending: false })
+                  ? supabase.from("project_decisions").select("id,project_id,phase_id,title,context,options,decision,approver,decided_at,impact,evidence,created_by,created_at").eq("project_id", projectId).order("decided_at", { ascending: false })
                   : requestedTab === "delays"
-                    ? supabase.from("project_delays").select("*").eq("project_id", projectId).order("created_at", { ascending: false })
+                    ? supabase.from("project_delays").select("id,project_id,phase_id,reason,owner_type,days,original_target,revised_target,source_type,source_id,created_by,created_at").eq("project_id", projectId).order("created_at", { ascending: false })
                     : requestedTab === "payments"
                       ? Promise.all([
-                          supabase.from("project_payment_milestones").select("*").eq("project_id", projectId).order("target_date", { ascending: true }),
-                          supabase.from("project_payment_transactions").select("*").eq("project_id", projectId).order("paid_at", { ascending: false }),
+                          supabase.from("project_payment_milestones").select("id,project_id,phase_id,name,amount_dzd,target_date,trigger_condition,status,invoice_reference,notes,created_by,created_at,updated_at").eq("project_id", projectId).order("target_date", { ascending: true }),
+                          supabase.from("project_payment_transactions").select("id,project_id,milestone_id,amount_dzd,paid_at,method,reference,proof_url,note,status,recorded_by,verified_by,verified_at,edit_reason,created_at,updated_at").eq("project_id", projectId).order("paid_at", { ascending: false }),
                         ])
+                      : requestedTab === "activity"
+                        ? Promise.all([
+                            supabase.from("project_meetings").select("id,meeting_at,meeting_type,notes").eq("project_id", projectId).order("meeting_at", { ascending: false }),
+                            supabase.from("project_communications").select("id,communicated_at,channel,sender,summary,exact_request").eq("project_id", projectId).order("communicated_at", { ascending: false }),
+                            supabase.from("project_decisions").select("id,title,decision,approver,decided_at,impact").eq("project_id", projectId).order("decided_at", { ascending: false }),
+                          ])
                       : requestedTab === "closeout"
                         ? supabase.from("project_closeouts").select("*").eq("project_id", projectId).maybeSingle()
                         : requestedTab === "support"
-                          ? supabase.from("project_support_requests").select("*").eq("project_id", projectId).order("submitted_at", { ascending: false })
+                          ? supabase.from("project_support_requests").select("id,project_id,title,description,status,submitted_at,warranty_eligible,warranty_reason,response_target_at,resolution_target_at,resolved_at,notes,created_by,updated_at").eq("project_id", projectId).order("submitted_at", { ascending: false })
                           : Promise.resolve({ data: null, error: { message: `Unknown workspace tab: ${requestedTab}` } });
     const empty = { project: null, phases: [], changeRequests: [], meetings: [], communications: [], decisions: [], delays: [], milestones: [], transactions: [], closeout: null, supportRequests: [] };
+    const resolvedResult = await selectedResult;
     if (requestedTab === "overview") {
-      const results = selectedResult as unknown as Array<{ count?: number | null; error?: { message: string } | null }>;
+      const results = Array.isArray(resolvedResult) ? resolvedResult as Array<{ count?: number | null; error?: { message: string } | null }> : [];
       const failed = results.find((result) => result.error);
+      if (!results.length) return res.status(500).json({ error: "Overview workspace response was invalid" });
       if (failed?.error) return res.status(500).json({ error: failed.error.message });
       return res.json({ data: { ...empty, overview: { phaseCount: results[0]?.count || 0, changeCount: results[1]?.count || 0, meetingCount: results[2]?.count || 0, paymentCount: results[3]?.count || 0 } } });
     }
     if (requestedTab === "payments") {
-      const results = selectedResult as unknown as Array<{ data: unknown[] | null; error?: { message: string } | null }>;
+      const results = Array.isArray(resolvedResult) ? resolvedResult as Array<{ data: unknown[] | null; error?: { message: string } | null }> : [];
       const failed = results.find((result) => result.error);
+      if (!results.length) return res.status(500).json({ error: "Payment workspace response was invalid" });
       if (failed?.error) return res.status(500).json({ error: failed.error.message });
       return res.json({ data: { ...empty, milestones: results[0]?.data || [], transactions: results[1]?.data || [] } });
     }
-    const result = selectedResult as unknown as { data: unknown | null; error?: { message: string } | null };
+    if (requestedTab === "activity") {
+      const results = Array.isArray(resolvedResult) ? resolvedResult as Array<{ data: unknown[] | null; error?: { message: string } | null }> : [];
+      const failed = results.find((result) => result.error);
+      if (!results.length) return res.status(500).json({ error: "Activity workspace response was invalid" });
+      if (failed?.error) return res.status(500).json({ error: failed.error.message });
+      return res.json({ data: { ...empty, meetings: results[0]?.data || [], communications: results[1]?.data || [], decisions: results[2]?.data || [] } });
+    }
+    const result = resolvedResult as unknown as { data: unknown | null; error?: { message: string } | null };
     if (result.error) return res.status(500).json({ error: result.error.message });
     const data = result.data;
     if (requestedTab === "approvals") return res.json({ data: { ...empty, phases: data || [] } });
@@ -1327,6 +1449,12 @@ ingest.post("/", async (req: Request, res: Response) => {
   }
   await supabase.from("lead_events").update({ status: "PROCESSED", lead_id: lead.id, processed_at: new Date().toISOString() }).eq("id", eventRow.id);
   res.status(201).json({ data: lead });
+});
+
+admin.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(error);
+  console.error("[operations] request failed", error);
+  return res.status(503).json({ error: "The operation could not be completed safely" });
 });
 
 export { admin as operationsAdminRouter, ingest as leadIngestRouter };

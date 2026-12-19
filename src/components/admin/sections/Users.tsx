@@ -50,14 +50,15 @@ export default function Users() {
   };
 
   useEffect(() => {
+    const labels = getAdminPageCopy("users", locale).labels;
     adminApi
       .usersList()
       .then((r) => {
         setError("");
         setRows(r.data);
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : ut("loadError", "Failed to load users.")));
-  }, []);
+      .catch((e) => setError(e instanceof ApiError ? e.message : labels.loadError || "Failed to load users."));
+  }, [locale]);
 
   function openAdd() {
     setEditing(null);
@@ -140,7 +141,7 @@ export default function Users() {
         {!rows ? (
           <Loading label={ut("loading", "Loading team…")} />
         ) : rows.length === 0 ? (
-          <EmptyState icon="users" title={ut("noUsers", "No users yet")} body={ut("noUsersBody", "Add the first person who can manage the platform.")} />
+          <EmptyState icon="users" title={ut("noUsers", "No users yet")} body={ut("noUsersBody", "Add the first person who can manage the platform.")} action={<Button onClick={openAdd}><Icon name="plus" />{ut("add", "Add user")}</Button>} />
         ) : (
           <div className="divide-y divide-border/60">
             {rows.map((u) => {

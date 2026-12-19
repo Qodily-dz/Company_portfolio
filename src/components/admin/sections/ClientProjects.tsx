@@ -1,181 +1,58 @@
 "use client";
-import {confirmHold} from "../Motion";
-import {AdminSelect} from "@/components/ui/Select";
-import { getAdminPageCopy } from "@/lib/i18n/admin/index";
-import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
 
-import {Eye, Pencil, Plus, RefreshCw} from "lucide-react";
-import { useEffect, useState } from "react";
+import { Eye, LayoutGrid, List, Plus, RefreshCw, Search, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { adminApi, ApiError, type ClientProjectRecord, type ClientRecord, type LeadRecord, type ProjectDocumentRecord, type ProjectRecord } from "../api";
-import { Button, Drawer, EmptyState, Field, FilterBar, Loading, PageHeader, ProgressBar, SectionCard, StatusBadge, TableShell, fieldCls } from "../ui";
-import ProjectExecution from "./ProjectExecution";
-import ProjectWorkspace from "./ProjectWorkspace";
+import { AdminSelect } from "@/components/ui/Select";
+import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+import { adminApi, ApiError, type ClientProjectRecord, type ClientRecord, type LeadRecord } from "../api";
+import { Button, EmptyState, Field, Loading, PageHeader, ProgressBar, StatusBadge, fieldCls } from "../ui";
 
-const statuses: ClientProjectRecord["status"][] = ["PLANNING", "AWAITING_DEPOSIT", "IN_PROGRESS", "ACTIVE", "ON_HOLD", "REVIEW", "BLOCKED", "DELIVERED", "CLOSED", "ARCHIVED", "CANCELLED"];
-const documentTypes: ProjectDocumentRecord["document_type"][] = ["PROPOSAL", "CONTRACT", "BRIEF", "INVOICE", "OTHER"];
-const statusTone: Record<ClientProjectRecord["status"], "amber" | "gray" | "blue" | "green" | "red"> = {
+type ViewMode = "board" | "list";
+type ColumnKey = "PLANNING" | "IN_PROGRESS" | "REVIEW" | "DELIVERED" | "CANCELLED";
+const columns: Array<{ key: ColumnKey; statuses: ClientProjectRecord["status"][] }> = [
+  { key: "PLANNING", statuses: ["PLANNING", "AWAITING_DEPOSIT"] },
+  { key: "IN_PROGRESS", statuses: ["IN_PROGRESS", "ACTIVE", "ON_HOLD"] },
+  { key: "REVIEW", statuses: ["REVIEW", "BLOCKED"] },
+  { key: "DELIVERED", statuses: ["DELIVERED", "CLOSED", "ARCHIVED"] },
+  { key: "CANCELLED", statuses: ["CANCELLED"] },
+];
+const tone: Record<ClientProjectRecord["status"], "amber" | "gray" | "blue" | "green" | "red"> = {
   PLANNING: "gray", AWAITING_DEPOSIT: "amber", IN_PROGRESS: "blue", ACTIVE: "blue", ON_HOLD: "amber", REVIEW: "amber", BLOCKED: "red", DELIVERED: "green", CLOSED: "green", ARCHIVED: "gray", CANCELLED: "gray",
 };
+const copy = {
+  en: { eyebrow: "Delivery workspace", title: "Client projects", description: "Plan, assign, review, and close delivery work from one project board.", create: "New project", search: "Search projects", all: "All projects", board: "Board", list: "List", refresh: "Refresh", planning: "Planning", inProgress: "In progress", review: "Review", delivered: "Delivered", cancelled: "Cancelled", empty: "No projects in this lane", linked: "Linked", due: "Due", progress: "Progress", client: "Client", lead: "Lead", newTitle: "Create client project", name: "Project name", namePlaceholder: "Wholesale ordering portal", descriptionField: "Description", descriptionPlaceholder: "What is being delivered?", relationship: "Select a client or lead first.", chooseClient: "Choose a client", chooseLead: "Choose a lead", status: "Starting status", cancel: "Cancel", createProject: "Create project", saving: "Creating…", error: "Could not load client projects.", noProjects: "No client projects yet", noProjectsBody: "Create a project to start tracking delivery work." },
+  fr: { eyebrow: "Espace de livraison", title: "Projets clients", description: "Planifiez, assignez, révisez et clôturez le travail depuis un seul tableau.", create: "Nouveau projet", search: "Rechercher des projets", all: "Tous les projets", board: "Tableau", list: "Liste", refresh: "Actualiser", planning: "Planification", inProgress: "En cours", review: "Révision", delivered: "Livrés", cancelled: "Annulés", empty: "Aucun projet dans cette colonne", linked: "Lié", due: "Échéance", progress: "Avancement", client: "Client", lead: "Prospect", newTitle: "Créer un projet client", name: "Nom du projet", namePlaceholder: "Portail de commandes", descriptionField: "Description", descriptionPlaceholder: "Que livrons-nous ?", relationship: "Choisissez un client ou un prospect.", chooseClient: "Choisir un client", chooseLead: "Choisir un prospect", status: "Statut initial", cancel: "Annuler", createProject: "Créer le projet", saving: "Création…", error: "Impossible de charger les projets clients.", noProjects: "Aucun projet client", noProjectsBody: "Créez un projet pour suivre la livraison." },
+  ar: { eyebrow: "مساحة التسليم", title: "مشاريع العملاء", description: "خطّط للعمل، وأسنده، وراجعه، وأغلقه من لوحة مشاريع واحدة.", create: "مشروع جديد", search: "ابحث في المشاريع", all: "كل المشاريع", board: "لوحة", list: "قائمة", refresh: "تحديث", planning: "التخطيط", inProgress: "قيد التنفيذ", review: "المراجعة", delivered: "تم التسليم", cancelled: "ملغاة", empty: "لا توجد مشاريع في هذا المسار", linked: "مرتبط", due: "الاستحقاق", progress: "التقدم", client: "العميل", lead: "العميل المحتمل", newTitle: "إنشاء مشروع عميل", name: "اسم المشروع", namePlaceholder: "بوابة طلبات الجملة", descriptionField: "الوصف", descriptionPlaceholder: "ما الذي سيتم تسليمه؟", relationship: "اختر عميلاً أو عميلاً محتملاً أولاً.", chooseClient: "اختر عميلاً", chooseLead: "اختر عميلاً محتملاً", status: "الحالة الابتدائية", cancel: "إلغاء", createProject: "إنشاء المشروع", saving: "جارٍ الإنشاء…", error: "تعذر تحميل مشاريع العملاء.", noProjects: "لا توجد مشاريع عملاء بعد", noProjectsBody: "أنشئ مشروعاً لبدء متابعة التسليم." },
+} as const;
 
-type DocumentDraft = { name: string; documentType: ProjectDocumentRecord["document_type"]; url: string; mimeType: string; notes: string; file: File | null };
-type DraftDocument = ProjectDocumentRecord & { file?: File | null };
-type Draft = {
-  name: string; description: string; clientId: string; leadId: string; portfolioProjectId: string; status: ClientProjectRecord["status"];
-  progressPercent: string; agreedPrice: string; currency: string; startsAt: string; dueAt: string; notes: string;
-  newClientName: string; newClientCompany: string; newClientEmail: string; newClientPhone: string; newClientCountry: string; newClientNotes: string;
-  documents: DraftDocument[]; pendingDocument: DocumentDraft;
-};
-type ProjectPanelTab = "details" | "execution" | "workspace";
-
-function blankDocument(): DocumentDraft { return { name: "", documentType: "PROPOSAL", url: "", mimeType: "application/pdf", notes: "", file: null }; }
-function formatDueDate(value?: string | null) {
+function label(locale: keyof typeof copy, status: string) {
+  const map: Record<string, keyof typeof copy.en> = { PLANNING: "planning", AWAITING_DEPOSIT: "planning", IN_PROGRESS: "inProgress", ACTIVE: "inProgress", ON_HOLD: "inProgress", REVIEW: "review", BLOCKED: "review", DELIVERED: "delivered", CLOSED: "delivered", ARCHIVED: "delivered", CANCELLED: "cancelled" };
+  return copy[locale][map[status] || "planning"];
+}
+function date(value: string | null, locale: string) {
   if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(date);
-}
-function blankDraft(): Draft {
-  return { name: "", description: "", clientId: "", leadId: "", portfolioProjectId: "", status: "PLANNING", progressPercent: "0", agreedPrice: "", currency: "DZD", startsAt: "", dueAt: "", notes: "", newClientName: "", newClientCompany: "", newClientEmail: "", newClientPhone: "", newClientCountry: "", newClientNotes: "", documents: [], pendingDocument: blankDocument() };
-}
-
-function draftFromProject(row: ClientProjectRecord): Draft {
-  return { ...blankDraft(), name: row.name, description: row.description || "", clientId: row.client?.id || "", leadId: row.lead?.id || "", portfolioProjectId: row.portfolio_project_id || "", status: row.status, progressPercent: String(row.progress_percent ?? 0), agreedPrice: String(row.agreed_price ?? 0), currency: row.currency || "DZD", startsAt: row.starts_at || "", dueAt: row.due_at || "", notes: row.notes || "", documents: row.documents || [] };
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? value : new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short" }).format(parsed);
 }
 
 export default function ClientProjects() {
-  const router = useRouter();
-  const locale = useAdminLocale();
-  const copy = getAdminPageCopy("client-projects", locale);
-  const ct = (key: string, fallback: string) => copy.labels[key] || fallback;
-  const statusLabel = (value: string) => ct(`status${value}`, value.replaceAll("_", " "));
-  const [rows, setRows] = useState<ClientProjectRecord[] | null>(null);
-  const [clients, setClients] = useState<ClientRecord[]>([]);
-  const [leads, setLeads] = useState<LeadRecord[]>([]);
-  const [portfolioProjects, setPortfolioProjects] = useState<ProjectRecord[]>([]);
-  const [error, setError] = useState("");
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [projectTab, setProjectTab] = useState<ProjectPanelTab>("details");
-  const [busy, setBusy] = useState(false);
-  const [query, setQuery] = useState(()=>typeof window==="undefined"?"":new URLSearchParams(location.search).get("find")||"");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [relationshipFilter, setRelationshipFilter] = useState("ALL");
-  const [dueFilter, setDueFilter] = useState("ALL");
-  const [now] = useState(() => Date.now());
-
-  async function load() {
-    try {
-      const [projects, clientRows, leadRows, portfolioRows] = await Promise.all([adminApi.clientProjectsList(), adminApi.clientsList(), adminApi.leadsList(), adminApi.projectsList()]);
-      setRows(projects.data); setClients(clientRows.data); setLeads(leadRows.data); setPortfolioProjects(portfolioRows.data); setError("");
-    } catch (e) { setError(e instanceof ApiError ? e.message : "Failed to load client projects."); }
-  }
-  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, []);
-  function openCreate() { setEditingId(null); setProjectTab("details"); setDraft(blankDraft()); }
-  function openView(row: ClientProjectRecord) { router.push(`/admin/client-projects/${row.id}`); }
-  function openEdit(row: ClientProjectRecord) { router.push(`/admin/client-projects/${row.id}?edit=1`); }
-
-  async function save() {
-    if (!draft || !draft.name.trim()) return;
-    let clientId = draft.clientId || null;
-    setBusy(true); setError("");
-    try {
-      if (!clientId && draft.newClientName.trim()) {
-        const created = await adminApi.clientCreate({ name: draft.newClientName.trim(), company: draft.newClientCompany.trim(), email: draft.newClientEmail.trim(), phone: draft.newClientPhone.trim(), country: draft.newClientCountry.trim(), notes: draft.newClientNotes.trim() });
-        clientId = created.data.id;
-      }
-      if (!clientId && !draft.leadId) throw new Error("Link the project to an existing client, a new client, or a lead before saving.");
-      const payload = { name: draft.name.trim(), description: draft.description.trim(), clientId, leadId: draft.leadId || null, portfolioProjectId: draft.portfolioProjectId || null, status: draft.status, progressPercent: Number(draft.progressPercent), agreedPrice: Number(draft.agreedPrice || 0), currency: draft.currency.toUpperCase(), startsAt: draft.startsAt || null, dueAt: draft.dueAt || null, notes: draft.notes.trim() };
-      const saved = editingId ? await adminApi.clientProjectUpdate(editingId, payload) : await adminApi.clientProjectCreate(payload);
-      const projectId = editingId || saved.data.id;
-      for (const document of draft.documents.filter((document) => !document.id)) {
-        if (document.file) await adminApi.projectDocumentUpload(projectId, { name: document.name, documentType: document.document_type, mimeType: document.mime_type || "application/pdf", notes: document.notes || "", file: document.file });
-        else await adminApi.projectDocumentCreate(projectId, { name: document.name, documentType: document.document_type, url: document.url, mimeType: document.mime_type, notes: document.notes });
-      }
-      setDraft(null); await load();
-    } catch (e) { setError(e instanceof ApiError ? e.message : e instanceof Error ? e.message : "Failed to save client project."); }
-    finally { setBusy(false); }
-  }
-
-  async function remove() {
-    if (!editingId || !await confirmHold("Delete this client project and its document links?")) return;
-    setBusy(true);
-    try { await adminApi.clientProjectDelete(editingId); setDraft(null); await load(); }
-    catch (e) { setError(e instanceof ApiError ? e.message : "Failed to delete client project."); }
-    finally { setBusy(false); }
-  }
-
-  async function removeDocument(id: string) {
-    if (!editingId || !await confirmHold("Remove this project document?")) return;
-    try { await adminApi.projectDocumentDelete(editingId, id); setDraft((current) => current ? { ...current, documents: current.documents.filter((document) => document.id !== id) } : current); }
-    catch (e) { setError(e instanceof ApiError ? e.message : "Failed to remove document."); }
-  }
-
-  if (!rows && !error) return <Loading label="Loading client projects…" />;
-  const filteredRows = (rows ?? []).filter((row) => {
-    const haystack = [row.name, row.description, row.client?.name, row.client?.company, row.lead?.name].filter(Boolean).join(" ").toLowerCase();
-    const hasRelationship = Boolean(row.client || row.lead);
-    const dueDate = row.due_at ? new Date(row.due_at) : null;
-    const isOverdue = Boolean(dueDate && !Number.isNaN(dueDate.getTime()) && dueDate.getTime() < now && !["DELIVERED", "CANCELLED"].includes(row.status));
-    return (!query.trim() || haystack.includes(query.trim().toLowerCase()))
-      && (statusFilter === "ALL" || row.status === statusFilter)
-      && (relationshipFilter === "ALL" || (relationshipFilter === "LINKED" ? hasRelationship : !hasRelationship))
-      && (dueFilter === "ALL" || (dueFilter === "OVERDUE" ? isOverdue : !isOverdue));
-  });
-  return <div className="flex flex-col gap-7">
-    <PageHeader eyebrow={ct("eyebrow", "Delivery")} title={ct("title", "Client projects")} description={ct("description", "Connect each delivery project to a client or lead, then manage its brief, progress, status, dates, and proposal documents.")} action={<Button onClick={openCreate}><Plus size={15}/>{ct("newProject", "New client project")}</Button>} />
-    {error && <div role="alert" className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>}
-    <SectionCard className="border-0 shadow-none md:border md:shadow-[0_1px_1.5px_rgba(10,10,10,.1)]" title={`${filteredRows.length} ${ct("projectsCount", "client projects")}`} action={<Button variant="ghost" aria-label={ct("refresh", "Refresh client projects")} onClick={()=>void load()}><RefreshCw size={15}/></Button>}>
-      <FilterBar search={query} onSearchChange={setQuery} placeholder={ct("search", "Search projects…")}>
-        <AdminSelect name="project-status-filter" aria-label={ct("statusFilter", "Filter by project status")} className={`${fieldCls} py-2`} value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="ALL">{ct("allStatuses", "All statuses")}</option>{statuses.map((status) => <option key={status}>{statusLabel(status)}</option>)}</AdminSelect>
-        <AdminSelect name="project-relationship-filter" aria-label={ct("relationshipFilter", "Filter by relationship")} className={`${fieldCls} py-2`} value={relationshipFilter} onChange={(event) => setRelationshipFilter(event.target.value)}><option value="ALL">{ct("allRelationships", "All relationships")}</option><option value="LINKED">{ct("linked", "Linked")}</option><option value="UNLINKED">{ct("needsLink", "Needs link")}</option></AdminSelect>
-        <AdminSelect name="project-due-filter" aria-label={ct("dueFilter", "Filter by due date")} className={`${fieldCls} py-2`} value={dueFilter} onChange={(event) => setDueFilter(event.target.value)}><option value="ALL">{ct("allDue", "All due dates")}</option><option value="OVERDUE">{ct("overdue", "Overdue")}</option><option value="ON_TRACK">{ct("onTrack", "On track")}</option></AdminSelect>
-      </FilterBar>
-      {!rows || rows.length === 0 ? <EmptyState icon="folder" title={ct("noProjects", "No client projects yet")} body={ct("createAfterLead", "Create a project after qualifying a lead or adding a client.")} /> : filteredRows.length === 0 ? <EmptyState icon="search" title={ct("noMatching", "No matching projects")} body={ct("tryFilters", "Try a different search or clear one of the filters.")} /> : <>
-        <div className="hidden md:block"><TableShell headers={[ct("project", "Project"), ct("clientLead", "Client / lead"), ct("progress", "Progress"), ct("status", "Status"), ct("due", "Due"), ct("documents", "Documents"), ct("actions", "Actions")]}>{filteredRows.map((row) => <tr key={row.id} className="border-b border-border/60 last:border-0 hover:bg-white/[.02]">
-          <td className="px-[19px] py-3"><button type="button" className="text-left" onClick={() => openView(row)}><span className="block text-[12px] font-medium text-foreground">{row.name}</span><span className="block max-w-[240px] truncate text-[10px] text-muted-more">{row.description || ct("noDescription", "No description yet")}</span></button></td>
-          <td className="px-[19px] py-3 text-[12px] text-muted">{row.client?.company || row.client?.name || row.lead?.name || ct("needsLink", "Needs link")}</td>
-          <td className="w-40 px-[19px] py-3"><ProgressBar value={Number(row.progress_percent)} /></td>
-          <td className="px-[19px] py-3"><StatusBadge tone={statusTone[row.status]}>{statusLabel(row.status)}</StatusBadge></td>
-          <td className="px-[19px] py-3 text-[12px] text-muted-more">{formatDueDate(row.due_at)}</td>
-          <td className="px-[19px] py-3 text-[12px] text-muted">{row.documents?.length || 0}</td><td className="px-[19px] py-3"><div className="flex items-center gap-1"><Button variant="ghost" aria-label={"View "+row.name} onClick={()=>openView(row)}><Eye size={15}/></Button><Button variant="ghost" aria-label={"Edit "+row.name} onClick={()=>openEdit(row)}><Pencil size={15}/></Button></div></td>
-        </tr>)}</TableShell></div>
-        <div className="divide-y divide-border md:hidden">{filteredRows.map((row) => <article key={row.id} className="space-y-3 p-4"><div className="flex items-start justify-between gap-3"><button type="button" className="min-w-0 text-left" onClick={() => openView(row)}><h3 className="truncate text-sm font-semibold text-foreground">{row.name}</h3><p className="truncate text-xs text-muted">{row.client?.company || row.client?.name || row.lead?.name || ct("needsLink", "Needs link")}</p></button><StatusBadge tone={statusTone[row.status]}>{row.status}</StatusBadge></div><ProgressBar value={Number(row.progress_percent)} /><div className="grid grid-cols-2 gap-2 text-xs"><div><span className="block text-muted-more">{ct("due", "Due")}</span><span className="text-foreground-soft">{formatDueDate(row.due_at)}</span></div><div><span className="block text-muted-more">{ct("documents", "Documents")}</span><span className="text-foreground-soft">{row.documents?.length || 0}</span></div></div><div className="flex justify-end gap-1"><Button variant="ghost" aria-label={"View "+row.name} onClick={() => openView(row)}><Eye size={15}/></Button><Button variant="ghost" aria-label={"Edit "+row.name} onClick={() => openEdit(row)}><Pencil size={15}/></Button></div></article>)}</div>
-      </>}
-    </SectionCard>
-    <Drawer open={!!draft} onClose={() => setDraft(null)} eyebrow={ct("deliveryProject", "Delivery project")} title={editingId ? ct("editProject", "Edit client project") : ct("newProject", "New client project")} footer={projectTab === "details" ? <><Button variant="ghost" onClick={() => setDraft(null)}>{ct("cancel", "Cancel")}</Button>{editingId && <Button variant="danger" onClick={() => void remove()} disabled={busy}>{ct("delete", "Delete")}</Button>}<Button onClick={() => void save()} disabled={busy}>{busy ? ct("saving", "Saving…") : editingId ? ct("saveChanges", "Save changes") : ct("createProject", "Create project")}</Button></> : <Button variant="ghost" onClick={() => setDraft(null)}>{ct("close", "Close")}</Button>}>
-      {editingId && <div className="mb-5 grid grid-cols-3 rounded-lg bg-secondary p-1" role="tablist" aria-label={ct("projectSections", "Project sections")}><button type="button" role="tab" aria-selected={projectTab === "details"} onClick={() => setProjectTab("details")} className={`rounded-md px-2 py-2 text-[11px] ${projectTab === "details" ? "bg-surface text-foreground shadow-sm" : "text-muted hover:text-foreground"}`}>{ct("details", "Details")}</button><button type="button" role="tab" aria-selected={projectTab === "execution"} onClick={() => setProjectTab("execution")} className={`rounded-md px-2 py-2 text-[11px] ${projectTab === "execution" ? "bg-surface text-foreground shadow-sm" : "text-muted hover:text-foreground"}`}>{ct("execution", "Execution")}</button><button type="button" role="tab" aria-selected={projectTab === "workspace"} onClick={() => setProjectTab("workspace")} className={`rounded-md px-2 py-2 text-[11px] ${projectTab === "workspace" ? "bg-surface text-foreground shadow-sm" : "text-muted hover:text-foreground"}`}>{ct("workspace", "Workspace")}</button></div>}
-      {draft && projectTab === "details" && <ProjectForm draft={draft} clients={clients} leads={leads} portfolioProjects={portfolioProjects} setDraft={setDraft} onRemoveDocument={removeDocument} />}
-      {editingId && projectTab === "execution" && <ProjectExecution projectId={editingId} onError={setError} />}
-      {editingId && projectTab === "workspace" && <ProjectWorkspace projectId={editingId} onError={setError} />}
-    </Drawer>
-  </div>;
-}
-
-function ProjectForm({ draft, clients, leads, portfolioProjects, setDraft, onRemoveDocument }: { draft: Draft; clients: ClientRecord[]; leads: LeadRecord[]; portfolioProjects: ProjectRecord[]; setDraft: (next: Draft) => void; onRemoveDocument: (id: string) => Promise<void> }) {
-  const locale = useAdminLocale();
-  const copy = getAdminPageCopy("client-projects", locale);
-  const ct = (key: string, fallback: string) => copy.labels[key] || fallback;
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft({ ...draft, [key]: value });
-  const setDocument = <K extends keyof DocumentDraft>(key: K, value: DocumentDraft[K]) => setDraft({ ...draft, pendingDocument: { ...draft.pendingDocument, [key]: value } });
-  function addDocument() {
-    const pending = draft.pendingDocument;
-    const name = pending.name.trim() || pending.file?.name || "";
-    if (!name || (!pending.url.trim() && !pending.file)) return;
-    setDraft({ ...draft, documents: [...draft.documents, { id: "", name, document_type: pending.documentType, url: pending.url.trim(), mime_type: pending.file?.type || pending.mimeType || null, notes: pending.notes.trim() || null, created_at: new Date().toISOString(), file: pending.file }], pendingDocument: blankDocument() });
-  }
+  const router = useRouter(); const locale = useAdminLocale() as keyof typeof copy; const t = copy[locale] || copy.en;
+  const [rows, setRows] = useState<ClientProjectRecord[] | null>(null); const [error, setError] = useState(""); const [query, setQuery] = useState(""); const [filter, setFilter] = useState("ALL"); const [view, setView] = useState<ViewMode>("board"); const [createOpen, setCreateOpen] = useState(false); const [clients, setClients] = useState<ClientRecord[]>([]); const [leads, setLeads] = useState<LeadRecord[]>([]);
+  const load = useCallback(async () => { try { const result = await adminApi.clientProjectsList(); setRows(Array.isArray(result.data) ? result.data : []); setError(""); } catch (err) { setError(err instanceof ApiError ? err.message : (copy[locale] || copy.en).error); } }, [locale]);
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
+  useEffect(() => { if (!createOpen || clients.length || leads.length) return; void Promise.allSettled([adminApi.clientsList(), adminApi.leadsList()]).then(([clientResult, leadResult]) => { if (clientResult.status === "fulfilled") setClients(clientResult.value.data); if (leadResult.status === "fulfilled") setLeads(leadResult.value.data); }); }, [createOpen, clients.length, leads.length]);
+  const filtered = useMemo(() => (rows || []).filter((row) => { const text = [row.name, row.description, row.client?.name, row.client?.company, row.lead?.name].filter(Boolean).join(" ").toLowerCase(); return (!query.trim() || text.includes(query.trim().toLowerCase())) && (filter === "ALL" || row.status === filter); }), [rows, query, filter]);
+  if (!rows && !error) return <Loading label={t.title} />;
   return <div className="flex flex-col gap-6">
-    <section className="flex flex-col gap-3"><h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-soft">{ct("relationship", "Relationship")}</h3><div className="grid grid-cols-2 gap-3">
-      <Field label={ct("existingClient", "Existing client")}><AdminSelect className={fieldCls} value={draft.clientId} onChange={(e) => set("clientId", e.target.value)}><option value="">{ct("noneSelected", "None selected")}</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company || client.name}</option>)}</AdminSelect></Field>
-      <Field label={ct("lead", "Lead")}><AdminSelect className={fieldCls} value={draft.leadId} onChange={(e) => set("leadId", e.target.value)}><option value="">{ct("noneSelected", "None selected")}</option>{leads.map((lead) => <option key={lead.id} value={lead.id}>{lead.name} — {ct(lead.lead_stage, lead.lead_stage.replaceAll("_", " "))}</option>)}</AdminSelect></Field>
-    </div><p className="text-[11px] text-muted-more">{ct("relationshipHelp", "A project must be linked to an existing client, a new client below, or a lead.")}</p><div className="grid grid-cols-2 gap-3">
-      <Field label={ct("newClientName", "New client name")}><input className={fieldCls} value={draft.newClientName} onChange={(e) => set("newClientName", e.target.value)} placeholder={ct("newClientPlaceholder", "Only needed when creating a client here")} /></Field>
-      <Field label={ct("company", "Company")}><input className={fieldCls} value={draft.newClientCompany} onChange={(e) => set("newClientCompany", e.target.value)} /></Field>
-      <Field label={ct("email", "Email")}><input className={fieldCls} value={draft.newClientEmail} onChange={(e) => set("newClientEmail", e.target.value)} /></Field>
-      <Field label={ct("phone", "Phone")}><input className={fieldCls} value={draft.newClientPhone} onChange={(e) => set("newClientPhone", e.target.value)} /></Field>
-    </div></section>
-    <section className="flex flex-col gap-3"><h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-soft">{ct("projectDetails", "Project details")}</h3><Field label={ct("projectName", "Project name")}><input className={fieldCls} value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder={ct("projectPlaceholder", "Atlas bilingual website")} /></Field><Field label={ct("descriptionField", "Description")}><textarea className={fieldCls} rows={5} value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder={ct("descriptionPlaceholder", "What we are delivering, why it matters, and the agreed scope.")} /></Field><Field label={ct("portfolioReference", "Portfolio reference")}><AdminSelect className={fieldCls} value={draft.portfolioProjectId} onChange={(e) => set("portfolioProjectId", e.target.value)}><option value="">{ct("noPortfolio", "No portfolio case study")}</option>{portfolioProjects.map((project) => <option key={project.id} value={project.id}>{project.translations?.en?.title || project.slug}</option>)}</AdminSelect></Field></section>
-    <section className="flex flex-col gap-3"><h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-soft">{ct("deliveryTracking", "Delivery tracking")}</h3><div className="grid grid-cols-2 gap-3"><Field label={ct("status", "Status")}><AdminSelect className={fieldCls} value={draft.status} onChange={(e) => set("status", e.target.value as Draft["status"])}>{statuses.map((status) => <option key={status}>{status}</option>)}</AdminSelect></Field><Field label={ct("progress", "Progress")} hint="0–100"><input className={fieldCls} type="number" min="0" max="100" value={draft.progressPercent} onChange={(e) => set("progressPercent", e.target.value)} /></Field><Field label={ct("starts", "Starts")}><input className={fieldCls} type="date" value={draft.startsAt} onChange={(e) => set("startsAt", e.target.value)} /></Field><Field label={ct("due", "Due")}><input className={fieldCls} type="date" value={draft.dueAt} onChange={(e) => set("dueAt", e.target.value)} /></Field><Field label={`${ct("agreedPrice", "Agreed price")} (${draft.currency})`}><input className={fieldCls} type="number" min="0" step="0.01" value={draft.agreedPrice} onChange={(e) => set("agreedPrice", e.target.value)} /></Field></div><Field label={ct("internalNotes", "Internal notes")}><textarea className={fieldCls} rows={4} value={draft.notes} onChange={(e) => set("notes", e.target.value)} placeholder={ct("notesPlaceholder", "Risks, decisions, payment context, and next delivery action.")} /></Field></section>
-    <section className="flex flex-col gap-3"><div className="flex items-center justify-between"><h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-soft">{ct("documents", "Documents")}</h3><span className="text-[10px] text-muted-more">{ct("proposalDocs", "Private proposal PDFs or external links")}</span></div>{draft.documents.length > 0 && <div className="flex flex-col gap-2">{draft.documents.map((document) => <div key={`${document.id}-${document.url}-${document.name}`} className="flex items-center justify-between gap-3 rounded border border-border px-3 py-2"><div className="min-w-0"><a href={document.url || "#"} target="_blank" rel="noreferrer" className="block truncate text-[12px] text-accent-soft hover:text-foreground">{document.name}</a><span className="text-[10px] text-muted-more">{document.file ? ct("uploadQueued", "Upload queued") : document.document_type}</span></div>{document.id && <button type="button" className="text-[11px] text-error hover:text-foreground" onClick={() => void onRemoveDocument(document.id)}>{ct("remove", "Remove")}</button>}</div>)}</div>}<div className="grid grid-cols-2 gap-3 rounded border border-border bg-white/[.02] p-3"><Field label={ct("name", "Name")}><input name="project-document-name" autoComplete="off" className={fieldCls} value={draft.pendingDocument.name} onChange={(e) => setDocument("name", e.target.value)} placeholder={ct("documentPlaceholder", "Proposal — Atlas website.pdf")} /></Field><Field label={ct("type", "Type")}><AdminSelect name="project-document-type" className={fieldCls} value={draft.pendingDocument.documentType} onChange={(e) => setDocument("documentType", e.target.value as DocumentDraft["documentType"])}>{documentTypes.map((type) => <option key={type}>{type}</option>)}</AdminSelect></Field><Field label={ct("pdfFile", "PDF file (max 7 MB)" )} className="col-span-2"><input name="project-document-file" className={fieldCls} type="file" accept="application/pdf,.pdf" onChange={(e) => { const file = e.target.files?.[0] || null; setDraft({ ...draft, pendingDocument: { ...draft.pendingDocument, file, name: draft.pendingDocument.name || file?.name || "", mimeType: file?.type || draft.pendingDocument.mimeType } }); }} /></Field><Field label={ct("externalUrl", "External file URL (optional)")} className="col-span-2"><input name="project-document-url" autoComplete="url" className={fieldCls} type="url" value={draft.pendingDocument.url} onChange={(e) => setDocument("url", e.target.value)} placeholder="https://…/proposal.pdf" /></Field><Button type="button" variant="ghost" className="col-span-2 justify-self-start" onClick={addDocument}>{ct("queueDocument", "Queue document")}</Button></div></section>
+    <PageHeader eyebrow={t.eyebrow} title={t.title} description={t.description} action={<Button onClick={() => setCreateOpen(true)}><Plus size={15} />{t.create}</Button>} />
+    {error && <div role="alert" className="flex items-center justify-between rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-xs text-error"><span>{error}</span><Button variant="ghost" onClick={() => void load()}>{t.refresh}</Button></div>}
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3"><div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 py-2"><Search size={15} className="text-muted" /><input className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-more" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} /></div><div className="flex items-center gap-2"><AdminSelect aria-label={t.all} className="h-9 py-2 text-xs" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="ALL">{t.all}</option>{Object.keys(tone).map((status) => <option key={status} value={status}>{label(locale, status)}</option>)}</AdminSelect><div className="flex rounded-lg border border-border p-1"><button type="button" aria-label={t.board} onClick={() => setView("board")} className={`rounded-md p-1.5 ${view === "board" ? "bg-accent text-white" : "text-muted"}`}><LayoutGrid size={15} /></button><button type="button" aria-label={t.list} onClick={() => setView("list")} className={`rounded-md p-1.5 ${view === "list" ? "bg-accent text-white" : "text-muted"}`}><List size={15} /></button></div><Button variant="ghost" aria-label={t.refresh} onClick={() => void load()}><RefreshCw size={15} /></Button></div></div>
+     {filtered.length === 0 ? <EmptyState icon="folder" title={t.noProjects} body={query.trim() || filter !== "ALL" ? t.empty : t.noProjectsBody} action={<Button onClick={() => { setQuery(""); setFilter("ALL"); setCreateOpen(true); }}><Plus size={14} />{t.create}</Button>} /> : view === "board" ? <div className="grid gap-4 xl:grid-cols-5">{columns.map((column) => { const items = filtered.filter((row) => column.statuses.includes(row.status)); return <section key={column.key} className="min-h-56 rounded-xl border border-border bg-secondary/40 p-3"><div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-semibold text-foreground">{label(locale, column.key)}</h2><span className="rounded-full bg-surface px-2 py-0.5 text-[10px] text-muted">{items.length}</span></div><div className="space-y-2">{items.map((row) => <ProjectCard key={row.id} row={row} locale={locale} onOpen={() => router.push(`/admin/client-projects/${row.id}`)} />)}{!items.length && <p className="py-8 text-center text-[11px] text-muted-more">{t.empty}</p>}</div></section>; })}</div> : <div className="overflow-hidden rounded-xl border border-border bg-surface"><div className="grid grid-cols-[minmax(0,1.6fr)_minmax(120px,1fr)_120px_120px] border-b border-border px-4 py-3 text-[10px] font-medium text-muted"><span>{t.title}</span><span>{t.client}</span><span>{t.progress}</span><span>{t.due}</span></div>{filtered.map((row) => <button key={row.id} type="button" onClick={() => router.push(`/admin/client-projects/${row.id}`)} className="grid w-full grid-cols-[minmax(0,1.6fr)_minmax(120px,1fr)_120px_120px] items-center border-b border-border px-4 py-4 text-left last:border-0 hover:bg-secondary"><span><span className="block text-xs font-semibold text-foreground">{row.name}</span><span className="mt-1 block truncate text-[10px] text-muted">{label(locale, row.status)}</span></span><span className="truncate text-xs text-muted">{row.client?.company || row.client?.name || row.lead?.name || "—"}</span><span className="pr-4"><ProgressBar value={Number(row.progress_percent || 0)} /></span><span className="text-xs text-muted">{date(row.due_at, locale)}</span></button>)}</div>}
+    {createOpen && <CreateProjectDialog locale={locale} clients={clients} leads={leads} onClose={() => setCreateOpen(false)} onCreated={async (id) => { setCreateOpen(false); await load(); router.push(`/admin/client-projects/${id}`); }} />}
   </div>;
 }
+
+function ProjectCard({ row, locale, onOpen }: { row: ClientProjectRecord; locale: keyof typeof copy; onOpen: () => void }) { const t = copy[locale] || copy.en; return <button type="button" onClick={onOpen} className="group w-full rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-md"><div className="flex items-start justify-between gap-2"><span className="line-clamp-2 text-xs font-semibold text-foreground">{row.name}</span><Eye size={14} className="shrink-0 text-muted opacity-0 transition group-hover:opacity-100" /></div><p className="mt-2 truncate text-[10px] text-muted">{row.client?.company || row.client?.name || row.lead?.name || "—"}</p><div className="mt-3 flex items-center justify-between gap-2"><StatusBadge tone={tone[row.status]}>{label(locale, row.status)}</StatusBadge><span className="text-[10px] text-muted">{date(row.due_at, locale)}</span></div><div className="mt-3"><div className="mb-1 flex justify-between text-[10px] text-muted"><span>{t.progress}</span><span>{Number(row.progress_percent || 0)}%</span></div><ProgressBar value={Number(row.progress_percent || 0)} /></div></button>; }
+
+function CreateProjectDialog({ locale, clients, leads, onClose, onCreated }: { locale: keyof typeof copy; clients: ClientRecord[]; leads: LeadRecord[]; onClose: () => void; onCreated: (id: string) => Promise<void> }) { const t = copy[locale] || copy.en; const [name, setName] = useState(""); const [description, setDescription] = useState(""); const [clientId, setClientId] = useState(""); const [leadId, setLeadId] = useState(""); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); async function save() { if (!name.trim() || (!clientId && !leadId)) { setError(!name.trim() ? t.name : t.relationship); return; } setBusy(true); setError(""); try { const result = await adminApi.clientProjectCreate({ name: name.trim(), description: description.trim(), clientId: clientId || null, leadId: leadId || null, status: "PLANNING", progressPercent: 0, agreedPrice: 0, currency: "DZD", startsAt: null, dueAt: null, notes: "" }); await onCreated(result.data.id); } catch (err) { setError(err instanceof ApiError ? err.message : t.error); } finally { setBusy(false); } } return <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-5"><div role="dialog" aria-modal="true" className="max-h-[92vh] w-full max-w-xl overflow-auto rounded-t-2xl border border-border bg-surface p-5 shadow-2xl sm:rounded-2xl"><div className="mb-6 flex items-start justify-between gap-4"><div><p className="text-[11px] text-muted">{t.eyebrow}</p><h2 className="mt-1 text-xl font-semibold text-foreground">{t.newTitle}</h2></div><button type="button" onClick={onClose} aria-label={t.cancel} className="rounded-md p-2 text-muted hover:bg-secondary"><X size={17} /></button></div><div className="space-y-4"><Field label={t.name}><input autoFocus className={fieldCls} value={name} placeholder={t.namePlaceholder} onChange={(e) => setName(e.target.value)} /></Field><Field label={t.descriptionField}><textarea className={`${fieldCls} min-h-24`} value={description} placeholder={t.descriptionPlaceholder} onChange={(e) => setDescription(e.target.value)} /></Field><div className="grid gap-3 sm:grid-cols-2"><Field label={t.client}><AdminSelect className={fieldCls} value={clientId} onChange={(e) => { setClientId(e.target.value); if (e.target.value) setLeadId(""); }}><option value="">{t.chooseClient}</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company || client.name}</option>)}</AdminSelect></Field><Field label={t.lead}><AdminSelect className={fieldCls} value={leadId} onChange={(e) => { setLeadId(e.target.value); if (e.target.value) setClientId(""); }}><option value="">{t.chooseLead}</option>{leads.map((lead) => <option key={lead.id} value={lead.id}>{lead.name}</option>)}</AdminSelect></Field></div>{error && <p role="alert" className="text-xs text-error">{error}</p>}</div><div className="mt-7 flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>{t.cancel}</Button><Button onClick={() => void save()} disabled={busy}>{busy ? t.saving : t.createProject}</Button></div></div></div>; }

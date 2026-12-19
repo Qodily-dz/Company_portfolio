@@ -130,11 +130,13 @@ export function StatusBadge({
 
 export function SectionCard({
   title,
+  description,
   action,
   children,
   className,
 }: {
   title: string;
+  description?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -146,10 +148,13 @@ export function SectionCard({
         className
       )}
     >
-      <div className="flex items-center justify-between border-b border-border px-6 py-5">
-        <h2 className="text-base font-semibold tracking-[-0.02em] text-foreground">
-          {title}
-        </h2>
+      <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-foreground">
+            {title}
+          </h2>
+          {description && <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted">{description}</p>}
+        </div>
         {action}
       </div>
       {children}
@@ -245,16 +250,21 @@ export function EmptyState({
   icon = "folder",
   title,
   body,
+  action,
 }: {
   icon?: string;
   title: string;
   body: string;
+  action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-1.5 py-[65px] text-muted">
-      <Icon name={icon} className="mb-1 h-7 w-7 text-accent-soft" />
+    <div className="mx-4 my-4 flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-background/60 px-5 py-9 text-center text-muted">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent-dim text-accent-soft">
+        <Icon name={icon} className="h-5 w-5" />
+      </span>
       <strong className="text-[13px] text-foreground-soft">{title}</strong>
-      <span className="text-[11px]">{body}</span>
+      <span className="max-w-md text-[11px] leading-5">{body}</span>
+      {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }

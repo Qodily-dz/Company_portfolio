@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 export type AdminUser = {
   id: string;
@@ -328,6 +328,8 @@ export type ProjectPhaseRecord = {
   price_dzd: number;
   starts_at: string | null;
   due_at: string | null;
+  task_count?: number;
+  deliverable_count?: number;
   deliverables?: ProjectDeliverableRecord[];
   tasks?: ProjectTaskRecord[];
 };
@@ -468,12 +470,14 @@ function getAuthServerSnapshot(): string | null {
 
 export function useAdminUser(): AdminUser | null {
   const raw = useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthServerSnapshot);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as AdminUser;
-  } catch {
-    return null;
-  }
+  return useMemo(() => {
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as AdminUser;
+    } catch {
+      return null;
+    }
+  }, [raw]);
 }
 
 export class ApiError extends Error {}
@@ -527,6 +531,24 @@ function doFetch<T>(path: string, options: { method?: string; body?: unknown; si
   });
 }
 
+/**
+ * The network request is shared by the GET cache, but cancellation belongs to
+ * the component that asked for it. Keeping the caller's AbortSignal off the
+ * shared fetch prevents one unmounted tab from aborting every other consumer.
+ */
+function withAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(Object.assign(new Error("Request aborted"), { name: "AbortError" }));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(Object.assign(new Error("Request aborted"), { name: "AbortError" }));
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => { signal.removeEventListener("abort", onAbort); resolve(value); },
+      (error) => { signal.removeEventListener("abort", onAbort); reject(error); },
+    );
+  });
+}
+
 async function request<T>(
   path: string,
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {}
@@ -537,12 +559,22 @@ async function request<T>(
     const key = `GET:${path}`;
     const hit = cache.get(key);
     if (hit && hit.ts + GET_TTL > Date.now()) {
-      return hit.promise as Promise<T>;
+      return withAbort(hit.promise as Promise<T>, options.signal);
     }
-    const pending = doFetch<T>(path, options);
+    // Never attach a component-owned signal to a shared cached request.
+    const pending = doFetch<T>(path, { ...options, signal: undefined });
     cache.set(key, { ts: Date.now(), promise: pending });
-    pending.catch(() => cache.delete(key));
-    return pending;
+    pending.then(
+      () => {
+        const entry = cache.get(key);
+        if (entry?.promise === pending) entry.ts = Date.now();
+      },
+      () => {
+        // An older failed request must not evict a newer retry.
+        if (cache.get(key)?.promise === pending) cache.delete(key);
+      },
+    );
+    return withAbort(pending, options.signal);
   }
 
   const result = await doFetch<T>(path, options);
@@ -551,6 +583,10 @@ async function request<T>(
 }
 
 export const adminApi = {
+  invalidateProject: (id: string) => {
+    const prefix = `GET:/api/admin/client-projects/${id}`;
+    for (const key of cache.keys()) if (key.startsWith(prefix)) cache.delete(key);
+  },
   async login(email: string, password: string) {
     const data = await request<{ user: AdminUser; token: string }>("/api/auth/login", {
       method: "POST",
@@ -657,6 +693,8 @@ export const adminApi = {
   clientUpdate: (id: string, body: unknown) => request<{ data: ClientRecord }>(`/api/admin/clients/${id}`, { method: "PATCH", body }),
   clientDelete: (id: string) => request<{ message: string }>(`/api/admin/clients/${id}`, { method: "DELETE" }),
   clientProjectsList: () => request<{ data: ClientProjectRecord[] }>("/api/admin/client-projects"),
+  clientProjectShell: (id: string) => request<{ data: ClientProjectRecord }>(`/api/admin/client-projects/${id}/shell`),
+  projectDocumentUrl: (projectId: string, documentId: string) => request<{ data: { url: string } }>(`/api/admin/client-projects/${projectId}/documents/${documentId}/url`),
   clientProjectGet: (id: string) => request<{ data: ClientProjectRecord }>(`/api/admin/client-projects/${id}`),
   clientProjectCreate: (body: unknown) => request<{ data: ClientProjectRecord }>("/api/admin/client-projects", { method: "POST", body }),
   clientProjectUpdate: (id: string, body: unknown) => request<{ data: ClientProjectRecord }>(`/api/admin/client-projects/${id}`, { method: "PATCH", body }),
@@ -670,13 +708,14 @@ export const adminApi = {
   proposalTranslationUpdate: (versionId: string, locale: "en" | "fr" | "ar", body: unknown) => request<{ data: ProposalTranslationRecord }>(`/api/admin/proposal-versions/${versionId}/translations/${locale}`, { method: "PATCH", body }),
   proposalConvertToProject: (id: string) => request<{ data: ClientProjectRecord }>(`/api/admin/proposals/${id}/convert-to-project`, { method: "POST" }),
   projectExecution: (id: string, view?: "summary", signal?: AbortSignal) => request<{ data: ProjectExecutionRecord }>(`/api/admin/client-projects/${id}/execution${view ? `?view=${view}` : ""}`, { signal }),
+  projectExecutionPhase: (projectId: string, phaseId: string, signal?: AbortSignal) => request<{ data: ProjectPhaseRecord }>(`/api/admin/client-projects/${projectId}/execution/phases/${phaseId}`, { signal }),
   projectPhaseCreate: (id: string, body: unknown) => request<{ data: ProjectPhaseRecord }>(`/api/admin/client-projects/${id}/phases`, { method: "POST", body }),
   projectPhaseUpdate: (id: string, body: unknown) => request<{ data: ProjectPhaseRecord }>(`/api/admin/project-phases/${id}`, { method: "PATCH", body }),
   projectDeliverableCreate: (phaseId: string, body: unknown) => request<{ data: ProjectDeliverableRecord }>(`/api/admin/project-phases/${phaseId}/deliverables`, { method: "POST", body }),
   projectTaskCreate: (phaseId: string, body: unknown) => request<{ data: ProjectTaskRecord }>(`/api/admin/project-phases/${phaseId}/tasks`, { method: "POST", body }),
   projectTaskUpdate: (id: string, body: unknown) => request<{ data: ProjectTaskRecord }>(`/api/admin/project-tasks/${id}`, { method: "PATCH", body }),
   projectDepositUpdate: (id: string, body: unknown) => request<{ data: ClientProjectRecord }>(`/api/admin/client-projects/${id}/deposit`, { method: "PATCH", body }),
-  projectWorkspace: (id: string, tab?: string, signal?: AbortSignal) => request<{ data: ProjectWorkspaceRecord & { overview?: { phaseCount: number; changeCount: number; meetingCount: number; paymentCount: number } } }>(`/api/admin/client-projects/${id}/workspace${tab ? `?tab=${encodeURIComponent(tab)}` : ""}`, { signal }),
+  projectWorkspace: (id: string, tab: string, signal?: AbortSignal) => request<{ data: ProjectWorkspaceRecord & { overview?: { phaseCount: number; changeCount: number; meetingCount: number; paymentCount: number } } }>(`/api/admin/client-projects/${id}/workspace?tab=${encodeURIComponent(tab)}`, { signal }),
   projectReport: (id: string) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${id}/report`),
   deliverableApproval: (id: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/project-deliverables/${id}/approvals`, { method: "POST", body }),
   changeRequestCreate: (projectId: string, body: unknown) => request<{ data: Record<string, unknown> }>(`/api/admin/client-projects/${projectId}/change-requests`, { method: "POST", body }),

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Check, FileText, Save, Send } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AdminShell } from "../AdminShell";
 import { LoginScreen } from "../LoginScreen";
@@ -9,7 +9,6 @@ import { adminApi, ApiError, type ProposalRecord, type ProposalTranslationRecord
 import { useAdminUser } from "../api";
 import { getAdminPageCopy } from "@/lib/i18n/admin/index";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
-import { AdminSelect } from "@/components/ui/Select";
 import { Button, Field, Loading, PageHeader, SectionCard, StatusBadge, fieldCls } from "../ui";
 
 const locales = ["en", "fr", "ar"] as const;
@@ -24,8 +23,8 @@ export default function ProposalEditor() {
   const params = useParams<{ id: string }>();
   const user = useAdminUser();
   const locale = useAdminLocale();
-  const copy = getAdminPageCopy("proposals", locale);
-  const t = (key: string, fallback: string) => copy.labels[key] || fallback;
+  const copy = useMemo(() => getAdminPageCopy("proposals", locale), [locale]);
+  const t = useCallback((key: string, fallback: string) => copy.labels[key] || fallback, [copy]);
   const [proposal, setProposal] = useState<ProposalRecord | null>(null);
   const [language, setLanguage] = useState<Locale>(locale);
   const [translation, setTranslation] = useState<ProposalTranslationRecord | null>(null);
@@ -34,13 +33,13 @@ export default function ProposalEditor() {
   const [error, setError] = useState("");
   const [collapsed, setCollapsed] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     try { const result = await adminApi.proposalGet(params.id); setProposal(result.data); }
     catch (err) { setError(err instanceof ApiError ? err.message : t("loadError", "Failed to load proposal.")); }
-  }
-  useEffect(() => { if (user && params.id) void load(); }, [user, params.id]);
+  }, [params.id, t]);
+  useEffect(() => { const timer = window.setTimeout(() => { if (user && params.id) void load(); }, 0); return () => window.clearTimeout(timer); }, [load, params.id, user]);
   const version = useMemo(() => proposal?.versions?.find((item) => item.id === proposal.current_version_id) || proposal?.versions?.[0] || null, [proposal]);
-  useEffect(() => { if (proposal && version) setTranslation(version.translations?.find((item) => item.locale === language) || { ...emptyTranslation(proposal), locale: language }); }, [proposal, version, language]);
+  useEffect(() => { if (!proposal || !version) return; const timer = window.setTimeout(() => setTranslation(version.translations?.find((item) => item.locale === language) || { ...emptyTranslation(proposal), locale: language }), 0); return () => window.clearTimeout(timer); }, [proposal, version, language]);
 
   async function saveTranslation() {
     if (!version || !translation) return;
