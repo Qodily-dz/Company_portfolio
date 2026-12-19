@@ -171,6 +171,12 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
     draft: rows?.filter((project) => project.status === "DRAFT").length || 0,
   }), [rows]);
 
+  const readinessStats = useMemo(() => ({
+    ready: rows?.filter((project) => (completeness.get(project.id) || 0) >= 100).length || 0,
+    needsWork: rows?.filter((project) => (completeness.get(project.id) || 0) < 100).length || 0,
+    translated: rows?.filter((project) => Boolean(project.translations?.fr?.title && project.translations?.ar?.title)).length || 0,
+  }), [completeness, rows]);
+
   function openCreate() {
     setEditingId(null);
     setDraft(blankDraft());
@@ -272,6 +278,8 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
         }
       />
 
+      {mode === "case-studies" && <section className="case-study-command rounded-2xl border border-border bg-surface p-4 sm:p-5" aria-labelledby="case-study-command-title"><div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"><div><p className="text-[10px] font-medium uppercase tracking-[.12em] text-accent-soft">{pt("caseWorkspace", "Editorial workspace")}</p><h2 id="case-study-command-title" className="mt-1 text-lg font-semibold tracking-[-.03em] text-foreground">{pt("caseWorkspaceTitle", "Turn delivery into a story worth showing.")}</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-muted">{pt("caseWorkspaceBody", "Use each case study to explain the challenge, the decisions, and the result—not just the final screenshot.")}</p></div><div className="grid grid-cols-3 gap-2 lg:min-w-[330px]"><CaseStat value={readinessStats.ready} label={pt("readyToPublish", "Ready")} tone="success" /><CaseStat value={readinessStats.needsWork} label={pt("needsWork", "Needs work")} tone="warning" /><CaseStat value={readinessStats.translated} label={pt("translated", "Tri-lingual")} tone="accent" /></div></div></section>}
+
       {error && (
         <div className="rounded border border-error/30 bg-error/10 px-4 py-3 text-[12px] text-error">{error}</div>
       )}
@@ -299,7 +307,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
             </div>
             <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-muted"><span className="rounded-full bg-surface px-2.5 py-1">{statusCounts.all} {pt("total", "total")}</span><span className="rounded-full bg-success/10 px-2.5 py-1 text-success">{statusCounts.published} {pt("published", "published")}</span><span className="rounded-full bg-warning/10 px-2.5 py-1 text-warning">{statusCounts.progress} {pt("inProgress", "in progress")}</span><span className="rounded-full bg-surface-elevated px-2.5 py-1">{statusCounts.draft} {pt("draft", "draft")}</span></div>
           </div>
-          {filteredRows.length === 0 ? <EmptyState icon="search" title={pt("noMatching", "No matching projects")} body={pt("tryDifferent", "Try a different search or status filter.")} /> : view === "cards" ? <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">{filteredRows.map((p) => <ProjectCard key={p.id} project={p} completion={completeness.get(p.id) ?? 0} statusLabel={statusLabel} translate={pt} onEdit={() => openEdit(p)} onPreview={() => preview(p)} onDelete={() => void remove(p)} onFeatured={(value) => void toggleFeatured(p, value)} />)}</div> : <TableShell headers={[pt("project", "Project"), pt("client", "Client"), pt("status", "Status"), pt("featured", "Featured"), pt("cases", "Cases"), pt("edited", "Edited"), pt("actions", "Actions")]}>
+          {filteredRows.length === 0 ? <EmptyState icon="search" title={pt("noMatching", "No matching projects")} body={pt("tryDifferent", "Try a different search or status filter.")} /> : view === "cards" ? <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">{filteredRows.map((p) => <ProjectCard key={p.id} project={p} completion={completeness.get(p.id) ?? 0} readinessLabel={mode === "case-studies" ? pt("caseReadiness", "Story readiness") : pt("contentReadiness", "Content readiness")} statusLabel={statusLabel} translate={pt} onEdit={() => openEdit(p)} onPreview={() => preview(p)} onDelete={() => void remove(p)} onFeatured={(value) => void toggleFeatured(p, value)} />)}</div> : <TableShell headers={[pt("project", "Project"), pt("client", "Client"), pt("status", "Status"), pt("featured", "Featured"), pt("cases", "Cases"), pt("edited", "Edited"), pt("actions", "Actions")]}>
             {filteredRows.map((p) => {
               const name = p.translations?.en?.title || p.slug;
               return (
@@ -570,13 +578,17 @@ function ProjectForm({
   );
 }
 
-function ProjectCard({ project, completion, statusLabel, translate, onEdit, onPreview, onDelete, onFeatured }: { project: ProjectRecord; completion: number; statusLabel: (status: ProjectRecord["status"]) => string; translate: (key: string, fallback: string) => string; onEdit: () => void; onPreview: () => void; onDelete: () => void; onFeatured: (value: boolean) => void }) {
+function CaseStat({ value, label, tone }: { value: number; label: string; tone: "success" | "warning" | "accent" }) {
+  return <div className={`rounded-xl border p-2.5 text-center ${tone === "success" ? "border-success/25 bg-success/10" : tone === "warning" ? "border-warning/25 bg-warning/10" : "border-accent/25 bg-accent-dim"}`}><strong className="block text-lg font-semibold tabular-nums text-foreground">{value}</strong><span className="text-[10px] text-muted">{label}</span></div>;
+}
+
+function ProjectCard({ project, completion, readinessLabel, statusLabel, translate, onEdit, onPreview, onDelete, onFeatured }: { project: ProjectRecord; completion: number; readinessLabel: string; statusLabel: (status: ProjectRecord["status"]) => string; translate: (key: string, fallback: string) => string; onEdit: () => void; onPreview: () => void; onDelete: () => void; onFeatured: (value: boolean) => void }) {
   const name = project.translations?.en?.title || project.slug;
   return <article className="group relative overflow-hidden rounded-2xl border border-border bg-surface p-4 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-[0_16px_34px_rgba(0,0,0,.12)] motion-reduce:transform-none">
     <div className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${project.accentA || "#29238C"}, ${project.accentB || "#fbbf24"})` }} aria-hidden="true" />
     <div className="flex items-start justify-between gap-3 pt-1"><div className="min-w-0"><button type="button" onClick={onEdit} className="block max-w-full text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft"><span className="block truncate text-sm font-semibold text-foreground">{name}</span><span className="mt-1 block truncate text-[10px] text-muted-more">/{project.slug}</span></button></div><StatusBadge tone={statusTone[project.status]}>{statusLabel(project.status)}</StatusBadge></div>
     <div className="mt-4 flex flex-wrap items-center gap-2 text-[10px] text-muted"><span className="rounded-full bg-secondary px-2 py-1">{project.client || translate("noClient", "No client")}</span>{project.translations?.en?.category && <span className="rounded-full bg-secondary px-2 py-1">{project.translations.en.category}</span>}</div>
-    <div className="mt-5"><div className="mb-1.5 flex items-center justify-between text-[10px] text-muted"><span>{translate("contentReadiness", "Content readiness")}</span><strong className="tabular-nums text-foreground">{completion}%</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-accent-soft transition-[width] duration-300" style={{ width: `${completion}%` }} /></div></div>
+    <div className="mt-5"><div className="mb-1.5 flex items-center justify-between text-[10px] text-muted"><span>{readinessLabel}</span><strong className="tabular-nums text-foreground">{completion}%</strong></div><div className="h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-accent-soft transition-[width] duration-300" style={{ width: `${completion}%` }} /></div></div>
     <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-3"><label className="flex items-center gap-2 text-[10px] text-muted"><Toggle checked={project.featured} onChange={onFeatured} label={translate("featureRail", "Feature on highlights rail")} />{translate("featured", "Featured")}</label><div className="flex items-center gap-1"><button type="button" onClick={onPreview} className="admin-action-button h-8 w-8" aria-label={translate("preview", "Preview")} title={translate("openPublic", "Open on the public site")}><Icon name="eye" className="h-3.5 w-3.5" /></button><button type="button" onClick={onEdit} className="admin-action-button h-8 w-8" aria-label={translate("edit", "Edit")} title={translate("edit", "Edit")}><Icon name="settings" className="h-3.5 w-3.5" /></button><button type="button" onClick={onDelete} className="admin-action-button h-8 w-8 text-error hover:bg-error/10" aria-label={translate("delete", "Delete")} title={translate("delete", "Delete")}><Icon name="trash" className="h-3.5 w-3.5" /></button></div></div>
   </article>;
 }
