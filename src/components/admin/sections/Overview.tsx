@@ -6,6 +6,9 @@ import {
   Activity,
   BellRing,
   CircleAlert,
+  FilePlus2,
+  FolderOpen,
+  Megaphone,
   Inbox,
   RefreshCw,
 } from "lucide-react";
@@ -186,11 +189,24 @@ export default function Overview() {
       </section>
 
       <MetricStrip items={[
-        { label: t("collectedIncome", "Collected income"), value: formatCurrency(data.stats.collectedIncome), caption: t("settledTransactions", "Settled transactions"), tone: "success", featured: true },
-        { label: t("portfolioProjects", "Portfolio projects"), value: data.stats.totalProjects, caption: t("publishedProgress", "Published and in progress"), tone: "accent" },
-        { label: t("insights", "Insights"), value: data.stats.totalArticles, caption: t("articlesLibrary", "Articles in the library"), tone: "muted" },
-        { label: t("contactRequests", "Contact requests"), value: data.stats.totalContacts, caption: t("allTimeConversations", "All-time conversations"), tone: "accent" },
+        { label: t("collectedIncome", "Collected income"), value: formatCurrency(data.stats.collectedIncome), caption: t("settledTransactions", "Settled transactions"), tone: "success", featured: true, href: "/admin?section=finance" },
+        { label: t("portfolioProjects", "Portfolio projects"), value: data.stats.totalProjects, caption: t("publishedProgress", "Published and in progress"), tone: "accent", href: "/admin?section=projects" },
+        { label: t("insights", "Insights"), value: data.stats.totalArticles, caption: t("articlesLibrary", "Articles in the library"), tone: "muted", href: "/admin?section=insights" },
+        { label: t("contactRequests", "Contact requests"), value: data.stats.totalContacts, caption: t("allTimeConversations", "All-time conversations"), tone: "accent", href: "/admin?section=requests" },
       ]} />
+
+      <section className="admin-action-rail rounded-2xl border border-border bg-surface p-4 sm:p-5" aria-labelledby="dashboard-quick-actions">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+          <div><h2 id="dashboard-quick-actions" className="text-sm font-semibold text-foreground">{t("quickActions", "Move work forward")}</h2><p className="mt-1 text-xs text-muted">{t("quickActionsBody", "Jump straight to the places where today’s work starts.")}</p></div>
+          <span className="text-[10px] font-medium text-accent-soft">{t("controlCenter", "Workspace / Overview")}</span>
+        </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <QuickAction href="/admin?section=projects" icon={FolderOpen} title={t("openProjects", "Open projects")} body={t("openProjectsBody", "Review portfolio work and publishing status.")} />
+          <QuickAction href="/admin/proposals/new" icon={FilePlus2} title={t("newProposal", "New proposal")} body={t("newProposalBody", "Start a client-ready proposal in the editor.")} />
+          <QuickAction href="/admin?section=campaigns" icon={Megaphone} title={t("openCampaigns", "Open campaigns")} body={t("openCampaignsBody", "Plan content and keep every channel moving.")} />
+          <QuickAction href="/admin?section=requests" icon={Inbox} title={t("reviewInbox", "Review inbox")} body={t("reviewInboxBody", "Turn the next request into a clear action.")} />
+        </div>
+      </section>
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(310px,.55fr)]">
         <Card className="overflow-hidden">
@@ -285,4 +301,12 @@ export default function Overview() {
       </Card>
     </div>
   );
+}
+
+function QuickAction({ href, icon: Icon, title, body }: { href: string; icon: typeof FolderOpen; title: string; body: string }) {
+  return <Link href={href} className="group flex min-w-0 items-center gap-3 rounded-xl border border-border/80 bg-background/50 p-3 transition-[border-color,background-color,transform] hover:-translate-y-0.5 hover:border-accent/50 hover:bg-accent-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft motion-reduce:transform-none">
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-dim text-accent-soft"><Icon className="h-4 w-4" aria-hidden="true" /></span>
+    <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-foreground">{title}</strong><span className="mt-0.5 block line-clamp-2 text-[10px] leading-4 text-muted">{body}</span></span>
+    <span className="text-xs text-muted-more transition-transform group-hover:translate-x-0.5" aria-hidden="true">↗</span>
+  </Link>;
 }
