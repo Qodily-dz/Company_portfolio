@@ -691,6 +691,7 @@ export const adminApi = {
   campaignsList: () => request<{ data: CampaignRecord[] }>("/api/admin/campaigns"),
   campaignCreate: (body: unknown) => request<{ data: CampaignRecord }>("/api/admin/campaigns", { method: "POST", body }),
   campaignUpdate: (id: string, body: unknown) => request<{ data: CampaignRecord }>(`/api/admin/campaigns/${id}`, { method: "PATCH", body }),
+  campaignContentAll: () => request<{ data: CampaignContentRecord[] }>("/api/admin/campaign-content"),
   campaignContentList: (campaignId: string) => request<{ data: CampaignContentRecord[] }>(`/api/admin/campaigns/${campaignId}/content`),
   campaignContentCreate: (campaignId: string, body: unknown) => request<{ data: CampaignContentRecord }>(`/api/admin/campaigns/${campaignId}/content`, { method: "POST", body }),
   campaignContentUpdate: (id: string, body: unknown) => request<{ data: CampaignContentRecord }>(`/api/admin/campaign-content/${id}`, { method: "PATCH", body }),

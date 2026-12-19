@@ -1,30 +1,42 @@
 "use client";
 
 import { Suspense, useEffect, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminSectionBoundary } from "@/components/admin/AdminSectionBoundary";
 import { LoginScreen } from "@/components/admin/LoginScreen";
 import { adminApi, getStoredToken, storeSession, useAdminUser } from "@/components/admin/api";
 import type { AdminSection } from "@/components/admin/data";
-import Overview from "@/components/admin/sections/Overview";
-import Projects from "@/components/admin/sections/Projects";
-import Services from "@/components/admin/sections/Services";
-import Insights from "@/components/admin/sections/Insights";
-import TeamMessages from "@/components/admin/sections/TeamMessages";
-import {Notifications, WorkspaceSearch} from "@/components/admin/WorkspaceTools";
-import Messages from "@/components/admin/sections/Messages";
-import Media from "@/components/admin/sections/Media";
-import Website from "@/components/admin/sections/Website";
-import Navigation from "@/components/admin/sections/Navigation";
-import Seo from "@/components/admin/sections/Seo";
-import Users from "@/components/admin/sections/Users";
-import Settings from "@/components/admin/sections/Settings";
-import Leads from "@/components/admin/sections/Leads";
-import Finance from "@/components/admin/sections/Finance";
-import Freelancers from "@/components/admin/sections/Freelancers";
-import Campaigns from "@/components/admin/sections/Campaigns";
-import ClientProjects from "@/components/admin/sections/ClientProjects";
-import Proposals from "@/components/admin/sections/Proposals";
+import { Loading } from "@/components/admin/ui";
+import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+
+function SectionLoading() {
+  const locale = useAdminLocale();
+  const labels = { en: "Loading section…", fr: "Chargement de la section…", ar: "جارٍ تحميل القسم…" };
+  return <Loading label={labels[locale]} />;
+}
+const sectionLoading = () => <SectionLoading />;
+const Overview = dynamic(() => import("@/components/admin/sections/Overview"), { loading: sectionLoading });
+const Projects = dynamic(() => import("@/components/admin/sections/Projects"), { loading: sectionLoading });
+const Services = dynamic(() => import("@/components/admin/sections/Services"), { loading: sectionLoading });
+const Insights = dynamic(() => import("@/components/admin/sections/Insights"), { loading: sectionLoading });
+const TeamMessages = dynamic(() => import("@/components/admin/sections/TeamMessages"), { loading: sectionLoading });
+const Messages = dynamic(() => import("@/components/admin/sections/Messages"), { loading: sectionLoading });
+const Media = dynamic(() => import("@/components/admin/sections/Media"), { loading: sectionLoading });
+const Website = dynamic(() => import("@/components/admin/sections/Website"), { loading: sectionLoading });
+const Navigation = dynamic(() => import("@/components/admin/sections/Navigation"), { loading: sectionLoading });
+const Seo = dynamic(() => import("@/components/admin/sections/Seo"), { loading: sectionLoading });
+const Users = dynamic(() => import("@/components/admin/sections/Users"), { loading: sectionLoading });
+const Settings = dynamic(() => import("@/components/admin/sections/Settings"), { loading: sectionLoading });
+const Leads = dynamic(() => import("@/components/admin/sections/Leads"), { loading: sectionLoading });
+const Finance = dynamic(() => import("@/components/admin/sections/Finance"), { loading: sectionLoading });
+const Freelancers = dynamic(() => import("@/components/admin/sections/Freelancers"), { loading: sectionLoading });
+const Campaigns = dynamic(() => import("@/components/admin/sections/Campaigns"), { loading: sectionLoading });
+const ClientProjects = dynamic(() => import("@/components/admin/sections/ClientProjects"), { loading: sectionLoading });
+const Proposals = dynamic(() => import("@/components/admin/sections/Proposals"), { loading: sectionLoading });
+const Notifications = dynamic(() => import("@/components/admin/WorkspaceTools").then((module) => module.Notifications), { loading: sectionLoading });
+const WorkspaceSearch = dynamic(() => import("@/components/admin/WorkspaceTools").then((module) => module.WorkspaceSearch), { loading: sectionLoading });
 
 const adminSections: AdminSection[] = [
   "dashboard", "projects", "case-studies", "services", "insights", "media", "messages","requests","search","notifications",
@@ -40,17 +52,15 @@ function AdminPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const user = useAdminUser();
-  const [activeState, setActiveState] = useState<AdminSection>(() => {
-    if (typeof window === "undefined") return "dashboard";
-    const section = new URLSearchParams(window.location.search).get("section");
-    return isAdminSection(section) ? section : "dashboard";
-  });
+  const [pendingSection, setPendingSection] = useState<{ from: string | null; to: AdminSection } | null>(null);
   const [collapsed, setCollapsed] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
   const [newContacts, setNewContacts] = useState<number | undefined>(undefined);
   const [isNavigating, startNavigation] = useTransition();
 
   const querySection = searchParams.get("section");
-  const active = isAdminSection(querySection) ? querySection : activeState;
+  const active = pendingSection?.from === querySection
+    ? pendingSection.to
+    : isAdminSection(querySection) ? querySection : "dashboard";
 
   useEffect(() => {
     if (getStoredToken()) {
@@ -62,7 +72,7 @@ function AdminPageContent() {
   }, [user]);
 
   function navigate(section: AdminSection) {
-    setActiveState(section);
+    setPendingSection({ from: querySection, to: section });
     const params = new URLSearchParams(searchParams.toString());
     params.delete("find"); params.delete("q"); params.set("section", section);
     startNavigation(() => router.replace(`/admin?${params.toString()}`));
@@ -88,7 +98,7 @@ function AdminPageContent() {
       onLogout={logout}
       navigationPending={isNavigating}
     >
-      <div key={active+":"+searchParams.toString()}>{active === "dashboard" && <Overview />}
+      <AdminSectionBoundary key={active}><div>{active === "dashboard" && <Overview />}
       {active === "projects" && <Projects mode="projects" />}
       {active === "case-studies" && <Projects mode="case-studies" />}
       {active === "services" && <Services />}
@@ -109,7 +119,7 @@ function AdminPageContent() {
       {active === "seo" && <Seo />}
       {active === "users" && (user?.role === "ADMIN" || user?.role === "FOUNDER") && <Users />}
       {active === "settings" && <Settings onLogout={logout} />}
-      </div>
+      </div></AdminSectionBoundary>
     </AdminShell>
   );
 }

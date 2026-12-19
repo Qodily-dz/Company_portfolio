@@ -97,7 +97,7 @@ export default function Leads() {
   }
 
   async function convertToClient() {
-    if (!editingId || !draft || !window.confirm("Convert this lead into a client?")) return;
+    if (!editingId || !draft || !await confirmHold(`${lt("convert", "Convert to client")}: ${draft.name}?`)) return;
     setBusy(true); setError("");
     try {
       await adminApi.leadConvert(editingId, { name: draft.name.trim(), company: draft.company.trim(), email: draft.email.trim(), phone: draft.phone.trim(), country: draft.country.trim(), notes: draft.notes.trim() });

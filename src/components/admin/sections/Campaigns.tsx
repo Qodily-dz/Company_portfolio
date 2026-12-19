@@ -1,10 +1,12 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminSelect } from "@/components/ui/Select";
 import { getAdminPageCopy } from "@/lib/i18n/admin/index";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
 import { adminApi, ApiError, type CampaignContentRecord, type CampaignRecord } from "../api";
 import { Button, Drawer, EmptyState, Field, FilterBar, Icon, Loading, PageHeader, SectionCard, StatusBadge, fieldCls } from "../ui";
+import { confirmHold } from "../Motion";
 
 type View = "campaigns" | "calendar" | "media";
 type CalendarMode = "day" | "week" | "month";
@@ -62,7 +64,7 @@ function CampaignAssetPreview({ item, ct }: { item: CampaignContentRecord; ct: (
   const mime = (item.asset_mime || "").toLowerCase();
   const extension = name.split(".").pop()?.toLowerCase() || "";
   if (!url) return <div className="grid h-32 place-items-center rounded-xl border border-dashed border-border bg-background text-center text-[11px] text-muted">{ct("noPreview", "No preview attached")}</div>;
-  if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "gif"].includes(extension)) return <img src={url} alt={name} loading="lazy" className="h-32 w-full rounded-xl border border-border bg-background object-cover" />;
+  if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "gif"].includes(extension)) return <Image src={url} alt={name} width={600} height={320} unoptimized loading="lazy" className="h-32 w-full rounded-xl border border-border bg-background object-cover" />;
   if (mime.startsWith("video/") || ["mp4", "webm", "mov"].includes(extension)) return <video src={url} controls preload="metadata" className="h-32 w-full rounded-xl border border-border bg-black object-cover" aria-label={name} />;
   if (mime === "application/pdf" || extension === "pdf") return <iframe src={`${url}#view=FitH`} title={name} className="h-32 w-full rounded-xl border border-border bg-background" />;
   return <a href={url} target="_blank" rel="noreferrer" className="flex h-32 items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-center text-xs text-accent-soft hover:border-accent/60"><Icon name="file" />{ct("openFile", "Open file")}</a>;
@@ -79,7 +81,7 @@ function CampaignReader({ item, ct, onClose }: { item: CampaignContentRecord; ct
   const isSheet = ["xls", "xlsx", "csv"].includes(extension) || mime.includes("spreadsheet") || mime.includes("excel");
   return <Drawer open onClose={onClose} eyebrow={ct("preview", "Preview")} title={name} footer={<Button variant="ghost" onClick={onClose}>{ct("close", "Close")}</Button>}>
     <div className="space-y-4">
-      {isImage && url && <img src={url} alt={name} className="max-h-[65vh] w-full rounded-xl border border-border bg-background object-contain" />}
+      {isImage && url && <Image src={url} alt={name} width={1200} height={800} unoptimized className="max-h-[65vh] w-full rounded-xl border border-border bg-background object-contain" />}
       {isVideo && url && <video src={url} controls autoPlay={false} className="max-h-[65vh] w-full rounded-xl border border-border bg-black" aria-label={name} />}
       {isPdf && url && <iframe src={`${url}#view=FitH`} title={name} className="h-[65vh] w-full rounded-xl border border-border bg-background" />}
       {isSheet && url && <div className="space-y-3"><iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`} title={name} className="h-[65vh] w-full rounded-xl border border-border bg-background" /><p className="text-xs text-muted">{ct("sheetViewerHint", "If the spreadsheet preview is unavailable, open the original file below.")}</p></div>}
@@ -116,9 +118,25 @@ export default function Campaigns() {
   const ct = (key: string, fallback: string) => copy.labels[key] || fallback;
   const statusLabel = (value: string) => ct(`status${value}`, value.replaceAll("_", " "));
   const [rows,setRows] = useState<CampaignRecord[]|null>(null); const [content,setContent] = useState<CampaignContentRecord[]>([]); const [view,setView] = useState<View>("campaigns"); const [layout,setLayout] = useState<"cards"|"table">("cards"); const [calendarMode,setCalendarMode] = useState<CalendarMode>("month"); const [calendarCursor,setCalendarCursor] = useState(new Date()); const [query,setQuery] = useState(""); const [statusFilter,setStatusFilter] = useState("ALL"); const [platformFilter,setPlatformFilter] = useState("ALL"); const [error,setError] = useState(""); const [busy,setBusy] = useState(false);
+  const loadSequence = useRef(0);
   const [campaignPanel,setCampaignPanel] = useState(false); const [selected,setSelected] = useState<CampaignRecord|null>(null); const [detailId,setDetailId] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("campaign") || ""); const [campaignDraft,setCampaignDraft] = useState(emptyCampaign); const [contentPanel,setContentPanel] = useState(false); const [editingContent,setEditingContent] = useState<CampaignContentRecord|null>(null); const [contentDraft,setContentDraft] = useState<ContentDraft>(emptyContent());
-  const load = useCallback(async () => { try { const r = await adminApi.campaignsList(); setRows(r.data); const all = await Promise.all(r.data.map((campaign) => adminApi.campaignContentList(campaign.id).catch(() => ({ data: [] } as { data: CampaignContentRecord[] })))); setContent(all.flatMap((result) => result.data)); setError(""); } catch (e) { const labels = getAdminPageCopy("campaigns", locale).labels; setError(e instanceof ApiError ? e.message : labels.loadError || "Failed to load campaigns."); } }, [locale]);
-  useEffect(()=>{const timer=window.setTimeout(()=>{void load()},0);return()=>window.clearTimeout(timer)},[load]);
+  const load = useCallback(async () => {
+    const sequence = ++loadSequence.current;
+    try {
+      const campaigns = await adminApi.campaignsList();
+      if (sequence !== loadSequence.current) return;
+      setRows(Array.isArray(campaigns.data) ? campaigns.data : []);
+      setError("");
+      const items = await adminApi.campaignContentAll();
+      if (sequence !== loadSequence.current) return;
+      setContent(Array.isArray(items.data) ? items.data : []);
+    } catch (e) {
+      if (sequence !== loadSequence.current) return;
+      const labels = getAdminPageCopy("campaigns", locale).labels;
+      setError(e instanceof ApiError ? e.message : labels.loadError || "Failed to load campaigns.");
+    }
+  }, [locale]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{void load()},0);return()=>{window.clearTimeout(timer);loadSequence.current+=1}},[load]);
   const filtered=useMemo(()=> (rows??[]).filter(r=>{const text=[r.name,r.channel,r.objective].join(" ").toLowerCase();return(!query||text.includes(query.toLowerCase()))&&(statusFilter==="ALL"||r.status===statusFilter)&&(platformFilter==="ALL"||r.channel.toLowerCase().includes(platformFilter.toLowerCase()))}),[rows,query,statusFilter,platformFilter]);
   const visibleContent=useMemo(()=>content.filter(i=>!query||[i.title,i.caption,i.hashtags].join(" ").toLowerCase().includes(query.toLowerCase())),[content,query]);
   const metrics={active:(rows??[]).filter(r=>r.status==="ACTIVE").length,review:content.filter(i=>i.status==="IN_REVIEW").length,planned:content.filter(i=>i.status==="PLANNED"||i.status==="APPROVED").length,published:content.filter(i=>i.status==="PUBLISHED").length};
@@ -127,7 +145,20 @@ export default function Campaigns() {
   async function saveCampaign(){if(!campaignDraft.name.trim())return;setBusy(true);try{const body={...campaignDraft,budget:campaignDraft.budget?Number(campaignDraft.budget):null,startsAt:campaignDraft.startsAt||null,endsAt:campaignDraft.endsAt||null};if(selected)await adminApi.campaignUpdate(selected.id,body);else await adminApi.campaignCreate(body);setCampaignPanel(false);await load()}catch(e){setError(e instanceof ApiError?e.message:"Failed to save campaign.")}finally{setBusy(false)}}
   function openContent(item?:CampaignContentRecord){setEditingContent(item??null);setContentDraft(item?{title:item.title,contentType:item.content_type,platforms:item.platforms,status:item.status,caption:item.caption,hashtags:item.hashtags,callToAction:item.call_to_action,linkUrl:item.link_url||"",script:item.script,productionNotes:item.production_notes,assetUrl:item.asset_url||"",assetName:item.asset_name||"",plannedAt:item.planned_at?.slice(0,16)||"",publishedUrl:item.published_url||"",reviewNotes:item.review_notes}:emptyContent());setContentPanel(true)}
   async function saveContent(){if(!selected||!contentDraft.title.trim())return;setBusy(true);try{const b={title:contentDraft.title,contentType:contentDraft.contentType,platforms:contentDraft.platforms,status:contentDraft.status,caption:contentDraft.caption,hashtags:contentDraft.hashtags,callToAction:contentDraft.callToAction,linkUrl:contentDraft.linkUrl||null,script:contentDraft.script,productionNotes:contentDraft.productionNotes,assetUrl:contentDraft.assetUrl||null,assetName:contentDraft.assetName,plannedAt:contentDraft.plannedAt?new Date(contentDraft.plannedAt).toISOString():null,publishedUrl:contentDraft.publishedUrl||null,reviewNotes:contentDraft.reviewNotes,tags:[]};if(editingContent)await adminApi.campaignContentUpdate(editingContent.id,b);else await adminApi.campaignContentCreate(selected.id,b);setContentPanel(false);await load()}catch(e){setError(e instanceof ApiError?e.message:"Failed to save content.")}finally{setBusy(false)}}
-  async function removeContent(i:CampaignContentRecord){if(!window.confirm(`Delete “${i.title}”?`))return;await adminApi.campaignContentDelete(i.id);await load()}
+  async function removeContent(item: CampaignContentRecord) {
+    if (busy) return;
+    if (!await confirmHold(`${ct("delete", "Delete")}: ${item.title}?`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await adminApi.campaignContentDelete(item.id);
+      await load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : ct("deleteError", "Could not delete content."));
+    } finally {
+      setBusy(false);
+    }
+  }
   if(!rows&&!error)return <Loading label={ct("loading","Loading campaigns…")}/>;
   const campaignContent=(c:CampaignRecord)=>content.filter(i=>i.campaign_id===c.id);
   const detailCampaign=detailId ? rows?.find((campaign)=>campaign.id===detailId) || null : null;

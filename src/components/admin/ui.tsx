@@ -6,6 +6,13 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 import { Button as CoreButton, type ButtonProps as CoreButtonProps } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/switch";
+import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+
+const accessibilityCopy = {
+  en: { close: "Close panel", metrics: "Workspace metrics", progress: "Project progress", table: "Data table" },
+  fr: { close: "Fermer le panneau", metrics: "Indicateurs de l’espace de travail", progress: "Avancement du projet", table: "Tableau de données" },
+  ar: { close: "إغلاق اللوحة", metrics: "مؤشرات مساحة العمل", progress: "تقدم المشروع", table: "جدول البيانات" },
+};
 
 /* ── Icons ──────────────────────────────────────────── */
 
@@ -81,18 +88,18 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="admin-page-header mb-2 flex flex-col items-start gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
+    <div className="admin-page-header mb-5 flex flex-col items-start gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
       <div className="min-w-0">
         <div className="admin-page-eyebrow mb-2 flex items-center gap-2 text-[11px] font-medium text-muted">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-soft" aria-hidden="true" />
           {eyebrow}
         </div>
-        <h1 className="text-2xl font-semibold leading-tight tracking-[-0.03em] text-foreground">
+        <h1 className="text-[clamp(1.55rem,3vw,2rem)] font-semibold leading-tight tracking-[-0.04em] text-foreground text-balance">
           {title}
         </h1>
-        <p className="mt-2 text-sm leading-5 text-muted">{description}</p>
+        <p className="mt-2 max-w-[68ch] text-sm leading-6 text-muted">{description}</p>
       </div>
-      {action}
+      {action && <div className="flex max-w-full flex-wrap items-center gap-2 self-stretch sm:self-auto">{action}</div>}
     </div>
   );
 }
@@ -147,16 +154,16 @@ export function SectionCard({
   return (
     <section
       className={cn(
-        "admin-section-card overflow-hidden rounded-xl border border-border bg-surface shadow-[0_1px_1.5px_rgba(10,10,10,.1)]",
+        "admin-section-card min-w-0 overflow-hidden rounded-xl border border-border bg-surface shadow-[0_1px_1.5px_rgba(10,10,10,.1)]",
         className
       )}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-border px-4 py-5 sm:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-4 sm:gap-4 sm:px-6 sm:py-5">
         <div className="min-w-0">
           <h2 className="text-base font-semibold tracking-[-0.02em] text-foreground">
             {title}
           </h2>
-          {description && <p className="mt-1 max-w-2xl text-[11px] leading-5 text-muted">{description}</p>}
+          {description && <p className="mt-1 max-w-[68ch] text-xs leading-5 text-muted">{description}</p>}
         </div>
         {action}
       </div>
@@ -227,11 +234,12 @@ export function Drawer({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const a11y = accessibilityCopy[useAdminLocale()];
   return <Dialog.Root open={open} onOpenChange={next=>{if(!next)onClose()}}>
     <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[105] bg-black/50 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"/>
-    <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 right-0 z-[110] flex w-full max-w-xl flex-col border-l border-border bg-background text-foreground shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right duration-200">
-      <div className="flex items-start justify-between gap-4 border-b border-border bg-surface/80 px-6 py-5 backdrop-blur"><div className="min-w-0"><small className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">{eyebrow}</small><Dialog.Title className="mt-1 truncate text-xl font-semibold tracking-tight">{title}</Dialog.Title></div><Dialog.Close aria-label="Close sheet" className="shrink-0 rounded-md border border-border bg-background p-2 text-muted transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft"><Icon name="close"/></Dialog.Close></div>
-      <div className="min-w-0 flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-6">{children}</div>{footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-border bg-surface/80 px-6 py-4 backdrop-blur">{footer}</footer>}
+    <Dialog.Content aria-describedby={undefined} className="admin-drawer fixed inset-y-0 right-0 z-[110] flex w-full max-w-xl flex-col border-l border-border bg-background text-foreground shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right duration-200">
+      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border bg-surface px-4 py-4 sm:px-6 sm:py-5"><div className="min-w-0"><small className="text-[11px] font-medium text-accent-soft">{eyebrow}</small><Dialog.Title className="mt-1 text-xl font-semibold leading-tight tracking-tight text-balance">{title}</Dialog.Title></div><Dialog.Close aria-label={a11y.close} className="shrink-0 rounded-md border border-border bg-background p-2 text-muted transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft"><Icon name="close"/></Dialog.Close></div>
+      <div className="min-h-0 min-w-0 flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:p-6">{children}</div>{footer && <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-surface px-4 py-3 sm:px-6 sm:py-4">{footer}</footer>}
     </Dialog.Content></Dialog.Portal></Dialog.Root>;
 }
 
@@ -261,12 +269,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="mx-4 my-4 flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-background/60 px-5 py-9 text-center text-muted">
+    <div className="mx-4 my-4 flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-background/60 px-5 py-10 text-center text-muted sm:py-12">
       <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent-dim text-accent-soft">
         <Icon name={icon} className="h-5 w-5" />
       </span>
-      <strong className="text-[13px] text-foreground-soft">{title}</strong>
-      <span className="max-w-md text-[11px] leading-5">{body}</span>
+      <strong className="text-sm font-semibold text-foreground-soft">{title}</strong>
+      <span className="max-w-md text-xs leading-5">{body}</span>
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -277,6 +285,7 @@ export function MetricStrip({
 }: {
   items: Array<{ label: string; value: ReactNode; caption: string; tone?: "accent" | "success" | "warning" | "muted"; featured?: boolean; href?: string }>;
 }) {
+  const a11y = accessibilityCopy[useAdminLocale()];
   const toneClasses = {
     accent: "border-accent/30 text-accent",
     success: "border-success/30 text-success",
@@ -284,7 +293,7 @@ export function MetricStrip({
     muted: "border-border text-muted",
   };
   return (
-    <div className="admin-metric-strip grid grid-cols-2 gap-4 lg:grid-cols-[minmax(0,1.45fr)_repeat(2,minmax(0,1fr))] lg:grid-rows-2" aria-label="Workspace metrics">
+    <div className="admin-metric-strip grid grid-cols-2 gap-4 lg:grid-cols-[minmax(0,1.45fr)_repeat(2,minmax(0,1fr))] lg:grid-rows-2" aria-label={a11y.metrics}>
       {items.map((item) => (
         item.href ? <Link key={item.label} href={item.href} className={cn("group flex min-w-0 items-start justify-between gap-3 p-4 md:p-5", item.featured && "admin-metric-primary col-span-2 row-span-2 flex-col justify-between lg:col-span-1 md:p-6")} aria-label={`${item.label}: ${typeof item.value === "string" ? item.value : item.caption}`}>
           <div className="min-w-0">
@@ -341,12 +350,13 @@ export function FilterBar({
 }
 
 export function ProgressBar({ value }: { value: number }) {
+  const a11y = accessibilityCopy[useAdminLocale()];
   const clamped = Math.max(0, Math.min(100, value));
   return (
     <div
       className="flex items-center gap-2"
       role="progressbar"
-      aria-label="Project progress"
+      aria-label={a11y.progress}
       aria-valuenow={clamped}
       aria-valuemin={0}
       aria-valuemax={100}
@@ -366,9 +376,10 @@ export function TableShell({
   headers: string[];
   children: ReactNode;
 }) {
+  const a11y = accessibilityCopy[useAdminLocale()];
   return (
-    <div className="overflow-auto">
-      <table className="w-full min-w-[760px] border-collapse" aria-label="Admin data table">
+    <div className="admin-table-scroll overflow-x-auto overscroll-x-contain" role="region" aria-label={a11y.table} tabIndex={0}>
+      <table className="admin-data-table w-full min-w-[760px] border-collapse" aria-label={a11y.table}>
         <thead>
           <tr>
             {headers.map((h) => (

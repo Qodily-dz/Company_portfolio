@@ -1534,6 +1534,37 @@ body {
     background: var(--color-accent-soft);
   }
 
+  .admin-shell :is(button, a, input, select, textarea):focus-visible,
+  .admin-drawer :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-accent-soft);
+    outline-offset: 2px;
+  }
+
+  .admin-data-table thead {
+    background: var(--color-secondary);
+  }
+
+  .admin-data-table tbody tr {
+    transition: background-color 140ms ease;
+  }
+
+  .admin-data-table tbody tr:hover {
+    background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface));
+  }
+
+  .admin-table-scroll:focus-visible {
+    outline: 2px solid var(--color-accent-soft);
+    outline-offset: -2px;
+  }
+
+  .admin-drawer {
+    height: 100dvh;
+  }
+
+  .admin-drawer footer {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
   .admin-page-header {
     position: relative;
     padding-block-end: 0.25rem;

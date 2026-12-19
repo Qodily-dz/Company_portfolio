@@ -259,6 +259,23 @@ admin.patch("/campaigns/:id", async (req: Request, res: Response) => {
   res.json({ data });
 });
 
+admin.get("/campaign-content", async (_req: Request, res: Response) => {
+  const pageSize = 500;
+  const rows: unknown[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from("campaign_content")
+      .select("*, owner:admin_users(id,name,email)")
+      .order("planned_at", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) return res.status(500).json({ error: error.message });
+    rows.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  res.json({ data: rows });
+});
+
 admin.get("/campaigns/:id/content", async (req: Request, res: Response) => {
   const { data, error } = await supabase.from("campaign_content").select("*, owner:admin_users(id,name,email)").eq("campaign_id", req.params.id).order("planned_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false });
   if (error) return res.status(500).json({ error: error.message });

@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {createRoot} from "react-dom/client";
 import * as Dialog from "@radix-ui/react-dialog";
+import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
 
 export const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** The shared destructive-action confirmation window. */
@@ -27,6 +28,12 @@ export function CountValue({value,format}:{value:number;format:(n:number)=>strin
 }
 
 function HoldDialog({message,finish}:{message:string;finish:(ok:boolean)=>void}){
+  const locale = useAdminLocale();
+  const copy = {
+    en: { instruction: "Hold for 2 seconds to confirm. Release early to cancel.", cancel: "Cancel", confirm: "Hold to confirm" },
+    fr: { instruction: "Maintenez pendant 2 secondes pour confirmer. Relâchez pour annuler.", cancel: "Annuler", confirm: "Maintenir pour confirmer" },
+    ar: { instruction: "اضغط مطولاً لمدة ثانيتين للتأكيد. ارفع إصبعك للإلغاء.", cancel: "إلغاء", confirm: "اضغط مطولاً للتأكيد" },
+  }[locale];
   const timer=useRef<number|null>(null);
   const [holding,setHolding]=useState(false);
   function stop(){
@@ -46,13 +53,13 @@ function HoldDialog({message,finish}:{message:string;finish:(ok:boolean)=>void})
     <Dialog.Overlay className="fixed inset-0 z-[105] bg-black/55"/>
     <Dialog.Content className="fixed left-1/2 top-1/2 z-[110] w-[min(90vw,24rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-surface p-5 text-foreground shadow-xl">
       <Dialog.Title className="font-semibold">{message}</Dialog.Title>
-      <Dialog.Description className="my-3 text-sm text-muted">Hold for 2 seconds to confirm. Release early to cancel.</Dialog.Description>
-      <div className="flex justify-end gap-2"><Dialog.Close className="rounded-md border border-border px-3 py-2">Cancel</Dialog.Close>
+      <Dialog.Description className="my-3 text-sm text-muted">{copy.instruction}</Dialog.Description>
+      <div className="flex justify-end gap-2"><Dialog.Close className="rounded-md border border-border px-3 py-2">{copy.cancel}</Dialog.Close>
       <button type="button" data-holding={holding} className="admin-hold relative isolate touch-none select-none overflow-hidden rounded-md border border-error px-3 py-2 text-foreground"
         onPointerDown={e=>{if(e.button===0 && e.isPrimary){e.currentTarget.setPointerCapture(e.pointerId);start()}}}
         onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onBlur={stop}
         onContextMenu={e=>e.preventDefault()} onKeyDown={e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)start()}}}
-        onKeyUp={e=>{if(e.key===" "||e.key==="Enter")stop()}}>Hold to confirm</button></div>
+        onKeyUp={e=>{if(e.key===" "||e.key==="Enter")stop()}}>{copy.confirm}</button></div>
     </Dialog.Content></Dialog.Portal></Dialog.Root>;
 }
 export function confirmHold(message:string):Promise<boolean>{
