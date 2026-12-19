@@ -10,6 +10,7 @@ import { type AdminUser } from "./api";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { NotificationBell, WorkspaceSearch, useUnreadMessages } from "./WorkspaceTools";
 import { Icon } from "./ui";
+import { AdminSelect } from "@/components/ui/Select";
 import { getAdminLocale, adminLocaleNames, adminVocabulary, type AdminLocale } from "@/lib/i18n/admin";
 
 const navGroups = [
@@ -388,7 +389,7 @@ export function AdminShell({
               <Icon name="arrow" className="h-[13px] w-[13px] text-accent-soft" />
             </Link>
 
-            <label className="sr-only" htmlFor="admin-language">{copy.language}</label><select id="admin-language" value={adminLocale} onChange={(event) => setAdminLocale(getAdminLocale(event.target.value))} className="h-8 rounded-md border border-border bg-surface px-1.5 text-[10px] font-semibold text-foreground" aria-label={copy.language}>{(Object.keys(adminLocaleNames) as AdminLocale[]).map((locale) => <option key={locale} value={locale}>{adminLocaleNames[locale]}</option>)}</select><Menu.Root><Menu.Trigger asChild><button
+            <label className="sr-only" htmlFor="admin-language">{copy.language}</label><AdminSelect id="admin-language" value={adminLocale} onChange={(event) => setAdminLocale(getAdminLocale(event.target.value))} className="h-8 min-w-[82px] px-2 text-[10px] font-semibold" aria-label={copy.language}>{(Object.keys(adminLocaleNames) as AdminLocale[]).map((locale) => <option key={locale} value={locale}>{adminLocaleNames[locale]}</option>)}</AdminSelect><Menu.Root><Menu.Trigger asChild><button
               type="button"
               className="relative inline-flex items-center gap-1.5 rounded-full border border-transparent p-0.5 text-foreground transition-colors hover:border-border focus-visible:ring-2 focus-visible:ring-accent-soft"
               aria-haspopup="menu"

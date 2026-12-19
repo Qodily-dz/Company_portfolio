@@ -225,10 +225,10 @@ export function Drawer({
   footer?: ReactNode;
 }) {
   return <Dialog.Root open={open} onOpenChange={next=>{if(!next)onClose()}}>
-    <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[105] bg-black/45"/>
-    <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 right-0 z-[110] flex w-full max-w-xl flex-col border-l border-border bg-surface text-foreground shadow-xl">
-      <div className="flex items-start justify-between border-b border-border p-5"><div className="min-w-0"><small className="text-muted">{eyebrow}</small><Dialog.Title className="truncate text-xl font-semibold">{title}</Dialog.Title></div><Dialog.Close aria-label="Close sheet" className="shrink-0 rounded-md p-2 hover:bg-secondary"><Icon name="close"/></Dialog.Close></div>
-      <div className="min-w-0 flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-5">{children}</div>{footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-border p-4">{footer}</footer>}
+    <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[105] bg-black/50 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"/>
+    <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 right-0 z-[110] flex w-full max-w-xl flex-col border-l border-border bg-background text-foreground shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right duration-200">
+      <div className="flex items-start justify-between gap-4 border-b border-border bg-surface/80 px-6 py-5 backdrop-blur"><div className="min-w-0"><small className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">{eyebrow}</small><Dialog.Title className="mt-1 truncate text-xl font-semibold tracking-tight">{title}</Dialog.Title></div><Dialog.Close aria-label="Close sheet" className="shrink-0 rounded-md border border-border bg-background p-2 text-muted transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft"><Icon name="close"/></Dialog.Close></div>
+      <div className="min-w-0 flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-6">{children}</div>{footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-border bg-surface/80 px-6 py-4 backdrop-blur">{footer}</footer>}
     </Dialog.Content></Dialog.Portal></Dialog.Root>;
 }
 
