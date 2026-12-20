@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Sora, Space_Grotesk } from "next/font/google";
 import { MotionConfig } from "framer-motion";
+import { Analytics } from "@vercel/analytics/next";
 import { notoSansArabic } from "./fonts";
 import { siteConfig } from "@/config/site";
 import { TooltipProvider } from "@/components/ui/Tooltip";
@@ -131,6 +132,7 @@ export default async function LocaleLayout({
             </I18nProvider>
           </TooltipProvider>
         </MotionConfig>
+        <Analytics />
       </body>
     </html>
   );
