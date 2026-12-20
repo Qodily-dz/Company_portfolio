@@ -99,7 +99,10 @@ export async function generateMetadata({ params }: LayoutMetaProps): Promise<Met
 export default async function LocaleLayout({
   children,
   params,
-}: LayoutProps<"/[locale]">) {
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
   const { locale: localeValue } = await params;
   const locale = toLocale(localeValue);
   const dict = getDictionary(locale);
