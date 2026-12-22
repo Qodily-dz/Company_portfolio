@@ -214,6 +214,7 @@ export const projectDocumentSchema = z.object({
 });
 
 export const freelancerSchema = z.object({
+  accountUserId: z.string().uuid().nullable().optional(),
   documents: z.array(z.string().url().regex(/^https:\/\//i).max(2000)).max(20).optional(),
   name: z.string().min(1).max(160),
   email: z.string().email().max(254).optional().or(z.literal("")),

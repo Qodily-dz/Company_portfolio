@@ -11,6 +11,15 @@ for (const locale of ["en", "fr", "ar"] as const) Object.assign(labels[locale], 
   statusINACTIVE: locale === "fr" ? "Inactif" : locale === "ar" ? "غير نشط" : "Inactive",
   statusPAID: locale === "fr" ? "Payé" : locale === "ar" ? "مدفوعة" : "Paid",
   statusVOIDED: locale === "fr" ? "Annulé" : locale === "ar" ? "ملغاة" : "Voided",
-  statusPLANNED: locale === "fr" ? "Prévu" : locale === "ar" ? "مجدولة" : "Planned"
+  statusPLANNED: locale === "fr" ? "Prévu" : locale === "ar" ? "مجدولة" : "Planned",
+  loginAccount: locale === "fr" ? "Compte de connexion au tableau de bord" : locale === "ar" ? "حساب الدخول إلى لوحة التحكم" : "Dashboard login account",
+  loginAccountHint: locale === "fr" ? "Choisissez un compte Freelance dans Utilisateurs. L’e-mail de contact peut être différent." : locale === "ar" ? "اختر حساب مستقل من المستخدمين. يمكن أن يختلف بريد التواصل." : "Choose a Freelancer account from Users. The contact email can be different.",
+  noLoginAccount: locale === "fr" ? "Aucun compte lié" : locale === "ar" ? "لا يوجد حساب مرتبط" : "No account linked",
+  accountLinked: locale === "fr" ? "Compte du tableau de bord lié" : locale === "ar" ? "حساب لوحة التحكم مرتبط" : "Dashboard account linked",
+  accountUnlinked: locale === "fr" ? "Aucun compte du tableau de bord lié" : locale === "ar" ? "لا يوجد حساب لوحة تحكم مرتبط" : "No dashboard account linked",
+  unavailableAccount: locale === "fr" ? "Compte précédemment lié indisponible" : locale === "ar" ? "الحساب المرتبط سابقًا غير متاح" : "Previously linked account unavailable",
+  loadingAccounts: locale === "fr" ? "Chargement des comptes…" : locale === "ar" ? "جارٍ تحميل الحسابات…" : "Loading login accounts…",
+  accountLoadError: locale === "fr" ? "Impossible de charger les comptes de connexion." : locale === "ar" ? "تعذر تحميل حسابات الدخول." : "Could not load login accounts.",
+  retry: locale === "fr" ? "Réessayer" : locale === "ar" ? "إعادة المحاولة" : "Retry"
 });
 export default labels;

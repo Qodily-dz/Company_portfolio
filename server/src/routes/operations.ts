@@ -1236,6 +1236,18 @@ admin.get("/activity", async (_req: Request, res: Response) => {
   res.json({ data: data || [] });
 });
 
+async function freelancerAccountLinkError(accountUserId: string | null | undefined, freelancerId?: string) {
+  if (!accountUserId) return null;
+  const [account, linkedProfile] = await Promise.all([
+    supabase.from("admin_users").select("id,role").eq("id", accountUserId).maybeSingle(),
+    supabase.from("freelancers").select("id").eq("account_user_id", accountUserId).maybeSingle(),
+  ]);
+  if (account.error || linkedProfile.error) return { status: 503, error: "Account link could not be checked" };
+  if (!account.data || account.data.role !== "FREELANCER") return { status: 400, error: "Choose a freelancer login account" };
+  if (linkedProfile.data && linkedProfile.data.id !== freelancerId) return { status: 409, error: "This login account is already linked to another freelancer" };
+  return null;
+}
+
 admin.get("/freelancers", async (req: Request, res: Response) => {
   const compact = req.query.compact === "1";
   const query = compact
@@ -1250,8 +1262,10 @@ admin.post("/freelancers", async (req: Request, res: Response) => {
   const parsed = freelancerSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid freelancer", details: parsed.error.flatten() });
   const p = parsed.data;
-  const { data, error } = await supabase.from("freelancers").insert({ documents:p.documents || [], name: p.name, email: p.email || null, phone: p.phone || null, country: p.country || null, skills: p.skills, status: p.status, notes: p.notes || null, messaging_url: p.messagingUrl || null }).select("*").single();
-  if (error) return res.status(500).json({ error: error.message });
+  const linkError = await freelancerAccountLinkError(p.accountUserId);
+  if (linkError) return res.status(linkError.status).json({ error: linkError.error });
+  const { data, error } = await supabase.from("freelancers").insert({ documents:p.documents || [], account_user_id: p.accountUserId || null, name: p.name, email: p.email || null, phone: p.phone || null, country: p.country || null, skills: p.skills, status: p.status, notes: p.notes || null, messaging_url: p.messagingUrl || null }).select("*").single();
+  if (error) return res.status(error.code === "23505" ? 409 : 500).json({ error: error.code === "23505" ? "This login account is already linked to another freelancer" : "Could not create freelancer" });
   await audit(req, "freelancer", data.id, "created", data);
   res.status(201).json({ data });
 });
@@ -1260,13 +1274,20 @@ admin.patch("/freelancers/:id", async (req: Request, res: Response) => {
   const parsed = freelancerSchema.partial().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid freelancer", details: parsed.error.flatten() });
   const p = parsed.data;
+  if (p.accountUserId !== undefined) {
+    const linkError = await freelancerAccountLinkError(p.accountUserId, String(req.params.id));
+    if (linkError) return res.status(linkError.status).json({ error: linkError.error });
+  }
   const patch = {
+    ...(p.accountUserId !== undefined ? { account_user_id: p.accountUserId } : {}),
     ...(p.name !== undefined ? { name: p.name } : {}), ...(p.email !== undefined ? { email: p.email } : {}), ...(p.phone !== undefined ? { phone: p.phone } : {}),
     ...(p.country !== undefined ? { country: p.country } : {}), ...(p.skills !== undefined ? { skills: p.skills } : {}), ...(p.status !== undefined ? { status: p.status } : {}),
     ...(p.notes !== undefined ? { notes: p.notes } : {}), ...(p.documents !== undefined ? { documents:p.documents } : {}), ...(p.messagingUrl !== undefined ? { messaging_url: p.messagingUrl } : {}), updated_at: new Date().toISOString(),
   };
   const { data, error } = await supabase.from("freelancers").update(patch).eq("id", req.params.id).select("*").single();
-  if (error || !data) return res.status(404).json({ error: "Freelancer not found" });
+  if (error?.code === "23505") return res.status(409).json({ error: "This login account is already linked to another freelancer" });
+  if (error) return res.status(500).json({ error: "Could not update freelancer" });
+  if (!data) return res.status(404).json({ error: "Freelancer not found" });
   await audit(req, "freelancer", data.id, "updated", patch);
   res.json({ data });
 });

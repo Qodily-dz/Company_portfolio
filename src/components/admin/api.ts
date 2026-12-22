@@ -362,6 +362,7 @@ export type ProjectWorkspaceRecord = Omit<ProjectExecutionRecord, "project"> & {
 export type FreelancerRecord = {
   assignments?: {project:{id:string;name:string;status:string;progress_percent:number}}[];
   documents?: string[];
+  account_user_id: string | null;
   id: string;
   name: string;
   email: string | null;

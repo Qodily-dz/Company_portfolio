@@ -4,20 +4,17 @@ import { supabase } from "../lib/supabase.js";
 const router = Router();
 
 router.get("/overview", async (req: Request, res: Response) => {
-  const email = req.user?.email;
-  if (!email) return res.status(401).json({ error: "Authentication required" });
+  const accountId = req.user?.userId;
+  if (!accountId) return res.status(401).json({ error: "Authentication required" });
 
-  // The login email is the current link between an account and its freelancer
-  // record. Never return another freelancer's assignments if the link is
-  // missing or ambiguous.
+  // The database's unique foreign key is the only authority for this account's
+  // delivery profile. Email and name changes cannot transfer assigned work.
   const personResult = await supabase.from("freelancers")
     .select("id,name,skills,status")
-    .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
-    .limit(2);
+    .eq("account_user_id", accountId)
+    .maybeSingle();
   if (personResult.error) return res.status(503).json({ error: "Could not load your workspace" });
-  const matches = personResult.data || [];
-  if (matches.length > 1) return res.status(409).json({ error: "Multiple freelancer profiles match this account. Ask an admin to resolve them." });
-  const person = matches[0];
+  const person = personResult.data;
   if (!person) return res.json({ data: { profile: null, projects: [], tasks: [] } });
 
   const [assignments, tasks] = await Promise.all([

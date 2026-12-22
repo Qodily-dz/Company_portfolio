@@ -1,8 +1,8 @@
 "use client";
 import {confirmHold} from "../Motion";
 
-import { useEffect, useState } from "react";
-import { adminApi, ApiError, type ClientProjectRecord, type FreelancerRecord, type PayoutRecord } from "../api";
+import { useEffect, useRef, useState } from "react";
+import { adminApi, ApiError, type AdminUserRecord, type ClientProjectRecord, type FreelancerRecord, type PayoutRecord } from "../api";
 import {Download,Eye,Pencil,Trash2,Plus,Wallet,FileText,ExternalLink,BriefcaseBusiness,UserPlus} from "lucide-react";
 import {AdminSelect} from "@/components/ui/Select";
 import { Drawer, Button, EmptyState, Field, Loading, PageHeader, SectionCard, StatusBadge, TableShell, fieldCls } from "../ui";
@@ -27,6 +27,11 @@ export default function Freelancers() {
   const [error, setError] = useState("");
   const [panel,setPanel]=useState<"add"|"edit"|"view"|"payout"|null>(null);
   const [person,setPerson]=useState<FreelancerRecord|null>(null);
+  const [accountUserId,setAccountUserId]=useState("");
+  const [accounts,setAccounts]=useState<AdminUserRecord[]>([]);
+  const [accountLoading,setAccountLoading]=useState(false);
+  const [accountError,setAccountError]=useState("");
+  const accountLoadVersion=useRef(0);
   const [projects,setProjects]=useState<ClientProjectRecord[]>([]);
   useEffect(()=>{
     if(panel!=="view") return;
@@ -51,14 +56,21 @@ export default function Freelancers() {
   useEffect(()=>{let live=true;if(person)adminApi.freelancerFiles(person.id).then(r=>{if(live)setFiles(r.data)}).catch(()=>{if(live)setError("Could not load PDFs.")});return()=>{live=false}},[person]);
   const [busy,setBusy]=useState(false);
   const [assignment,setAssignment]=useState("");
-  function open(mode:typeof panel,row:FreelancerRecord|null=null){setError("");setFiles([]);setPerson(row);setPanel(mode);setAssignment("");if(mode==="payout")setActiveTab("payouts");else if(mode!=="view")setActiveTab("freelancers");}
+  function refreshAccounts(){
+    const version=++accountLoadVersion.current;
+    setAccountLoading(true);setAccountError("");
+    adminApi.usersList().then((result)=>{if(version===accountLoadVersion.current)setAccounts(result.data.filter((account)=>account.role==="FREELANCER"))})
+      .catch(()=>{if(version===accountLoadVersion.current)setAccountError(ft("accountLoadError","Could not load login accounts."))})
+      .finally(()=>{if(version===accountLoadVersion.current)setAccountLoading(false)});
+  }
+  function open(mode:typeof panel,row:FreelancerRecord|null=null){setError("");setFiles([]);setPerson(row);setPanel(mode);setAssignment("");setAccountUserId(row?.account_user_id||"");setAccounts([]);++accountLoadVersion.current;if(mode==="add"||mode==="edit"||mode==="view")refreshAccounts();if(mode==="payout")setActiveTab("payouts");else if(mode!=="view")setActiveTab("freelancers");}
   async function save(e:React.FormEvent<HTMLFormElement>){
     e.preventDefault();if(busy)return;setBusy(true);setError("");
     const f=new FormData(e.currentTarget),v=(key:string)=>String(f.get(key)||"").trim();
     try{
       if(panel==="payout")await adminApi.payoutCreate({freelancerId:assignment,label:v("label"),amount:Number(v("amount")),dueAt:v("due")||null});
       else{
-        const body={name:v("name"),email:v("email"),phone:v("phone"),country:v("country"),skills:v("skills").split(",").map(x=>x.trim()).filter(Boolean),notes:v("notes"),documents:v("documents").split(/\s+/).filter(Boolean)};
+        const body={name:v("name"),email:v("email"),phone:v("phone"),country:v("country"),skills:v("skills").split(",").map(x=>x.trim()).filter(Boolean),notes:v("notes"),documents:v("documents").split(/\s+/).filter(Boolean),accountUserId:accountUserId||null};
         const pdf=f.get("pdf");
         if(pdf instanceof File && pdf.size>7*1024*1024)throw new ApiError("Choose a PDF under 7 MB.");
         const saved=person?await adminApi.freelancerUpdate(person.id,body):await adminApi.freelancerCreate(body);
@@ -99,8 +111,16 @@ export default function Freelancers() {
     {panel==="view" && person?<FreelancerDetails person={person} projects={projects} files={files} payouts={payouts} busy={busy} onAssign={assignProject} onEdit={()=>open("edit",person)} onSchedulePayout={()=>{open("payout",person);setAssignment(person.id)}}/>:<form key={panel} className="grid gap-4" onSubmit={save}>
     {panel==="payout"?<><Field label={ft("freelancer", "Freelancer")}><AdminSelect value={assignment} onChange={e=>setAssignment(e.target.value)} className={fieldCls}><option value="">{ft("chooseFreelancer", "Choose freelancer")}</option>{(rows||[]).map(a=><option value={a.id} key={a.id}>{a.name}</option>)}</AdminSelect></Field><Field label={ft("installment", "Installment name")}><input name="label" className={fieldCls} required/></Field><Field label={ft("payoutAmount", "Payout amount (DZD)")}><input name="amount" className={fieldCls} type="number" min=".01" max="9999999999.99" step=".01" required/></Field><Field label={ft("dueDate", "Due date")}><input className={fieldCls} name="due" type="date"/></Field></>:<>
     {(["name","email","phone","country","skills"] as const).map(k=><Field key={k} label={k==="skills"?"Skills (comma-separated)":k[0].toUpperCase()+k.slice(1)}><input name={k} required={k==="name"} type={k==="email"?"email":"text"} defaultValue={k==="skills"?person?.skills.join(", "):person?.[k]||""} className={fieldCls}/></Field>)}
+    <Field label={ft("loginAccount", "Dashboard login account")} hint={ft("loginAccountHint", "Choose a Freelancer account from Users. The contact email above can be different.")}>
+      {accountLoading ? <p className="rounded-lg border border-border px-3 py-2 text-xs text-muted">{ft("loadingAccounts", "Loading login accounts…")}</p> : <AdminSelect value={accountUserId} onChange={(event)=>setAccountUserId(event.target.value)} className={fieldCls} disabled={!!accountError}>
+        <option value="">{ft("noLoginAccount", "No account linked")}</option>
+        {accounts.filter((account)=>!rows?.some((row)=>row.id!==person?.id&&row.account_user_id===account.id)).map((account)=><option key={account.id} value={account.id}>{account.name} · {account.email}</option>)}
+        {accountUserId&&!accounts.some((account)=>account.id===accountUserId)&&<option value={accountUserId}>{ft("unavailableAccount", "Previously linked account unavailable")}</option>}
+      </AdminSelect>}
+      {accountError&&<p role="alert" className="mt-2 text-xs text-error">{accountError} <button type="button" className="underline" onClick={refreshAccounts}>{ft("retry", "Retry")}</button></p>}
+    </Field>
     <Field label="Description and availability"><textarea name="notes" className={fieldCls} defaultValue={person?.notes||""}/></Field><Field label="Attach CV or document (PDF, 7 MB max)"><input type="file" accept="application/pdf" className={fieldCls} name="pdf"/></Field><Field label="CV and document links" hint="One HTTPS link per line"><textarea name="documents" className={fieldCls} defaultValue={person?.documents?.join("\n")}/></Field></>}
-    <Button disabled={busy || (panel==="payout"&&!assignment)}>{busy?ft("saving", "Saving…"):ft("save", "Save")}</Button></form>}
+    <Button disabled={busy || (panel==="payout"&&!assignment) || (panel!=="payout"&&(accountLoading||!!accountError))}>{busy?ft("saving", "Saving…"):ft("save", "Save")}</Button></form>}
     </Drawer>
     {activeTab === "freelancers" && <SectionCard title={`${rows?.length ?? 0} freelancers`}>{!rows || rows.length === 0 ? <EmptyState icon="users" title="No freelancers yet" body="Add the people who deliver your client projects." action={<Button onClick={()=>open("add")}><Plus size={14}/>{ft("addFreelancer", "Add freelancer")}</Button>} /> : <>
       <div className="hidden md:block"><TableShell headers={["Name", "Email", "Skills", "Status", "Actions"]}>{rows.map((row) => <tr key={row.id} className="border-b border-border/60 last:border-0"><td className="px-[19px] py-3 text-[12px] font-medium text-foreground">{row.name}</td><td className="px-[19px] py-3 text-[12px] text-muted">{row.email || "—"}</td><td className="px-[19px] py-3 text-[12px] text-muted">{row.skills?.join(", ") || "—"}</td><td className="px-[19px] py-3"><StatusBadge tone={row.status === "ACTIVE" ? "green" : "gray"}>{statusLabel(row.status)}</StatusBadge></td><td className="px-[19px] py-3"><div className="flex gap-1"><Button variant="ghost" aria-label={"View "+row.name} onClick={()=>open("view",row)}><Eye size={16}/></Button><Button variant="ghost" aria-label={"Edit "+row.name} onClick={()=>open("edit",row)}><Pencil size={16}/></Button><Button variant="ghost" aria-label={"Delete "+row.name} onClick={async()=>{if(!await confirmHold("Delete "+row.name+"?"))return;try{await adminApi.freelancerDelete(row.id);await load()}catch(e){setError(e instanceof ApiError?e.message:"Could not delete freelancer.")}}}><Trash2 size={16}/></Button></div></td></tr>)}</TableShell></div>
@@ -149,6 +169,7 @@ function FreelancerDetails({
           <p className="text-[10px] font-medium text-accent-soft">{ft("profile", "Freelancer profile")}</p>
           <h2 className="mt-1 truncate text-lg font-semibold tracking-[-0.02em] text-foreground">{person.name}</h2>
           <p className="mt-1 truncate text-xs text-muted">{person.email || ft("noEmail", "No email recorded")}</p>
+          <p className="mt-2 text-xs text-muted">{person.account_user_id ? ft("accountLinked", "Dashboard account linked") : ft("accountUnlinked", "No dashboard account linked")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2"><StatusBadge tone={statusTone}>{statusLabel(person.status)}</StatusBadge><button type="button" className="admin-action-button" aria-label="Edit profile" title="Edit profile" onClick={onEdit}><Pencil className="h-4 w-4" aria-hidden="true" /></button></div>
       </div>
