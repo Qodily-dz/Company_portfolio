@@ -27,7 +27,8 @@ router.post("/login", rateLimiter(10, 15 * 60 * 1000), async (req: Request, res:
   const valid = await bcrypt.compare(password, user.password_hash);
   if (!valid) return res.status(401).json({ error: "Invalid email or password" });
 
-  const token = signToken({ userId: user.id, email: user.email, role: user.role });
+  const role = user.role === "FOUNDER" ? "ADMIN" : user.role;
+  const token = signToken({ userId: user.id, email: user.email, role });
 
   res.cookie("token", token, {
     httpOnly: true,
@@ -37,7 +38,7 @@ router.post("/login", rateLimiter(10, 15 * 60 * 1000), async (req: Request, res:
   });
 
   res.json({
-    user: { id: user.id, name: user.name, email: user.email, role: user.role },
+    user: { id: user.id, name: user.name, email: user.email, role },
     token,
   });
 });
@@ -59,7 +60,7 @@ router.get("/me", authMiddleware, async (req: Request, res: Response) => {
     .single();
 
   if (error || !user) return res.status(404).json({ error: "User not found" });
-  res.json({ data: user });
+  res.json({ data: { ...user, role: user.role === "FOUNDER" ? "ADMIN" : user.role } });
 });
 
 export default router;

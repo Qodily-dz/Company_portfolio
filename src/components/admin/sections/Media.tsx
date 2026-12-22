@@ -7,6 +7,7 @@ import { adminApi, ApiError, type MediaRecord } from "../api";
 import { Button, Icon, PageHeader, SectionCard, Field, Loading, EmptyState, fieldCls } from "../ui";
 import { getAdminPageCopy } from "@/lib/i18n/admin/index";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+import { formatAdminDate } from "@/lib/i18n/admin/format-date";
 
 function formatBytes(n: number) {
   if (!n || n <= 0) return "—";
@@ -147,7 +148,7 @@ export default function Media() {
                   <div className="min-w-0 flex-1">
                     <strong className="block truncate text-[11px] text-foreground">{m.name}</strong>
                     <span className="text-[10px] text-muted-more">
-                      {m.type} · {formatBytes(m.size)} · {new Date(m.created_at).toLocaleDateString("en-GB")}
+                      {m.type} · {formatBytes(m.size)} · {formatAdminDate(m.created_at, locale)}
                     </span>
                   </div>
                   <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-foreground" onClick={() => copyUrl(m)} aria-label={mt("copyUrl", "Copy URL")} title={mt("copyUrl", "Copy URL")}>

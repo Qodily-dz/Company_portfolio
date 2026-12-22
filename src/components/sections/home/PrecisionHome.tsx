@@ -5,19 +5,21 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocale, useTranslations } from "@/lib/i18n";
 import { siteConfig } from "@/config/site";
-import { FEATURED_PROJECT_IDS, PROJECTS } from "@/lib/work";
+import { FEATURED_PROJECT_IDS, PROJECTS, getProjectBySlug, type Project } from "@/lib/work";
+import type { SiteTranslation } from "@/lib/site-content";
 import { ARTICLES } from "@/lib/insights";
 import { FaqSection } from "@/components/sections/faq/FaqSection";
 
 const FEATURED_IDS = FEATURED_PROJECT_IDS;
 
-export function PrecisionHome() {
+export function PrecisionHome({ content, contactEmail, featuredProjects = [] }: { content?: SiteTranslation; contactEmail?: string; featuredProjects?: Project[] }) {
   const dict = useTranslations();
   const locale = useLocale();
   const reduceMotion = useReducedMotion();
-  const featured = PROJECTS.filter((project) =>
+  const staticFeatured = PROJECTS.filter((project) =>
     (FEATURED_IDS as readonly string[]).includes(project.id),
   );
+  const featured = featuredProjects.length ? featuredProjects : staticFeatured;
   const solutions = dict.transformation.rows.slice(0, 3);
   const capabilities = dict.servicesData.pillars.slice(0, 3);
   const approach = dict.process.stages.slice(0, 4);
@@ -43,16 +45,12 @@ export function PrecisionHome() {
           <motion.div className="precision-hero__copy" {...heroReveal(0)}>
             <p className="precision-hero__kicker">
               <span className="precision-hero__kicker-index">00</span>
-              <span>{dict.hero.premiumEyebrow}</span>
+              <span>{content?.tagline || dict.hero.premiumEyebrow}</span>
             </p>
             <h1 id="precision-hero-title">
-              {dict.hero.premiumHeadline1}
-              <br />
-              {dict.hero.premiumHeadline2}
-              <br />
-              <span className="precision-hero__headline-accent">{dict.hero.premiumHeadlineAccent}</span>
+              {content?.heroTitle || <>{dict.hero.premiumHeadline1}<br />{dict.hero.premiumHeadline2}<br /><span className="precision-hero__headline-accent">{dict.hero.premiumHeadlineAccent}</span></>}
             </h1>
-            <p className="precision-hero__lede">{dict.hero.premiumSupporting}</p>
+            <p className="precision-hero__lede">{content?.heroDescription || dict.hero.premiumSupporting}</p>
             <div className="precision-actions">
               <Link className="precision-button precision-button--dark" href={`/${locale}/contact`}>
                 {dict.hero.premiumCta1}
@@ -135,12 +133,12 @@ export function PrecisionHome() {
               const summary = translated?.summary ?? project.summary;
               const category = translated?.category ?? project.category;
               const status = project.isProduction ? dict.work.production : dict.work.concept;
-              const image = project.gallery?.[0]?.url ?? `/work/${project.id}.png`;
+              const image = project.gallery?.[0]?.url ?? (getProjectBySlug(project.id) ? `/work/${project.id}.png` : null);
               return (
                 <motion.article className={`precision-work-item precision-work-item--${index + 1}`} key={project.id} {...reveal} transition={{ ...reveal.transition, delay: index * 0.08 }}>
                   <Link href={`/${locale}/work/${project.id}`} className="precision-work-item__link">
                     <div className="precision-work-item__media">
-                      <Image src={image} alt={`${title} — ${dict.work.gallery}`} fill quality={88} sizes="(max-width: 900px) 100vw, 52vw" />
+                      {image ? <Image src={image} unoptimized={image.startsWith("http")} alt={`${title} — ${dict.work.gallery}`} fill quality={88} sizes="(max-width: 900px) 100vw, 52vw" /> : <span className="grid h-full place-items-center bg-[#141323] p-6 text-center text-xl font-semibold text-white">{title}</span>}
                       <div className="precision-work-item__cut" aria-hidden />
                       <span className="precision-work-item__number">0{index + 1}</span>
                     </div>
@@ -219,7 +217,7 @@ export function PrecisionHome() {
           </motion.div>
           <motion.div className="precision-about__copy" {...reveal} transition={{ ...reveal.transition, delay: 0.08 }}>
             <p>{dict.pages.home.aboutBody}</p>
-            <p>{dict.pages.about.intro}</p>
+            <p>{content?.description || dict.pages.about.intro}</p>
             <Link className="precision-text-link precision-text-link--indigo" href={`/${locale}/about`}>
               {dict.pages.home.exploreAbout} <span className="precision-link-mark" aria-hidden />
             </Link>
@@ -311,7 +309,7 @@ export function PrecisionHome() {
               {dict.pages.home.startProject} <span className="precision-link-mark" aria-hidden />
             </Link>
           </motion.div>
-          <a className="precision-cta__email" href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+          <a className="precision-cta__email" href={`mailto:${contactEmail || siteConfig.email}`}>{contactEmail || siteConfig.email}</a>
         </div>
       </section>
     </div>

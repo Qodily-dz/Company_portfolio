@@ -4,6 +4,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { defaultLocale, locales, toLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { siteConfig } from "@/config/site";
+import { fetchSiteContent, localizedSiteContent } from "@/lib/site-content";
+import { fetchProjects } from "@/lib/work-api";
 import {
   localBusinessSchema,
   organizationSchema,
@@ -24,6 +26,8 @@ export async function generateMetadata({
   const { locale: localeValue } = await params;
   const locale = toLocale(localeValue);
   const dict = getDictionary(locale);
+  const config = await fetchSiteContent();
+  const copy = localizedSiteContent(config, locale);
   const languages: Record<string, string> = {
     "x-default": "/",
   };
@@ -36,8 +40,8 @@ export async function generateMetadata({
       languages,
     },
     openGraph: {
-      title: dict.meta.title,
-      description: dict.meta.description,
+      title: copy.heroTitle || dict.meta.title,
+      description: copy.heroDescription || dict.meta.description,
       url: `${siteConfig.url}/${locale}`,
       siteName: siteConfig.name,
       type: "website",
@@ -61,6 +65,7 @@ export default async function LocaleHome({
   const { locale: localeValue } = await params;
   const locale = toLocale(localeValue);
   const dict = getDictionary(locale);
+  const [config, projects] = await Promise.all([fetchSiteContent(), fetchProjects(locale)]);
   const url = `${siteConfig.url}/${locale}`;
   const seo = [
     organizationSchema(dict),
@@ -70,11 +75,11 @@ export default async function LocaleHome({
   ];
 
   return (
-    <SiteShell variant="editorial">
+    <SiteShell variant="editorial" content={config}>
       {seo.map((data, i) => (
         <JsonLd key={i} data={data} />
       ))}
-      <PrecisionHome />
+      <PrecisionHome content={localizedSiteContent(config, locale)} contactEmail={config?.email} featuredProjects={projects.items.filter((project) => project.featured)} />
     </SiteShell>
   );
 }

@@ -27,6 +27,7 @@ export type Project = {
   badge?: string;
   /** True for shipped work; false/absent marks a Qodily Lab concept. */
   isProduction?: boolean;
+  featured?: boolean;
 };
 
 /**

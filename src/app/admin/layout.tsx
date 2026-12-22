@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "../globals.css";
+import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
+import { VerifiedSessionGate } from "@/components/admin/VerifiedSessionGate";
 
 export const metadata: Metadata = {
   title: "Control Center — Qodily-dz",
@@ -32,7 +34,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
       </head>
       <body className="bg-background text-foreground antialiased" suppressHydrationWarning>
-        {children}
+        <VerifiedSessionGate><AdminAccessGate>{children}</AdminAccessGate></VerifiedSessionGate>
       </body>
     </html>
   );

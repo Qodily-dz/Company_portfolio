@@ -7,7 +7,7 @@ import { Container } from "@/components/layout";
 import type { Project } from "@/lib/work";
 import { useLocale } from "@/lib/i18n";
 import type { Dictionary } from "@/lib/i18n";
-import { getAdjacentProjects } from "@/lib/work";
+import { getAdjacentProjects, getProjectBySlug } from "@/lib/work";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -52,7 +52,7 @@ export function CaseStudyPage({ project, dict }: CaseStudyPageProps) {
   const product = tp?.product ?? project.product;
   const outcome = tp?.outcome ?? project.outcome;
   const gallery = project.gallery ?? [];
-  const image = gallery[0]?.url ?? `/work/${project.id}.png`;
+  const image = gallery[0]?.url ?? (getProjectBySlug(project.id) ? `/work/${project.id}.png` : null);
 
   const { prev, next } = getAdjacentProjects(project.id);
 
@@ -81,7 +81,7 @@ export function CaseStudyPage({ project, dict }: CaseStudyPageProps) {
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.1 }} className="relative">
               <div className="relative border border-border bg-white p-2">
                 <div className="relative aspect-[4/3] overflow-hidden bg-[#08090b]">
-                  <Image src={image} alt={title} fill priority sizes="(max-width: 1024px) 100vw, 52vw" className="object-cover object-top transition-transform duration-700 hover:scale-[1.02]" />
+                  {image ? <Image src={image} unoptimized={image.startsWith("http")} alt={title} fill priority sizes="(max-width: 1024px) 100vw, 52vw" className="object-cover object-top transition-transform duration-700 hover:scale-[1.02]" /> : <div className="grid h-full place-items-center bg-[#141323] p-8 text-center text-3xl font-semibold text-white">{title}</div>}
                   <div aria-hidden className="absolute inset-0 bg-gradient-to-tr from-black/35 via-transparent to-white/10" />
                   <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-4 border-t border-white/25 pt-3 font-mono text-[9px] uppercase tracking-[0.15em] text-white/75">
                     <span>System proof</span>
@@ -131,7 +131,7 @@ export function CaseStudyPage({ project, dict }: CaseStudyPageProps) {
                   <span className="text-[#201a8b]">{project.isProduction ? dict.work.production : dict.work.concept}</span>
                 </div>
                 <div className="relative mt-3 aspect-[16/10] overflow-hidden bg-[#101114]">
-                  <Image src={image} alt={`${title} — ${dict.work.gallery}`} fill sizes="(max-width: 1024px) 100vw, 36vw" className="object-cover object-top" />
+                  {image ? <Image src={image} unoptimized={image.startsWith("http")} alt={`${title} — ${dict.work.gallery}`} fill sizes="(max-width: 1024px) 100vw, 36vw" className="object-cover object-top" /> : <div className="grid h-full place-items-center bg-[#141323] p-8 text-center text-xl font-semibold text-white">{title}</div>}
                 </div>
               </div>
               <div className="mt-10 border-t border-[#d8d8df] pt-6">

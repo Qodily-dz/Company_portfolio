@@ -9,6 +9,7 @@ import {adminApi,type AdminSearchResult} from "./api";
 import {SectionCard} from "./ui";
 import {getAdminPageCopy} from "@/lib/i18n/admin/index";
 import {useAdminLocale} from "@/lib/i18n/admin/use-admin-locale";
+import {formatAdminDate} from "@/lib/i18n/admin/format-date";
 
 type InboxNotice = {id:string;sender_id:string;sender:{name:string};body:string;created_at:string};
 
@@ -68,7 +69,7 @@ function formatNoticeTime(value:string, locale:string){
  if(minutes<60)return rtf.format(-minutes,"minute");
  const hours=Math.round(minutes/60); if(hours<24)return rtf.format(-hours,"hour");
  const days=Math.round(hours/24); if(days<7)return rtf.format(-days,"day");
- return date.toLocaleDateString(locale==="ar"?"ar-DZ":locale==="fr"?"fr-FR":"en-GB",{day:"numeric",month:"short"});
+ return formatAdminDate(date, locale);
 }
 function Feed({compact=false}:{compact?:boolean}){
  const locale=useAdminLocale(); const copy=getAdminPageCopy("notifications",locale); const nt=(key:string,fallback:string)=>copy.labels[key]||fallback;

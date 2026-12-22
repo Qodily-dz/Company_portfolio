@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminSelect } from "@/components/ui/Select";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+import { formatAdminDate } from "@/lib/i18n/admin/format-date";
 import { adminApi, ApiError, type ClientProjectRecord, type ClientRecord, type LeadRecord } from "../api";
 import { Button, EmptyState, Field, Loading, PageHeader, ProgressBar, StatusBadge, fieldCls } from "../ui";
 
@@ -31,9 +32,7 @@ function label(locale: keyof typeof copy, status: string) {
   return copy[locale][map[status] || "planning"];
 }
 function date(value: string | null, locale: string) {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short" }).format(parsed);
+  return formatAdminDate(value, locale);
 }
 
 export default function ClientProjects() {

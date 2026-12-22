@@ -57,13 +57,18 @@ function AdminPageContent() {
   const [newContacts, setNewContacts] = useState<number | undefined>(undefined);
   const [isNavigating, startNavigation] = useTransition();
 
+  useEffect(() => {
+    if (user?.role === "EDITOR") router.replace("/editor-dashboard");
+    if (user?.role === "FREELANCER") router.replace("/freelancer-dashboard");
+  }, [router, user?.role]);
+
   const querySection = searchParams.get("section");
   const active = pendingSection?.from === querySection
     ? pendingSection.to
     : isAdminSection(querySection) ? querySection : "dashboard";
 
   useEffect(() => {
-    if (getStoredToken()) {
+    if (user?.role === "ADMIN" && getStoredToken()) {
       adminApi
         .dashboard()
         .then((r) => setNewContacts(r.data.stats.newContacts))
@@ -86,6 +91,8 @@ function AdminPageContent() {
   if (!user) {
     return <LoginScreen onSuccess={() => {}} />;
   }
+
+  if (user.role !== "ADMIN") return <SectionLoading />;
 
   return (
     <AdminShell
@@ -117,7 +124,7 @@ function AdminPageContent() {
       {active === "website" && <Website />}
       {active === "navigation" && <Navigation />}
       {active === "seo" && <Seo />}
-      {active === "users" && (user?.role === "ADMIN" || user?.role === "FOUNDER") && <Users />}
+      {active === "users" && <Users />}
       {active === "settings" && <Settings onLogout={logout} />}
       </div></AdminSectionBoundary>
     </AdminShell>

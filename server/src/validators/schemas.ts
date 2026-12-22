@@ -279,13 +279,13 @@ export const adminUserCreateSchema = z.object({
   name: z.string().min(1).max(120),
   email: z.string().email().max(254),
   password: z.string().min(8).max(200),
-  role: z.enum(["FOUNDER", "ADMIN", "EDITOR", "FREELANCER"]).default("EDITOR"),
+  role: z.enum(["ADMIN", "EDITOR", "FREELANCER"]).default("EDITOR"),
 });
 
 export const adminUserUpdateSchema = z.object({
   name: z.string().min(1).max(120).optional(),
   email: z.string().email().max(254).optional(),
-  role: z.enum(["FOUNDER", "ADMIN", "EDITOR", "FREELANCER"]).optional(),
+  role: z.enum(["ADMIN", "EDITOR", "FREELANCER"]).optional(),
   password: z.string().min(8).max(200).optional(),
 });
 

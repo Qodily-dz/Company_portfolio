@@ -3,6 +3,7 @@ import { SiteShell } from "@/components/shell/SiteShell";
 import { ContactPage } from "@/components/contact-page/ContactPage";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
+import { fetchSiteContent } from "@/lib/site-content";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { locales, toLocale } from "@/lib/i18n/config";
 import { breadcrumbSchema, localeAlternates, organizationSchema } from "@/lib/seo";
@@ -47,10 +48,11 @@ export default async function ContactRoute({ params }: Props) {
   const { locale: localeValue } = await params;
   const locale = toLocale(localeValue);
   const dict = getDictionary(locale);
+  const config = await fetchSiteContent();
   const url = `${siteConfig.url}/${locale}/contact`;
 
   return (
-    <SiteShell>
+    <SiteShell content={config}>
       <JsonLd
         data={breadcrumbSchema(url, [
           { name: "Home", path: `/${locale}` },
@@ -58,7 +60,7 @@ export default async function ContactRoute({ params }: Props) {
         ])}
       />
       <JsonLd data={organizationSchema(dict)} />
-      <ContactPage />
+      <ContactPage content={config} />
     </SiteShell>
   );
 }

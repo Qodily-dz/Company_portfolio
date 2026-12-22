@@ -11,6 +11,7 @@ import { Drawer, Button, EmptyState, Field, Loading, MetricStrip, PageHeader, Se
 import { downloadCsv, printReport } from "../export";
 import { getAdminPageCopy } from "@/lib/i18n/admin/index";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+import { formatAdminDate } from "@/lib/i18n/admin/format-date";
 
 type Draft = {
   direction: TransactionRecord["direction"];
@@ -52,8 +53,7 @@ function formatCompactCurrency(value: number, currency = "DZD") {
 }
 
 function formatDate(value: string, locale = "en") {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(locale === "ar" ? "ar-DZ" : locale === "fr" ? "fr-FR" : "en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(date);
+  return formatAdminDate(value, locale);
 }
 
 function directionTone(direction: TransactionRecord["direction"]) { return direction === "INCOME" ? "green" as const : direction === "REFUND" ? "red" as const : "amber" as const; }

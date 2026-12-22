@@ -20,6 +20,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { getAdminPageCopy } from "@/lib/i18n/admin/index";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+import { formatAdminDate } from "@/lib/i18n/admin/format-date";
 
 const statusTone: Record<string, "warning" | "secondary" | "default" | "success"> = {
   NEW: "warning",
@@ -35,8 +36,8 @@ const projectTone: Record<string, "warning" | "secondary" | "success"> = {
 };
 
 function formatDate(value: string, includeYear = false, locale = "en") {
-  const dateLocale = locale === "ar" ? "ar-DZ" : locale === "fr" ? "fr-FR" : "en-GB";
-  return new Intl.DateTimeFormat(dateLocale, { day: "numeric", month: "short", ...(includeYear ? { year: "numeric" } : {}) }).format(new Date(value));
+  void includeYear;
+  return formatAdminDate(value, locale);
 }
 
 function formatCurrency(value: number) {

@@ -2,13 +2,15 @@ import type { ReactNode } from "react";
 import { Header } from "./header/Header";
 import { Footer } from "./footer/Footer";
 import { cn } from "@/lib/utils";
+import type { PublicSiteContent } from "@/lib/site-content";
 
 type SiteShellProps = {
   children: ReactNode;
   variant?: "default" | "editorial";
+  content?: PublicSiteContent | null;
 };
 
-export function SiteShell({ children, variant = "default" }: SiteShellProps) {
+export function SiteShell({ children, variant = "default", content }: SiteShellProps) {
   return (
     <div
       className={cn(
@@ -20,7 +22,7 @@ export function SiteShell({ children, variant = "default" }: SiteShellProps) {
       {/* Fixed header spacer so in-page content starts below it. */}
       <div className="h-[var(--header-height)]" aria-hidden />
       <main id="main" className="flex-1">{children}</main>
-      <Footer />
+      <Footer content={content} />
     </div>
   );
 }

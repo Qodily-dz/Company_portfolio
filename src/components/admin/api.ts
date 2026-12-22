@@ -7,7 +7,13 @@ export type AdminUser = {
   id: string;
   name: string;
   email: string;
-  role: "FOUNDER" | "ADMIN" | "EDITOR" | "FREELANCER";
+  role: "ADMIN" | "EDITOR" | "FREELANCER";
+};
+
+export type FreelancerOverview = {
+  profile: { id: string; name: string; skills: string[]; status: string } | null;
+  projects: Array<{ id: string; project: { id: string; name: string; status: string; progress_percent: number; due_at: string | null } | null }>;
+  tasks: Array<{ id: string; title: string; status: string; priority: string; target_at: string | null; project_id: string; phase: { name: string } | null }>;
 };
 
 export type AdminSearchResult = {
@@ -135,7 +141,7 @@ export type AdminUserRecord = {
   id: string;
   name: string;
   email: string;
-  role: "FOUNDER" | "ADMIN" | "EDITOR" | "FREELANCER";
+  role: "ADMIN" | "EDITOR" | "FREELANCER";
   created_at: string;
   updated_at: string;
 };
@@ -591,6 +597,7 @@ async function request<T>(
 }
 
 export const adminApi = {
+  freelancerOverview: () => request<{ data: FreelancerOverview }>("/api/freelancer/overview"),
   invalidateProject: (id: string) => {
     const prefix = `GET:/api/admin/client-projects/${id}`;
     for (const key of cache.keys()) if (key.startsWith(prefix)) cache.delete(key);
@@ -608,6 +615,8 @@ export const adminApi = {
     storeSession(null, null);
     await request("/api/auth/logout", { method: "POST" }).catch(() => {});
   },
+  me: () => doFetch<{ data: AdminUser }>("/api/auth/me", {}),
+  publicPreferences: () => request<{ data: { time_zone?: string; weekend_days?: string; date_format?: string } }>("/api/config"),
 
   dashboard: () => request<{ data: DashboardData }>("/api/admin/dashboard"),
   globalSearch: (query: string,offset=0) => request<{ data: AdminSearchResult[]; more:boolean }>(`/api/admin/search?q=${encodeURIComponent(query)}&offset=${offset}`),

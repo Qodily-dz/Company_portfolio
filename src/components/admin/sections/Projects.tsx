@@ -403,6 +403,7 @@ function ProjectForm({
   translate: (key: string, fallback: string) => string;
 }) {
   const pt = translate;
+  const locale = useAdminLocale();
   const t = draft.locales[draft.locale];
 
   function setBase<V>(field: keyof Draft, value: V) {
@@ -444,6 +445,7 @@ function ProjectForm({
             <option value="IN_PROGRESS">{pt("inProgress", "In progress")}</option>
             <option value="PUBLISHED">{pt("published", "Published")}</option>
           </AdminSelect>
+          <p className="mt-2 text-[11px] text-muted">{{ en: "Only published projects appear on the public portfolio. Save with Published to make this project visible.", fr: "Seuls les projets publiés apparaissent sur le portfolio public. Enregistrez avec le statut Publié pour le rendre visible.", ar: "تظهر المشاريع المنشورة فقط في معرض الأعمال العام. احفظ المشروع بحالة منشور لإظهاره." }[locale]}</p>
         </Field>
         <Field label={pt("highlight", "Highlight colour")}>
           <div className="flex min-w-0 flex-wrap items-center gap-2">

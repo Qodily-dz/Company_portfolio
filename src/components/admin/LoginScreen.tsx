@@ -24,6 +24,10 @@ export function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+    // The signed-out screen uses its own light palette. Do not inherit a
+    // previous dashboard's dark custom properties after the session ends.
+    document.documentElement.dataset.theme = "light";
+    document.documentElement.style.colorScheme = "light";
   }, [locale]);
 
   function chooseLocale(next: "en" | "fr" | "ar") {

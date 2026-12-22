@@ -10,7 +10,7 @@ function shape(u: any) {
     id: u.id,
     name: u.name,
     email: u.email,
-    role: u.role,
+    role: u.role === "FOUNDER" ? "ADMIN" : u.role,
     created_at: u.created_at,
     updated_at: u.updated_at,
   };
@@ -74,7 +74,8 @@ router.put("/:id", async (req: Request, res: Response) => {
 
   if (role && role !== current.role && (current.role === "ADMIN" || current.role === "FOUNDER")) {
     const admins = await adminCount();
-    if (admins !== null && admins <= 1) {
+    if (admins === null) return res.status(503).json({ error: "Admin access could not be checked" });
+    if (admins <= 1) {
       return res.status(409).json({ error: "Cannot change the role of the last admin" });
     }
   }
@@ -116,7 +117,8 @@ router.delete("/:id", async (req: Request, res: Response) => {
 
   if (target.role === "ADMIN" || target.role === "FOUNDER") {
     const admins = await adminCount();
-    if (admins !== null && admins <= 1) {
+    if (admins === null) return res.status(503).json({ error: "Admin access could not be checked" });
+    if (admins <= 1) {
       return res.status(409).json({ error: "Cannot delete the last admin" });
     }
   }

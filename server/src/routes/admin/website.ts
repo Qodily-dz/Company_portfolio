@@ -10,19 +10,46 @@ router.get("/config", async (_req: Request, res: Response) => {
 });
 
 router.put("/config", async (req: Request, res: Response) => {
-  const { name, legalName, tagline, positioning, description, url, email, phone, whatsapp, addressCity, addressCountry, defaultLanguage, social, seoKeywords } = req.body;
+  const { name, legalName, tagline, positioning, description, url, email, phone, whatsapp, addressCity, addressCountry, defaultLanguage, social, seoKeywords, contentTranslations, timeZone, weekendDays, dateFormat } = req.body;
 
-  const { error } = await supabase
+  if (contentTranslations !== undefined && (typeof contentTranslations !== "object" || contentTranslations === null || Array.isArray(contentTranslations))) {
+    return res.status(400).json({ error: "Invalid content translations" });
+  }
+  if (timeZone !== undefined && !["Africa/Algiers", "Europe/Paris", "UTC"].includes(timeZone)) return res.status(400).json({ error: "Invalid time zone" });
+  if (weekendDays !== undefined && !["friday-saturday", "saturday-sunday"].includes(weekendDays)) return res.status(400).json({ error: "Invalid weekend" });
+  if (dateFormat !== undefined && !["DD/MM/YYYY", "MM/DD/YYYY"].includes(dateFormat)) return res.status(400).json({ error: "Invalid date format" });
+
+  // Partial updates prevent Settings and Website content from erasing each
+  // other's social links, SEO keywords, or localized copy.
+  const patch = {
+    ...(name !== undefined ? { name } : {}),
+    ...(legalName !== undefined ? { legal_name: legalName } : {}),
+    ...(tagline !== undefined ? { tagline } : {}),
+    ...(positioning !== undefined ? { positioning } : {}),
+    ...(description !== undefined ? { description } : {}),
+    ...(url !== undefined ? { url } : {}),
+    ...(email !== undefined ? { email } : {}),
+    ...(phone !== undefined ? { phone } : {}),
+    ...(whatsapp !== undefined ? { whatsapp } : {}),
+    ...(addressCity !== undefined ? { address_city: addressCity } : {}),
+    ...(addressCountry !== undefined ? { address_country: addressCountry } : {}),
+    ...(defaultLanguage !== undefined ? { default_language: defaultLanguage } : {}),
+    ...(social !== undefined ? { social } : {}),
+    ...(seoKeywords !== undefined ? { seo_keywords: seoKeywords } : {}),
+    ...(contentTranslations !== undefined ? { content_translations: contentTranslations } : {}),
+    ...(timeZone !== undefined ? { time_zone: timeZone } : {}),
+    ...(weekendDays !== undefined ? { weekend_days: weekendDays } : {}),
+    ...(dateFormat !== undefined ? { date_format: dateFormat } : {}),
+    updated_at: new Date().toISOString(),
+  };
+
+  const { data, error } = await supabase
     .from("site_config")
-    .update({
-      name, legal_name: legalName, tagline, positioning, description, url, email, phone, whatsapp,
-      address_city: addressCity, address_country: addressCountry,
-      default_language: defaultLanguage, social, seo_keywords: seoKeywords,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", 1);
+    .update(patch)
+    .eq("id", 1).select("id").maybeSingle();
 
   if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: "Site configuration not found" });
   res.json({ message: "Config updated" });
 });
 

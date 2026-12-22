@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { calculateOutstandingClientBalances } from "../dist/lib/dashboardMetrics.js";
 import { isValidBase64Payload, MAX_ATTACHMENT_BYTES } from "../dist/lib/attachmentLimits.js";
+import { canAccessAdminPath, normalizeWorkspaceRole } from "../dist/lib/accessPolicy.js";
 
 const projects = [
   { id: "active", agreed_price: 1000, status: "ACTIVE", currency: "DZD" },
@@ -17,4 +18,14 @@ assert.equal(calculateOutstandingClientBalances(projects, transactions), 750, "o
 assert.equal(isValidBase64Payload("aGVsbG8="), true, "valid base64 is accepted");
 assert.equal(isValidBase64Payload("not base64!"), false, "malformed base64 is rejected");
 assert.equal(MAX_ATTACHMENT_BYTES, 10 * 1024 * 1024, "the attachment limit remains 10 MB");
+assert.equal(normalizeWorkspaceRole("FOUNDER"), "ADMIN", "legacy founder accounts retain admin access");
+assert.equal(normalizeWorkspaceRole("UNKNOWN"), null, "unknown roles are rejected");
+for (const path of ["/campaigns", "/campaigns/abc-123", "/campaigns/abc-123/content", "/campaign-content", "/campaign-content/abc-123"]) {
+  assert.equal(canAccessAdminPath("EDITOR", path), true, `editor may use ${path}`);
+}
+for (const path of ["/projects", "/users", "/finance", "/dashboard", "/client-projects", "/campaigns/abc-123/delete"]) {
+  assert.equal(canAccessAdminPath("EDITOR", path), false, `editor is denied ${path}`);
+  assert.equal(canAccessAdminPath("FREELANCER", path), false, `freelancer is denied ${path}`);
+  assert.equal(canAccessAdminPath("ADMIN", path), true, `admin may use ${path}`);
+}
 console.log("✓ dashboard balance and attachment boundary regressions");

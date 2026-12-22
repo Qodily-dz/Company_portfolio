@@ -59,6 +59,7 @@ router.get("/:slug", async (req: Request, res: Response) => {
       technologies:project_technologies!project_technologies_project_id_fkey(technology)
     `)
     .eq("slug", req.params.slug)
+    .eq("status", "PUBLISHED")
     .single();
 
   if (error || !project) return res.status(404).json({ error: "Project not found" });
@@ -77,6 +78,8 @@ router.get("/:slug", async (req: Request, res: Response) => {
     product: translation?.product,
     outcome: translation?.outcome,
   };
+
+  for (const key of Object.keys(tr)) if (tr[key] == null) delete tr[key];
 
   res.json({
     data: {

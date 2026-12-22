@@ -5,13 +5,14 @@ import { Link } from "@/components/ui";
 import { ContactRequests } from "@/components/contact/ContactRequests";
 import { siteConfig } from "@/config/site";
 import { useTranslations } from "@/lib/i18n";
+import type { PublicSiteContent } from "@/lib/site-content";
 
 /**
  * Dedicated /contact page — a focused conversion environment. The interactive
  * project questionnaire sits on a calm surface, with direct contact and trust
  * signals alongside. This page owns a clear, quiet personality.
  */
-export function ContactPage() {
+export function ContactPage({ content }: { content?: PublicSiteContent | null }) {
   const dict = useTranslations();
 
   return (
@@ -53,14 +54,14 @@ export function ContactPage() {
                   {dict.pages.contact.detailsHeading}
                 </div>
                 <div className="mt-4 flex flex-col gap-2">
-                  <Link href={`mailto:${siteConfig.email}`} external className="text-sm text-muted hover:text-foreground">
-                    {siteConfig.email}
+                  <Link href={`mailto:${content?.email || siteConfig.email}`} external className="text-sm text-muted hover:text-foreground">
+                    {content?.email || siteConfig.email}
                   </Link>
-                  <Link href={siteConfig.whatsapp} external className="text-sm text-muted hover:text-foreground">
+                  <Link href={content?.whatsapp ? content.whatsapp.startsWith("https://") ? content.whatsapp : `https://wa.me/${content.whatsapp.replace(/\D/g, "")}` : siteConfig.whatsapp} external className="text-sm text-muted hover:text-foreground">
                     WhatsApp
                   </Link>
                   <span className="text-sm text-muted">
-                    {siteConfig.address.city}, {siteConfig.address.country}
+                    {content?.address_city || siteConfig.address.city}, {content?.address_country || siteConfig.address.country}
                   </span>
                 </div>
               </div>

@@ -5,7 +5,7 @@ import dotenv from "dotenv";
 import { JSON_BODY_LIMIT } from "./lib/attachmentLimits.js";
 
 import { team } from "./routes/team.js";
-import { authMiddleware, adminOnly } from "./middleware/auth.js";
+import { authMiddleware, adminOnly, campaignAccess, freelancerOnly } from "./middleware/auth.js";
 
 import publicProjects from "./routes/public/projects.js";
 import publicArticles from "./routes/public/articles.js";
@@ -29,6 +29,7 @@ import adminWebsite from "./routes/admin/website.js";
 import adminPacks from "./routes/admin/packs.js";
 import adminMedia from "./routes/admin/media.js";
 import adminUsers from "./routes/admin/users.js";
+import freelancerDashboard from "./routes/freelancer.js";
 import { operationsAdminRouter, leadIngestRouter } from "./routes/operations.js";
 
 dotenv.config();
@@ -131,16 +132,17 @@ app.use("/api", publicSite);
 app.use("/api/auth", adminAuth);
 
 // ── Admin API (auth required) ───────────────────────
-app.use("/api/admin/team", authMiddleware, team);
-app.use("/api/admin/dashboard", authMiddleware, adminDashboard);
-app.use("/api/admin/projects", authMiddleware, adminProjects);
-app.use("/api/admin/articles", authMiddleware, adminArticles);
-app.use("/api/admin/contacts", authMiddleware, adminContacts);
-app.use("/api/admin/packs", authMiddleware, adminPacks);
-app.use("/api/admin/media", authMiddleware, adminMedia);
+app.use("/api/freelancer", authMiddleware, freelancerOnly, freelancerDashboard);
+app.use("/api/admin/team", authMiddleware, adminOnly, team);
+app.use("/api/admin/dashboard", authMiddleware, adminOnly, adminDashboard);
+app.use("/api/admin/projects", authMiddleware, adminOnly, adminProjects);
+app.use("/api/admin/articles", authMiddleware, adminOnly, adminArticles);
+app.use("/api/admin/contacts", authMiddleware, adminOnly, adminContacts);
+app.use("/api/admin/packs", authMiddleware, adminOnly, adminPacks);
+app.use("/api/admin/media", authMiddleware, adminOnly, adminMedia);
 app.use("/api/admin/users", authMiddleware, adminOnly, adminUsers);
-app.use("/api/admin", authMiddleware, adminOnly, operationsAdminRouter);
-app.use("/api/admin", authMiddleware, adminWebsite);
+app.use("/api/admin", authMiddleware, campaignAccess, operationsAdminRouter);
+app.use("/api/admin", authMiddleware, adminOnly, adminWebsite);
 
 app.listen(PORT, () => {
   console.log(`[qodily-api] Running on http://localhost:${PORT}`);

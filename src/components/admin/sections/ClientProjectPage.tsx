@@ -34,6 +34,7 @@ import {
   useAdminUser,
 } from "../api";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+import { formatAdminDate } from "@/lib/i18n/admin/format-date";
 import { Button, EmptyState, Field, Loading, SectionCard, StatusBadge, fieldCls } from "../ui";
 const ProjectExecution = dynamic(() => import("./ProjectExecution"), { loading: () => <Loading /> });
 const ProjectWorkspace = dynamic(() => import("./ProjectWorkspace"), { loading: () => <Loading /> });
@@ -89,9 +90,7 @@ function readable(value: string, locale: Locale) {
 }
 
 function date(value: string | null | undefined, locale: Locale) {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString(locale === "ar" ? "ar-DZ" : locale === "fr" ? "fr-FR" : "en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return formatAdminDate(value, locale);
 }
 
 export default function ClientProjectPage() {

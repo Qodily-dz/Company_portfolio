@@ -3,6 +3,7 @@ import {confirmHold} from "../Motion";
 import {AdminSelect} from "@/components/ui/Select";
 import { getAdminPageCopy } from "@/lib/i18n/admin/index";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+import { formatAdminDate } from "@/lib/i18n/admin/format-date";
 
 import { useEffect, useState } from "react";
 import { adminApi, ApiError, type ArticleRecord } from "../api";
@@ -167,7 +168,7 @@ export default function Insights() {
                   <button className="text-left" onClick={() => { setEditingId(a.id); setDraft(toDraft(a)); }}>
                     <span className="block text-[12px] font-medium text-foreground">{a.translations?.en?.title || a.slug}</span>
                     <span className="block text-[10px] text-muted-more">
-                      {new Date(a.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {a.readTime}
+                      {formatAdminDate(a.date, locale)} · {a.readTime}
                     </span>
                   </button>
                 </td>

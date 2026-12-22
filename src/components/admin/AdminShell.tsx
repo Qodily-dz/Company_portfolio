@@ -269,7 +269,7 @@ export function AdminShell({
                 {copy.groups.System}
               </div>
             )}
-            {(user?.role === "ADMIN" || user?.role === "FOUNDER") && (
+            {user?.role === "ADMIN" && (
               <button
                 type="button"
                 onClick={() => {
@@ -414,7 +414,7 @@ export function AdminShell({
                   <p className="truncate text-[10px] text-muted">{user?.email || ""}</p>
                 </div>
                 <Menu.Item asChild><button type="button" className="mt-1 flex w-full items-center rounded-lg px-3 py-2 text-left text-xs text-muted hover:bg-white/[.05] hover:text-foreground" onClick={() => { onNavigate("settings"); }}>{copy.accountSettings}</button></Menu.Item>
-                {(user?.role === "ADMIN" || user?.role === "FOUNDER") && <Menu.Item asChild><button type="button" className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs text-muted hover:bg-white/[.05] hover:text-foreground" onClick={() => { onNavigate("users"); }}>{copy.manageUsers}</button></Menu.Item>}
+                {user?.role === "ADMIN" && <Menu.Item asChild><button type="button" className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs text-muted hover:bg-white/[.05] hover:text-foreground" onClick={() => { onNavigate("users"); }}>{copy.manageUsers}</button></Menu.Item>}
                 <Menu.Item asChild><button type="button" className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs text-error hover:bg-error/10" onClick={onLogout}>{copy.signOut}</button></Menu.Item>
               </Menu.Content></Menu.Portal></Menu.Root><NotificationBell unreadMessages={unreadMessages} notificationCount={unreadMessages + (newContacts ?? 0)}/>
           </div>

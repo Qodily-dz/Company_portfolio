@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import type { Project } from "@/lib/work";
+import { getProjectBySlug, type Project } from "@/lib/work";
 import { useTranslations, useLocale } from "@/lib/i18n";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -29,7 +29,7 @@ export function ProjectCard({
   const category = t?.category ?? project.category;
   const capabilities = t?.capabilities ?? [];
   const number = String(index + 1).padStart(2, "0");
-  const image = project.gallery?.[0]?.url ?? `/work/${project.id}.png`;
+  const image = project.gallery?.[0]?.url ?? (getProjectBySlug(project.id) ? `/work/${project.id}.png` : null);
 
   return (
     <motion.article
@@ -40,14 +40,15 @@ export function ProjectCard({
       className="group relative flex h-full flex-col overflow-hidden border border-border bg-white text-foreground transition-colors duration-300 hover:border-accent"
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-[#101114]">
-        <Image
+        {image ? <Image
           src={image}
+          unoptimized={image.startsWith("http")}
           alt={`${title} — ${category}`}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           priority={priority}
           className="object-cover object-top transition-transform duration-700 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:scale-[1.035]"
-        />
+        /> : <div className="grid h-full place-items-center bg-[#141323] p-6 text-center text-2xl font-semibold text-white">{title}</div>}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-accent/15 mix-blend-multiply opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#000]/35 to-transparent" />
       </div>

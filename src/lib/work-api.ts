@@ -32,21 +32,37 @@ function isRealClient(client: string | null | undefined): boolean {
 
 function toProject(row: ApiProject, i: number): Project {
   const fallback = PROJECTS[i % PROJECTS.length];
+  const text = (value: unknown) => typeof value === "string" ? value : "";
   return {
-    ...fallback,
-    ...row,
-    // The card links by id; the API's stable public handle is the slug.
     id: row.slug || row.id || fallback.id,
-    title: row.title ?? fallback.title,
-    category: row.category ?? fallback.category,
-    summary: row.summary ?? fallback.summary,
-    technology: row.technology?.length ? row.technology : fallback.technology,
-    accent: row.accent ?? fallback.accent,
-    // `client` is set to "Qodily Lab" for in-house concepts — a client name
-    // only counts as shipped work when it is somebody else's.
+    title: text(row.title) || text(row.slug) || "Project",
+    category: text(row.category),
+    short: text(row.short),
+    summary: text(row.summary),
+    problem: text(row.problem),
+    solution: text(row.solution),
+    approach: text(row.approach),
+    design: text(row.design),
+    product: text(row.product),
+    outcome: text(row.outcome),
+    span: text(row.span) || "1",
+    gallery: Array.isArray(row.gallery) ? row.gallery : [],
+    featured: row.featured === true,
+    technology: Array.isArray(row.technology) ? row.technology : [],
+    accent: row.accent?.a && row.accent?.b ? row.accent : { a: "#2b238f", b: "#ffc426" },
     isProduction: row.isProduction ?? isRealClient(row.client),
     badge: row.badge ?? (isRealClient(row.client) ? row.client! : undefined),
-  } as Project;
+  };
+}
+
+export async function fetchProjectBySlug(locale: Locale, slug: string): Promise<Project | null> {
+  try {
+    const { data } = await api.get<ApiProject>(`/api/projects/${encodeURIComponent(slug)}`, { locale });
+    if (!data || typeof data !== "object" || data.slug !== slug) return null;
+    return toProject(data, 0);
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchProjects(
@@ -55,7 +71,7 @@ export async function fetchProjects(
   try {
     const { data } = await api.get<ApiProject[]>("/api/projects", {
       locale,
-      pageSize: "24",
+      pageSize: "100",
     });
     if (!Array.isArray(data) || data.length === 0) {
       return { items: PROJECTS, source: "static" };

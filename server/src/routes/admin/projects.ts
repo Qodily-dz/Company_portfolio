@@ -91,7 +91,7 @@ router.post("/", async (req: Request, res: Response) => {
       accent_b: projectData.accentB,
       span: projectData.span,
       client: projectData.client,
-      status: projectData.status,
+      status: "DRAFT",
       featured: projectData.featured,
       order: projectData.order,
     })
@@ -121,10 +121,18 @@ router.post("/", async (req: Request, res: Response) => {
     technology,
   }));
 
-  await supabase.from("project_translations").insert(translationsInserts);
-  await supabase.from("project_technologies").insert(techInserts);
+  const translationResult = await supabase.from("project_translations").insert(translationsInserts);
+  const technologyResult = techInserts.length ? await supabase.from("project_technologies").insert(techInserts) : { error: null };
+  if (translationResult.error || technologyResult.error) {
+    await supabase.from("projects").delete().eq("id", project.id);
+    return res.status(500).json({ error: "Project content could not be saved" });
+  }
+  if (projectData.status !== "DRAFT") {
+    const publication = await supabase.from("projects").update({ status: projectData.status }).eq("id", project.id);
+    if (publication.error) return res.status(500).json({ error: "Project was saved as a draft; publication failed" });
+  }
 
-  res.status(201).json({ data: project });
+  res.status(201).json({ data: { ...project, status: projectData.status } });
 });
 
 router.put("/:id", async (req: Request, res: Response) => {
@@ -161,8 +169,8 @@ router.put("/:id", async (req: Request, res: Response) => {
 
   if (error) return res.status(500).json({ error: error.message });
 
-  await supabase.from("project_translations").delete().eq("project_id", req.params.id);
-  await supabase.from("project_technologies").delete().eq("project_id", req.params.id);
+  const technologyDelete = await supabase.from("project_technologies").delete().eq("project_id", req.params.id);
+  if (technologyDelete.error) return res.status(500).json({ error: "Project technologies could not be updated" });
 
   const translationsInserts = Object.entries(translations).map(([locale, t]) => ({
     project_id: req.params.id,
@@ -185,8 +193,9 @@ router.put("/:id", async (req: Request, res: Response) => {
     technology,
   }));
 
-  await supabase.from("project_translations").insert(translationsInserts);
-  await supabase.from("project_technologies").insert(techInserts);
+  const translationResult = await supabase.from("project_translations").upsert(translationsInserts, { onConflict: "project_id,locale" });
+  const technologyResult = techInserts.length ? await supabase.from("project_technologies").insert(techInserts) : { error: null };
+  if (translationResult.error || technologyResult.error) return res.status(500).json({ error: "Project content could not be updated" });
 
   res.json({ message: "Project updated" });
 });

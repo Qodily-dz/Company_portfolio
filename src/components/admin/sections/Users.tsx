@@ -19,13 +19,14 @@ import {
 } from "../ui";
 import { getAdminPageCopy } from "@/lib/i18n/admin/index";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+import { formatAdminDate } from "@/lib/i18n/admin/format-date";
 
 const chipCls =
   "inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-foreground";
 const chipDangerCls =
   "inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error";
 
-type Role = "FOUNDER" | "ADMIN" | "EDITOR" | "FREELANCER";
+type Role = "ADMIN" | "EDITOR" | "FREELANCER";
 
 export default function Users() {
   const locale = useAdminLocale();
@@ -165,7 +166,7 @@ export default function Users() {
                   </div>
                   <StatusBadge tone={u.role === "ADMIN" ? "blue" : "gray"}>{u.role.toLowerCase()}</StatusBadge>
                   <span className="hidden text-[11px] text-muted-more sm:block">
-                    {new Date(u.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                    {formatAdminDate(u.created_at, locale)}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -233,10 +234,9 @@ export default function Users() {
             value={draft.role}
             onChange={(e) => setDraft((d) => ({ ...d, role: e.target.value as Role }))}
           >
-            <option value="EDITOR">{ut("roleEditor", "Editor — can edit platform content")}</option>
+            <option value="EDITOR">{ut("roleEditor", "Editor — campaigns only")}</option>
             <option value="ADMIN">{ut("roleAdmin", "Admin — full operational access")}</option>
-            <option value="FOUNDER">{ut("roleFounder", "Founder — complete access")}</option>
-            <option value="FREELANCER">{ut("roleFreelancer", "Freelancer — reserved for future portal access")}</option>
+            <option value="FREELANCER">{ut("roleFreelancer", "Freelancer — assigned work only")}</option>
           </AdminSelect>
         </Field>
         <Field

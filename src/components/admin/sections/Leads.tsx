@@ -3,6 +3,7 @@ import {confirmHold} from "../Motion";
 import {AdminSelect} from "@/components/ui/Select";
 import { getAdminPageCopy } from "@/lib/i18n/admin/index";
 import { useAdminLocale } from "@/lib/i18n/admin/use-admin-locale";
+import { formatAdminDateTime } from "@/lib/i18n/admin/format-date";
 
 import { useEffect, useState } from "react";
 import { adminApi, ApiError, type AdminUserRecord, type LeadRecord } from "../api";
@@ -31,11 +32,8 @@ function localDateTime(iso?: string | null) {
 
 function isoDateTime(value: string) { return value ? new Date(value).toISOString() : null; }
 
-function formatDateTime(value?: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
+function formatDateTime(value?: string | null, locale = "en") {
+  return formatAdminDateTime(value, locale);
 }
 
 function blankDraft(): Draft {
@@ -168,8 +166,8 @@ export default function Leads() {
               <td className="px-[19px] py-3 text-[12px] text-muted">{typeLabel(lead.lead_type)}</td>
               <td className="px-[19px] py-3 text-[12px] text-muted">{sourceLabel(lead.source || "other")}</td>
               <td className="px-[19px] py-3"><StatusBadge tone={stageTone[lead.lead_stage]}>{stageLabel(lead.lead_stage)}</StatusBadge></td>
-              <td className="px-[19px] py-3 text-[12px] text-muted-more">{formatDateTime(lead.next_follow_up_at)}</td>
-              <td className="px-[19px] py-3 text-[12px] text-muted-more">{formatDateTime(lead.created_at)}</td>
+              <td className="px-[19px] py-3 text-[12px] text-muted-more">{formatDateTime(lead.next_follow_up_at, locale)}</td>
+              <td className="px-[19px] py-3 text-[12px] text-muted-more">{formatDateTime(lead.created_at, locale)}</td>
               <td className="px-[19px] py-3 text-[12px] text-muted">{owners.find((owner) => owner.id === lead.owner_id)?.name || "Unassigned"}</td>
               <td className="px-[19px] py-3"><div className="flex items-center gap-1">
                 <button type="button" title="View lead" aria-label={`View ${lead.name}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface-elevated hover:text-foreground" onClick={() => openView(lead)}><Icon name="eye" /></button>
@@ -180,7 +178,7 @@ export default function Leads() {
           </TableShell></div>
           <div className="divide-y divide-border md:hidden" aria-label="Leads list">{filteredRows.map((lead) => <article key={lead.id} className="min-w-0 space-y-3 p-4">
             <div className="flex min-w-0 items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-2"><input type="checkbox" checked={selectedIds.includes(lead.id)} onChange={() => toggleSelected(lead.id)} aria-label={`Select ${lead.name}`} className="mt-1 shrink-0" /><div className="min-w-0"><h3 className="truncate text-sm font-semibold text-foreground">{lead.name}</h3><p className="truncate text-xs text-muted">{lead.company || lead.email || "No contact details"}</p></div></div><span className="shrink-0"><StatusBadge tone={stageTone[lead.lead_stage]}>{stageLabel(lead.lead_stage)}</StatusBadge></span></div>
-            <div className="grid min-w-0 grid-cols-2 gap-2 text-xs"><div className="min-w-0"><span className="block text-muted-more">{lt("source", "Source")}</span><span className="block truncate text-foreground-soft">{sourceLabel(lead.source || "other")}</span></div><div className="min-w-0"><span className="block text-muted-more">{lt("nextAction", "Next action")}</span><span className="block truncate text-foreground-soft">{formatDateTime(lead.next_follow_up_at) || lt("noNextAction", "—")}</span></div></div>
+            <div className="grid min-w-0 grid-cols-2 gap-2 text-xs"><div className="min-w-0"><span className="block text-muted-more">{lt("source", "Source")}</span><span className="block truncate text-foreground-soft">{sourceLabel(lead.source || "other")}</span></div><div className="min-w-0"><span className="block text-muted-more">{lt("nextAction", "Next action")}</span><span className="block truncate text-foreground-soft">{formatDateTime(lead.next_follow_up_at, locale) || lt("noNextAction", "—")}</span></div></div>
             <div className="flex items-center gap-1"><button type="button" aria-label={`View ${lead.name}`} className="admin-action-button" onClick={() => openView(lead)}><Icon name="eye" /></button><button type="button" aria-label={`Edit ${lead.name}`} className="admin-action-button" onClick={() => openEdit(lead)}><Icon name="edit" /></button><button type="button" aria-label={`Delete ${lead.name}`} className="admin-action-button text-error" onClick={() => void deleteLead(lead)}><Icon name="trash" /></button></div>
           </article>)}</div>
           </div>
@@ -205,8 +203,8 @@ function LeadDetails({ lead, ownerName }: { lead: LeadRecord; ownerName: string 
   const sourceLabel = (source: string) => lt(`source${source.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("")}`, source.replaceAll("_", " "));
   const rows = [
     [lt("email", "Email"), lead.email || "—"], [lt("phone", "Phone"), lead.phone || "—"], [lt("company", "Company"), lead.company || "—"], [lt("country", "Country"), lead.country || "—"],
-    [lt("type", "Type"), typeLabel(lead.lead_type)], [lt("source", "Source"), lead.source ? sourceLabel(lead.source) : "—"], [lt("owner", "Owner"), ownerName], [lt("received", "Received"), formatDateTime(lead.created_at)],
-    [lt("nextFollowUp", "Next follow-up"), formatDateTime(lead.next_follow_up_at)], [lt("lostReason", "Lost reason"), lead.lost_reason || "—"],
+    [lt("type", "Type"), typeLabel(lead.lead_type)], [lt("source", "Source"), lead.source ? sourceLabel(lead.source) : "—"], [lt("owner", "Owner"), ownerName], [lt("received", "Received"), formatDateTime(lead.created_at, locale)],
+    [lt("nextFollowUp", "Next follow-up"), formatDateTime(lead.next_follow_up_at, locale)], [lt("lostReason", "Lost reason"), lead.lost_reason || "—"],
   ];
   return <div className="flex flex-col gap-5">
     <div className="flex items-center justify-between"><StatusBadge tone={stageTone[lead.lead_stage]}>{stageLabel(lead.lead_stage)}</StatusBadge><span className="text-[11px] text-muted">{lead.id}</span></div>

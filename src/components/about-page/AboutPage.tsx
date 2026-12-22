@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { Container } from "@/components/layout";
 import { useLocale, useTranslations } from "@/lib/i18n";
+import type { SiteTranslation } from "@/lib/site-content";
 
 /**
  * About page — a reading-led expression of the Qodily editorial system.
  * The page uses rules, alignment and scale to create hierarchy; content does
  * the visual work instead of gradients or a grid of decorative cards.
  */
-export function AboutPage() {
+export function AboutPage({ content }: { content?: SiteTranslation }) {
   const dict = useTranslations();
   const locale = useLocale();
 
@@ -35,7 +36,7 @@ export function AboutPage() {
 
             <div className="flex flex-col justify-end lg:pb-2">
               <p className="max-w-md text-lg leading-relaxed text-muted">
-                {dict.pages.about.intro}
+                {content?.description || dict.pages.about.intro}
               </p>
               <div className="mt-10 border-t border-border pt-5">
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-more">
@@ -60,7 +61,7 @@ export function AboutPage() {
           <div className="grid gap-12 lg:grid-cols-[minmax(12rem,0.34fr)_minmax(0,1fr)] lg:gap-24">
             <div>
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent">02 / {dict.pages.about.storyHeading}</p>
-              <p className="mt-5 max-w-[14rem] text-sm leading-relaxed text-muted-more">{dict.about.body}</p>
+              <p className="mt-5 max-w-[14rem] text-sm leading-relaxed text-muted-more">{content?.description || dict.about.body}</p>
             </div>
             <div className="max-w-3xl">
               {dict.pages.about.story.map((paragraph, index) => (

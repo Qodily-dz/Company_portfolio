@@ -4,6 +4,7 @@ import { SiteShell } from "@/components/shell/SiteShell";
 import { CaseStudyPage } from "@/components/work-page/CaseStudyPage";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { PROJECTS, getProjectBySlug } from "@/lib/work";
+import { fetchProjectBySlug } from "@/lib/work-api";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { locales, toLocale } from "@/lib/i18n/config";
@@ -25,7 +26,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale: localeValue, slug } = await params;
   const locale = toLocale(localeValue);
-  const project = getProjectBySlug(slug);
+  const project = await fetchProjectBySlug(locale, slug) || getProjectBySlug(slug);
   const dict = getDictionary(locale);
 
   if (!project) {
@@ -67,7 +68,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CaseStudyRoute({ params }: Props) {
   const { locale: localeValue, slug } = await params;
   const locale = toLocale(localeValue);
-  const project = getProjectBySlug(slug);
+  const project = await fetchProjectBySlug(locale, slug) || getProjectBySlug(slug);
   const dict = getDictionary(locale);
 
   if (!project) {
