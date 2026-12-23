@@ -625,6 +625,18 @@ export const adminApi = {
 
   projectsList: () => request<{ data: ProjectRecord[] }>("/api/admin/projects"),
   projectGet: (id: string) => request<{ data: ProjectRecord }>(`/api/admin/projects/${id}`),
+  projectImageUpload: async (input: { name: string; mimeType: string; file: File }) => {
+    const fileBase64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error || new Error("Failed to read image"));
+      reader.readAsDataURL(input.file);
+    });
+    return request<{ data: { url: string; name: string; size: number; media?: MediaRecord } }>("/api/admin/projects/images/upload", {
+      method: "POST",
+      body: { name: input.name, mimeType: input.mimeType, fileBase64 },
+    });
+  },
   projectCreate: (body: unknown) => request<{ data: ProjectRecord }>("/api/admin/projects", { method: "POST", body }),
   projectUpdate: (id: string, body: unknown) => request<{ message: string }>(`/api/admin/projects/${id}`, { method: "PUT", body }),
   projectDelete: (id: string) => request<{ message: string }>(`/api/admin/projects/${id}`, { method: "DELETE" }),

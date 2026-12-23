@@ -1,8 +1,18 @@
 import { Router, Request, Response } from "express";
+import { randomUUID } from "node:crypto";
 import { supabase } from "../../lib/supabase.js";
 import { projectSchema } from "../../validators/schemas.js";
+import { isValidBase64Payload } from "../../lib/attachmentLimits.js";
 
 const router = Router();
+const CASE_STUDY_IMAGE_BUCKET = "case-study-images";
+const MAX_CASE_STUDY_IMAGE_BYTES = 8 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+
+function publicStorageUrl(bucket: string, path: string) {
+  const base = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  return base ? `${base}/storage/v1/object/public/${bucket}/${path}` : "";
+}
 
 function shapeProject(p: any) {
   return {
@@ -45,6 +55,63 @@ async function fetchProjectById(id: string) {
     .eq("id", id)
     .single();
 }
+
+/** Upload a case-study image to public storage and return a URL that can be
+ * saved in the project's gallery JSON. The editor uploads before saving the
+ * project, so the preview is a real hosted asset rather than a temporary blob.
+ */
+router.post("/images/upload", async (req: Request, res: Response) => {
+  const { name, mimeType, fileBase64 } = req.body || {};
+  if (typeof name !== "string" || typeof fileBase64 !== "string" || !fileBase64) {
+    return res.status(400).json({ error: "Choose an image to upload." });
+  }
+
+  const normalizedMime = typeof mimeType === "string" ? mimeType.toLowerCase() : "";
+  if (!ALLOWED_IMAGE_TYPES.has(normalizedMime)) {
+    return res.status(400).json({ error: "Use a JPG, PNG, WebP, or GIF image." });
+  }
+
+  const encoded = fileBase64.replace(/^data:[^;]+;base64,/, "");
+  if (!isValidBase64Payload(encoded)) return res.status(400).json({ error: "Could not read this image." });
+  let buffer: Buffer;
+  try {
+    buffer = Buffer.from(encoded, "base64");
+  } catch {
+    return res.status(400).json({ error: "Could not read this image." });
+  }
+  if (!buffer.length) return res.status(400).json({ error: "The uploaded image is empty." });
+  if (buffer.length > MAX_CASE_STUDY_IMAGE_BYTES) return res.status(413).json({ error: "Images must be 8 MB or smaller." });
+
+  const safeName = name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120) || "case-study-image";
+  const storagePath = `projects/${randomUUID()}-${safeName}`;
+  try {
+    // The bucket is created lazily so existing installations do not require a
+    // separate migration before the first image upload.
+    await supabase.storage.createBucket(CASE_STUDY_IMAGE_BUCKET, { public: true });
+    const uploaded = await supabase.storage.from(CASE_STUDY_IMAGE_BUCKET).upload(storagePath, buffer, {
+      contentType: normalizedMime,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+    if (uploaded.error) return res.status(500).json({ error: uploaded.error.message });
+
+    const url = publicStorageUrl(CASE_STUDY_IMAGE_BUCKET, storagePath);
+    if (!url) {
+      await supabase.storage.from(CASE_STUDY_IMAGE_BUCKET).remove([storagePath]);
+      return res.status(500).json({ error: "Image storage is not configured." });
+    }
+
+    // Keep the asset discoverable in the existing media library as well.
+    const media = await supabase.from("media").insert({ name: safeName, type: "image", size: buffer.length, url, uploaded_by: req.user?.userId || null }).select().single();
+    if (media.error) {
+      await supabase.storage.from(CASE_STUDY_IMAGE_BUCKET).remove([storagePath]);
+      return res.status(500).json({ error: media.error.message });
+    }
+    return res.status(201).json({ data: { url, name: safeName, size: buffer.length, media: media.data } });
+  } catch (error) {
+    return res.status(500).json({ error: error instanceof Error ? error.message : "Image upload failed." });
+  }
+});
 
 router.get("/", async (req: Request, res: Response) => {
   const { data, error } = await supabase

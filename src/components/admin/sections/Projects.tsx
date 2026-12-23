@@ -2,8 +2,8 @@
 import {confirmHold} from "../Motion";
 import {AdminSelect} from "@/components/ui/Select";
 
-import { useEffect, useMemo, useState } from "react";
-import { Grid2X2, List, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Grid2X2, ImagePlus, List, LoaderCircle, Search, Upload, X } from "lucide-react";
 import { adminApi, ApiError, type ProjectRecord, type GalleryImage, type ProjectTranslation } from "../api";
 import {
   Button,
@@ -589,34 +589,124 @@ function ProjectForm({
             <p className="text-[11px] text-muted-more">{pt("noImages", "No images yet — add product screenshots or photos.")}</p>
           )}
           {draft.gallery.map((g, i) => (
-            <div key={i} className="flex items-start gap-2">
-              {g.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={g.url} alt={g.alt || ""} className="h-[58px] w-[58px] rounded border border-border object-cover" />
-              ) : (
-                <div className="grid h-[58px] w-[58px] shrink-0 place-items-center rounded border border-border text-muted-more">
-                  <Icon name="image" className="h-5 w-5" />
-                </div>
-              )}
+            <div key={i} className="grid gap-3 rounded-xl border border-border/70 bg-background/40 p-3">
+              <ImageUploadField
+                value={g.url}
+                onChange={(url) => setGalleryAt(i, { url })}
+                uploadLabel={pt("uploadImage", "Upload image")}
+                replaceLabel={pt("replaceImage", "Replace image")}
+                removeLabel={pt("removeImage", "Remove image")}
+                helper={pt("imageUploadHelper", "JPG, PNG, WebP or GIF · max 8 MB")}
+              />
               <div className="grid flex-1 grid-cols-1 gap-2">
-                <input className={fieldCls} value={g.url} onChange={(e) => setGalleryAt(i, { url: e.target.value })} placeholder="https://…/image.png" />
+                <input className={fieldCls} value={g.url} onChange={(e) => setGalleryAt(i, { url: e.target.value })} placeholder={pt("imageUrlPlaceholder", "Or paste an image URL") } />
                 <div className="grid grid-cols-2 gap-2">
-                  <input className={fieldCls} value={g.alt} onChange={(e) => setGalleryAt(i, { alt: e.target.value })} placeholder="Alt text" />
-                  <input className={fieldCls} value={g.caption} onChange={(e) => setGalleryAt(i, { caption: e.target.value })} placeholder="Caption" />
+                  <input className={fieldCls} value={g.alt} onChange={(e) => setGalleryAt(i, { alt: e.target.value })} placeholder={pt("alt", "Alt text")} />
+                  <input className={fieldCls} value={g.caption} onChange={(e) => setGalleryAt(i, { caption: e.target.value })} placeholder={pt("caption", "Caption")} />
                 </div>
               </div>
               <button
+                type="button"
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error"
                 onClick={() => setDraft((d) => ({ ...d, gallery: d.gallery.filter((_, idx) => idx !== i) }))}
-                aria-label="Remove image"
+                aria-label={pt("removeImage", "Remove image")}
+                title={pt("removeImage", "Remove image")}
               >
-                <Icon name="close" className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
           ))}
         </div>
       </div>
     </>
+  );
+}
+
+function ImageUploadField({
+  value,
+  onChange,
+  uploadLabel,
+  replaceLabel,
+  removeLabel,
+  helper,
+}: {
+  value: string;
+  onChange: (url: string) => void;
+  uploadLabel: string;
+  replaceLabel: string;
+  removeLabel: string;
+  helper: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [temporaryPreview, setTemporaryPreview] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const preview = temporaryPreview || value;
+
+  useEffect(() => () => {
+    if (temporaryPreview) URL.revokeObjectURL(temporaryPreview);
+  }, [temporaryPreview]);
+
+  async function upload(file: File) {
+    if (!file.type.startsWith("image/")) {
+      setError("Choose an image file.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setError("Images must be 8 MB or smaller.");
+      return;
+    }
+    const temporaryUrl = URL.createObjectURL(file);
+    setTemporaryPreview(temporaryUrl);
+    setError("");
+    setBusy(true);
+    try {
+      const response = await adminApi.projectImageUpload({ name: file.name, mimeType: file.type, file });
+      onChange(response.data.url);
+      setTemporaryPreview("");
+    } catch (uploadError) {
+      URL.revokeObjectURL(temporaryUrl);
+      setTemporaryPreview("");
+      setError(uploadError instanceof ApiError ? uploadError.message : "Image upload failed.");
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+
+  function clear() {
+    setError("");
+    setTemporaryPreview("");
+    onChange("");
+  }
+
+  return (
+    <div className="grid gap-2">
+      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
+      {preview ? (
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 sm:flex-row sm:items-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview} alt="" className="h-28 w-full rounded-lg border border-border object-cover sm:h-20 sm:w-32" />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="ghost" className="h-8 rounded-md text-[11px]" onClick={() => inputRef.current?.click()} disabled={busy}>
+              {busy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+              {busy ? "Uploading…" : replaceLabel}
+            </Button>
+            <Button type="button" variant="ghost" className="h-8 rounded-md text-[11px] text-error hover:text-error" onClick={clear} disabled={busy}>
+              <X className="h-3.5 w-3.5" />{removeLabel}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="group flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-5 text-center transition-colors hover:border-accent/60 hover:bg-accent-dim/30" onClick={() => inputRef.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files?.[0]; if (file) void upload(file); }} disabled={busy}>
+          {busy ? <LoaderCircle className="h-6 w-6 animate-spin text-accent-soft" /> : <ImagePlus className="h-6 w-6 text-muted transition-colors group-hover:text-accent-soft" />}
+          <span className="text-xs font-medium text-foreground">{busy ? "Uploading…" : uploadLabel}</span>
+          <span className="text-[10px] text-muted-more">{helper}</span>
+        </button>
+      )}
+      {error && <p role="alert" className="text-[11px] text-error">{error}</p>}
+    </div>
   );
 }
 
