@@ -37,11 +37,17 @@ function normalizeArticle(value: ApiArticle): Article & { source: "api" } | null
 }
 
 async function fetchArticles(locale: Locale): Promise<Article[]> {
+  const railwayOrigin = process.env.RAILWAY_STATIC_URL
+    ? `https://${process.env.RAILWAY_STATIC_URL.replace(/^https?:\/\//, "").replace(/\/$/, "")}`
+    : "";
   const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
+  const endpoint = railwayOrigin
+    ? `${railwayOrigin}/api/articles?locale=${locale}&page=1&pageSize=100`
+    : `${apiUrl}/api/articles?locale=${locale}&page=1&pageSize=100`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 2500);
   try {
-    const response = await fetch(`${apiUrl}/api/articles?locale=${locale}&page=1&pageSize=100`, {
+    const response = await fetch(endpoint, {
       cache: "no-store",
       signal: controller.signal,
     });
