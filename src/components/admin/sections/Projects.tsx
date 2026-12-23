@@ -229,6 +229,9 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
     if (!slug) nextErrors.slug = pt("slugRequired", "Slug is required.");
     if (!draft.category.trim()) nextErrors.category = pt("categoryRequired", "Category is required.");
     if (!draft.locales.en.title.trim()) nextErrors.title = pt("titleRequired", "English title is required.");
+    for (const field of ["short", "summary", "problem", "solution", "design", "product", "outcome"] as const) {
+      if (!draft.locales.en[field].trim()) nextErrors[field] = pt(`${field}Required`, `${field[0].toUpperCase()}${field.slice(1)} is required.`);
+    }
     if (Object.keys(nextErrors).length) {
       setFieldErrors(nextErrors);
       setError("");
@@ -525,29 +528,29 @@ function ProjectForm({
           <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.title : undefined} label={`${pt("title", "Title")} (${locLabels[draft.locale]})`}>
             <input required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.title) : undefined} className={fieldCls} value={t.title} onChange={(e) => { if (draft.locale === "en") clearFieldError("title"); setLoc("title", e.target.value); }} aria-label={pt("title", "Title")} />
           </Field>
-          <Field label={pt("short", "Short description")}>
-            <input className={fieldCls} value={t.short} onChange={(e) => setLoc("short", e.target.value)} />
+          <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.short : undefined} label={pt("short", "Short description")}>
+            <input required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.short) : undefined} className={fieldCls} value={t.short} onChange={(e) => { if (draft.locale === "en") clearFieldError("short"); setLoc("short", e.target.value); }} />
           </Field>
-          <Field label={pt("summary", "Summary")}>
-            <textarea rows={2} className={fieldCls} value={t.summary} onChange={(e) => setLoc("summary", e.target.value)} />
+          <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.summary : undefined} label={pt("summary", "Summary")}>
+            <textarea required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.summary) : undefined} rows={2} className={fieldCls} value={t.summary} onChange={(e) => { if (draft.locale === "en") clearFieldError("summary"); setLoc("summary", e.target.value); }} />
           </Field>
-          <Field label={pt("challenge", "The challenge")}>
-            <textarea rows={3} className={fieldCls} value={t.problem} onChange={(e) => setLoc("problem", e.target.value)} />
+          <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.problem : undefined} label={pt("challenge", "The challenge")}>
+            <textarea required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.problem) : undefined} rows={3} className={fieldCls} value={t.problem} onChange={(e) => { if (draft.locale === "en") clearFieldError("problem"); setLoc("problem", e.target.value); }} />
           </Field>
-          <Field label={pt("solution", "The solution")}>
-            <textarea rows={3} className={fieldCls} value={t.solution} onChange={(e) => setLoc("solution", e.target.value)} />
+          <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.solution : undefined} label={pt("solution", "The solution")}>
+            <textarea required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.solution) : undefined} rows={3} className={fieldCls} value={t.solution} onChange={(e) => { if (draft.locale === "en") clearFieldError("solution"); setLoc("solution", e.target.value); }} />
           </Field>
-          <Field label={pt("design", "Design")}>
-            <textarea rows={3} className={fieldCls} value={t.design} onChange={(e) => setLoc("design", e.target.value)} />
+          <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.design : undefined} label={pt("design", "Design")}>
+            <textarea required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.design) : undefined} rows={3} className={fieldCls} value={t.design} onChange={(e) => { if (draft.locale === "en") clearFieldError("design"); setLoc("design", e.target.value); }} />
           </Field>
           <Field label={pt("architecture", "Architecture")}>
             <textarea rows={3} className={fieldCls} value={t.architecture} onChange={(e) => setLoc("architecture", e.target.value)} placeholder={pt("architecturePlaceholder", "Falls back to approach")} />
           </Field>
-          <Field label={pt("product", "The product")}>
-            <textarea rows={3} className={fieldCls} value={t.product} onChange={(e) => setLoc("product", e.target.value)} />
+          <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.product : undefined} label={pt("product", "The product")}>
+            <textarea required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.product) : undefined} rows={3} className={fieldCls} value={t.product} onChange={(e) => { if (draft.locale === "en") clearFieldError("product"); setLoc("product", e.target.value); }} />
           </Field>
-          <Field label={pt("outcome", "Outcome / results")}>
-            <textarea rows={3} className={fieldCls} value={t.outcome} onChange={(e) => setLoc("outcome", e.target.value)} />
+          <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.outcome : undefined} label={pt("outcome", "Outcome / results")}>
+            <textarea required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.outcome) : undefined} rows={3} className={fieldCls} value={t.outcome} onChange={(e) => { if (draft.locale === "en") clearFieldError("outcome"); setLoc("outcome", e.target.value); }} />
           </Field>
           <Field label={pt("technologies", "Technologies")} hint={pt("commaSeparated", "comma separated")}>
             <input className={fieldCls} value={draft.technologies} onChange={(e) => setBase("technologies", e.target.value)} placeholder={pt("technologiesPlaceholder", "Next.js, Supabase, TypeScript")} />
