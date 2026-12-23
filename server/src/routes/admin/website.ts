@@ -244,9 +244,9 @@ router.put("/pillars/:id", async (req: Request, res: Response) => {
   const inserts = Object.entries(translations).map(([locale, t]: [string, any]) => ({
     pillar_id: req.params.id,
     locale,
-    label: t.label,
-    tagline: t.tagline,
-    lede: t.lede,
+    label: typeof t?.label === "string" ? t.label.trim() : "Pillar",
+    tagline: typeof t?.tagline === "string" ? t.tagline.trim() : "",
+    lede: typeof t?.lede === "string" ? t.lede.trim() : "",
   }));
 
   const { error } = await supabase.from("pillar_translations").insert(inserts);

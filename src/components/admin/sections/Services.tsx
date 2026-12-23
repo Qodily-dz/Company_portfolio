@@ -91,7 +91,10 @@ export default function Services() {
   const [addServiceFor, setAddServiceFor] = useState<string | null>(null);
   const [newServiceName, setNewServiceName] = useState("");
   const [pillarPanelOpen, setPillarPanelOpen] = useState(false);
+  const [editingPillarId, setEditingPillarId] = useState<string | null>(null);
   const [pillarName, setPillarName] = useState("");
+  const [pillarTagline, setPillarTagline] = useState("");
+  const [pillarDescription, setPillarDescription] = useState("");
 
   const loadPillars = async () => {
     try {
@@ -232,7 +235,19 @@ export default function Services() {
   }
 
   function createPillar() {
+    setEditingPillarId(null);
     setPillarName("");
+    setPillarTagline("");
+    setPillarDescription("");
+    setPillarPanelOpen(true);
+  }
+
+  function editPillar(p: Pillar) {
+    const translation = p.translations?.en;
+    setEditingPillarId(p.id);
+    setPillarName(translation?.label || p.name || "");
+    setPillarTagline(translation?.tagline || "");
+    setPillarDescription(translation?.lede || "");
     setPillarPanelOpen(true);
   }
 
@@ -241,11 +256,16 @@ export default function Services() {
     if (!name) return;
     setBusy(true);
     try {
-      await adminApi.pillarCreate({
-        name,
-        order: pillars?.length ?? 0,
-        translations: { en: { label: name }, fr: { label: name }, ar: { label: name } },
-      });
+      const translations = Object.fromEntries(LOCALES.map((loc) => [loc, {
+        label: name,
+        tagline: pillarTagline.trim(),
+        lede: pillarDescription.trim(),
+      }]));
+      if (editingPillarId) {
+        await adminApi.pillarUpdate(editingPillarId, { translations });
+      } else {
+        await adminApi.pillarCreate({ name, order: pillars?.length ?? 0, translations });
+      }
       setPillarPanelOpen(false);
       await loadPillars();
     } catch (e) {
@@ -427,8 +447,10 @@ export default function Services() {
         </>
       ) : (
         <div className="flex flex-col gap-4">
-          <Drawer open={pillarPanelOpen} onClose={() => setPillarPanelOpen(false)} eyebrow={st("capabilities", "Capabilities")} title={st("newPillar", "New pillar")} footer={<><Button variant="ghost" onClick={() => setPillarPanelOpen(false)}>{st("cancel", "Cancel")}</Button><Button onClick={() => void savePillar()} disabled={busy || !pillarName.trim()}>{busy ? st("saving", "Saving…") : st("createPillar", "Create pillar")}</Button></>}>
+          <Drawer open={pillarPanelOpen} onClose={() => setPillarPanelOpen(false)} eyebrow={st("capabilities", "Capabilities")} title={editingPillarId ? st("editPillar", "Edit pillar") : st("newPillar", "New pillar")} footer={<><Button variant="ghost" onClick={() => setPillarPanelOpen(false)}>{st("cancel", "Cancel")}</Button><Button onClick={() => void savePillar()} disabled={busy || !pillarName.trim()}>{busy ? st("saving", "Saving…") : editingPillarId ? st("saveChanges", "Save changes") : st("createPillar", "Create pillar")}</Button></>}>
             <Field label={st("pillarName", "Pillar name")}><input autoFocus className={fieldCls} value={pillarName} onChange={(event) => setPillarName(event.target.value)} placeholder={st("pillarPlaceholder", "e.g. Product design")} /></Field>
+            <Field label={st("pillarTagline", "Pillar tagline")}><input className={fieldCls} value={pillarTagline} onChange={(event) => setPillarTagline(event.target.value)} placeholder={st("pillarTaglinePlaceholder", "e.g. Digital products and systems")} /></Field>
+            <Field label={st("pillarDescription", "Pillar description")}><textarea rows={5} className={fieldCls} value={pillarDescription} onChange={(event) => setPillarDescription(event.target.value)} placeholder={st("pillarDescriptionPlaceholder", "Explain what this service stream includes.")} /></Field>
             <p className="mt-3 text-xs leading-5 text-muted">{st("pillarHelp", "Pillars are the top-level service streams.")}</p>
           </Drawer>
           {!pillars ? (
@@ -461,6 +483,9 @@ export default function Services() {
                   action={
                     <span className="flex items-center gap-2">
                       <span className="text-[10px] text-muted-more">{services.length} services</span>
+                      <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-accent/60 hover:bg-accent/10 hover:text-foreground" onClick={() => editPillar(p)} aria-label={st("editPillar", "Edit pillar")}>
+                        <Icon name="settings" className="h-3.5 w-3.5" />
+                      </button>
                       <button className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/70 bg-surface-elevated/40 text-foreground-soft transition-colors hover:border-error/50 hover:bg-error/10 hover:text-error" onClick={() => removePillar(p)} aria-label="Delete pillar">
                         <Icon name="close" className="h-3.5 w-3.5" />
                       </button>
