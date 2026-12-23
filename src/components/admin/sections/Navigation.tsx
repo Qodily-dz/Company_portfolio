@@ -20,6 +20,7 @@ export default function Navigation() {
   const [label, setLabel] = useState("");
   const [href, setHref] = useState("");
   const [showAdd, setShowAdd] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const load = async () => {
     try {
@@ -47,9 +48,11 @@ export default function Navigation() {
   );
 
   async function create() {
-    if (!label.trim() || !href.trim()) return;
+    const nextErrors = { ...(label.trim() ? {} : { label: nt("labelRequired", "Label is required.") }), ...(href.trim() ? {} : { href: nt("hrefRequired", "Href is required.") }) };
+    if (Object.keys(nextErrors).length) { setFieldErrors(nextErrors); return; }
     setBusy(true);
     setError("");
+    setFieldErrors({});
     try {
       await adminApi.navigationCreate({ label: label.trim(), href: href.trim(), location, order: filtered.length });
       setLabel("");
@@ -119,11 +122,11 @@ export default function Navigation() {
       {showAdd && (
         <SectionCard title={nt("addSection", "Add link")}>
           <div className="grid grid-cols-1 items-end gap-4 p-[19px] sm:grid-cols-3">
-            <Field label={nt("label", "Label")}>
-              <input className={fieldCls} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="About" />
+            <Field required error={fieldErrors.label} label={nt("label", "Label")}>
+              <input required aria-invalid={Boolean(fieldErrors.label)} className={fieldCls} value={label} onChange={(e) => { setFieldErrors((current) => ({ ...current, label: "" })); setLabel(e.target.value); }} placeholder="About" />
             </Field>
-            <Field label={nt("href", "Href")}>
-              <input className={fieldCls} value={href} onChange={(e) => setHref(e.target.value)} placeholder="/about" />
+            <Field required error={fieldErrors.href} label={nt("href", "Href")}>
+              <input required aria-invalid={Boolean(fieldErrors.href)} className={fieldCls} value={href} onChange={(e) => { setFieldErrors((current) => ({ ...current, href: "" })); setHref(e.target.value); }} placeholder="/about" />
             </Field>
             <Button onClick={create} disabled={busy} className="w-fit">{busy ? nt("adding", "Adding…") : nt("addLink", "Add link")}</Button>
           </div>

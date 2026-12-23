@@ -42,7 +42,7 @@ export const galleryImageSchema = z.object({
 });
 
 export const projectSchema = z.object({
-  slug: z.string().regex(/^[a-z0-9-]+$/),
+  slug: z.string().trim().min(1, "Slug is required").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers, and hyphens only"),
   category: z.string(),
   short: z.string().max(300),
   summary: z.string(),
@@ -93,7 +93,7 @@ export const servicePackSchema = z.object({
 });
 
 export const articleSchema = z.object({
-  slug: z.string().regex(/^[a-z0-9-]+$/),
+  slug: z.string().trim().min(1, "Slug is required").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers, and hyphens only"),
   category: z.enum(["TECHNOLOGY", "SOFTWARE", "BUSINESS", "DESIGN", "MARKETING", "DIGITAL_TRANSFORMATION"]),
   readTime: z.string(),
   status: z.enum(["DRAFT", "PUBLISHED"]),

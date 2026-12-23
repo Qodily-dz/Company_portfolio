@@ -80,7 +80,7 @@ function buildPayload(d: Draft) {
     LOCALES.map((loc) => [loc, { ...d.locales[loc], category: d.category }])
   );
   return {
-    slug: d.slug,
+    slug: d.slug.trim().toLowerCase(),
     category: d.category,
     short: d.locales.en.short,
     summary: d.locales.en.summary,
@@ -104,6 +104,19 @@ function buildPayload(d: Draft) {
   };
 }
 
+function normalizeSlug(value: string) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+function apiFieldErrors(message: string): Record<string, string> {
+  try {
+    const parsed = JSON.parse(message) as { fieldErrors?: Record<string, string[]> };
+    return Object.fromEntries(Object.entries(parsed.fieldErrors || {}).map(([key, values]) => [key, values[0] || "Invalid value"]));
+  } catch {
+    return {};
+  }
+}
+
 const statusTone = { DRAFT: "gray", IN_PROGRESS: "amber", PUBLISHED: "green" } as const;
 const caseParts = ["problem", "solution", "design", "architecture", "product", "outcome"] as const;
 
@@ -115,6 +128,7 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | Draft["status"]>("ALL");
@@ -179,11 +193,13 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
 
   function openCreate() {
     setEditingId(null);
+    setFieldErrors({});
     setDraft(blankDraft());
   }
 
   function openEdit(p: ProjectRecord) {
     setEditingId(p.id);
+    setFieldErrors({});
     const en = p.translations?.en ?? emptyLoc;
     setDraft({
       slug: p.slug,
@@ -208,16 +224,31 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
 
   async function save() {
     if (!draft) return;
+    const slug = normalizeSlug(draft.slug);
+    const nextErrors: Record<string, string> = {};
+    if (!slug) nextErrors.slug = pt("slugRequired", "Slug is required.");
+    if (!draft.category.trim()) nextErrors.category = pt("categoryRequired", "Category is required.");
+    if (!draft.locales.en.title.trim()) nextErrors.title = pt("titleRequired", "English title is required.");
+    if (Object.keys(nextErrors).length) {
+      setFieldErrors(nextErrors);
+      setError("");
+      return;
+    }
     setBusy(true);
     setError("");
+    setFieldErrors({});
     try {
-      const payload = buildPayload(draft);
+      const payload = buildPayload({ ...draft, slug });
       if (editingId) await adminApi.projectUpdate(editingId, payload);
       else await adminApi.projectCreate(payload);
       setDraft(null);
       await load();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to save project.");
+      if (e instanceof ApiError) {
+        const parsed = apiFieldErrors(e.message);
+        setFieldErrors(parsed);
+        setError(Object.keys(parsed).length ? "Please fix the highlighted fields." : e.message);
+      } else setError("Failed to save project.");
     } finally {
       setBusy(false);
     }
@@ -385,6 +416,8 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
           <ProjectForm
             draft={draft}
             setDraft={(fn) => setDraft((d) => (d ? fn(d) : d))}
+            fieldErrors={fieldErrors}
+            clearFieldError={(key) => setFieldErrors((current) => { const next = { ...current }; delete next[key]; return next; })}
             translate={pt}
           />
         )}
@@ -396,10 +429,14 @@ export default function Projects({ mode }: { mode: "projects" | "case-studies" }
 function ProjectForm({
   draft,
   setDraft,
+  fieldErrors,
+  clearFieldError,
   translate,
 }: {
   draft: Draft;
   setDraft: (updater: (d: Draft) => Draft) => void;
+  fieldErrors: Record<string, string>;
+  clearFieldError: (key: string) => void;
   translate: (key: string, fallback: string) => string;
 }) {
   const pt = translate;
@@ -427,14 +464,14 @@ function ProjectForm({
   return (
     <>
       <div className="grid grid-cols-1 gap-[14px] sm:grid-cols-2">
-        <Field label={pt("slug", "Slug")} hint={pt("slugHint", "lowercase, hyphens")}>
-          <input className={fieldCls} value={draft.slug} onChange={(e) => setBase("slug", e.target.value)} placeholder="restaurant-management" />
+        <Field required error={fieldErrors.slug} label={pt("slug", "Slug")} hint={pt("slugHint", "lowercase, hyphens")}>
+          <input required aria-invalid={Boolean(fieldErrors.slug)} className={fieldCls} value={draft.slug} onChange={(e) => { clearFieldError("slug"); setBase("slug", e.target.value); }} onBlur={() => setBase("slug", normalizeSlug(draft.slug))} placeholder="restaurant-management" />
         </Field>
         <Field label={pt("client", "Client")}>
           <input className={fieldCls} value={draft.client} onChange={(e) => setBase("client", e.target.value)} placeholder={pt("optional", "Optional")} />
         </Field>
-        <Field label={pt("category", "Category")}>
-          <input className={fieldCls} value={draft.category} onChange={(e) => setBase("category", e.target.value)} placeholder={pt("categoryPlaceholder", "Web App")} />
+        <Field required error={fieldErrors.category} label={pt("category", "Category")}>
+          <input required aria-invalid={Boolean(fieldErrors.category)} className={fieldCls} value={draft.category} onChange={(e) => { clearFieldError("category"); setBase("category", e.target.value); }} placeholder={pt("categoryPlaceholder", "Web App")} />
         </Field>
         <Field label={pt("order", "Order")}>
           <input type="number" className={fieldCls} value={draft.order} onChange={(e) => setBase("order", Number(e.target.value))} />
@@ -485,8 +522,8 @@ function ProjectForm({
         </div>
 
         <div className="flex flex-col gap-[14px]">
-          <Field label={`${pt("title", "Title")} (${locLabels[draft.locale]})`}>
-            <input className={fieldCls} value={t.title} onChange={(e) => setLoc("title", e.target.value)} aria-label={pt("title", "Title")} />
+          <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.title : undefined} label={`${pt("title", "Title")} (${locLabels[draft.locale]})`}>
+            <input required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.title) : undefined} className={fieldCls} value={t.title} onChange={(e) => { if (draft.locale === "en") clearFieldError("title"); setLoc("title", e.target.value); }} aria-label={pt("title", "Title")} />
           </Field>
           <Field label={pt("short", "Short description")}>
             <input className={fieldCls} value={t.short} onChange={(e) => setLoc("short", e.target.value)} />

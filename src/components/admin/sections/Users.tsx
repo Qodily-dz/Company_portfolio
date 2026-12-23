@@ -36,6 +36,7 @@ export default function Users() {
   const [rows, setRows] = useState<AdminUserRecord[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<AdminUserRecord | null>(null);
   const [showDrawer, setShowDrawer] = useState(false);
   const [draft, setDraft] = useState({ name: "", email: "", password: "", role: "EDITOR" as Role });
@@ -63,12 +64,14 @@ export default function Users() {
 
   function openAdd() {
     setEditing(null);
+    setFieldErrors({});
     setDraft({ name: "", email: "", password: "", role: "EDITOR" });
     setShowDrawer(true);
   }
 
   function openEdit(u: AdminUserRecord) {
     setEditing(u);
+    setFieldErrors({});
     setDraft({ name: u.name, email: u.email, password: "", role: u.role });
     setShowDrawer(true);
   }
@@ -77,20 +80,24 @@ export default function Users() {
     const name = draft.name.trim();
     const email = draft.email.trim();
     if (!name || !email) {
+      setFieldErrors({ ...(name ? {} : { name: ut("nameRequired", "Full name is required.") }), ...(email ? {} : { email: ut("emailRequired", "Email is required.") }) });
       setError(ut("required", "Name and email are required."));
       return;
     }
     if (!editing && draft.password.length < 8) {
+      setFieldErrors({ password: ut("passwordError", "Password must be at least 8 characters.") });
       setError(ut("passwordError", "Password must be at least 8 characters."));
       return;
     }
     if (editing && draft.password && draft.password.length < 8) {
+      setFieldErrors({ password: ut("passwordError", "Password must be at least 8 characters.") });
       setError(ut("passwordError", "Password must be at least 8 characters."));
       return;
     }
 
     setBusy(true);
     setError("");
+    setFieldErrors({});
     try {
       if (editing) {
         await adminApi.userUpdate(editing.id, {
@@ -211,19 +218,19 @@ export default function Users() {
           </>
         }
       >
-        <Field label={ut("fullName", "Full name")}>
+        <Field required error={fieldErrors.name} label={ut("fullName", "Full name")}>
           <input
             className={fieldCls}
             value={draft.name}
-            onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+            required aria-invalid={Boolean(fieldErrors.name)} onChange={(e) => { setFieldErrors((current) => ({ ...current, name: "" })); setDraft((d) => ({ ...d, name: e.target.value })); }}
             placeholder="Amina Bensaid"
           />
         </Field>
-        <Field label={ut("email", "Email")}>
+        <Field required error={fieldErrors.email} label={ut("email", "Email")}>
           <input
             className={fieldCls}
             value={draft.email}
-            onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))}
+            required type="email" aria-invalid={Boolean(fieldErrors.email)} onChange={(e) => { setFieldErrors((current) => ({ ...current, email: "" })); setDraft((d) => ({ ...d, email: e.target.value })); }}
             placeholder="amina@qodily.dz"
             autoComplete="off"
           />
@@ -240,14 +247,17 @@ export default function Users() {
           </AdminSelect>
         </Field>
         <Field
+          required={!editing}
+          error={fieldErrors.password}
           label={editing ? ut("newPassword", "New password") : ut("password", "Password")}
           hint={editing ? ut("leaveBlank", "Leave blank to keep current") : ut("minPassword", "Minimum 8 characters")}
         >
           <input
             className={fieldCls}
+            required={!editing}
             type="password"
             value={draft.password}
-            onChange={(e) => setDraft((d) => ({ ...d, password: e.target.value }))}
+            aria-invalid={Boolean(fieldErrors.password)} onChange={(e) => { setFieldErrors((current) => ({ ...current, password: "" })); setDraft((d) => ({ ...d, password: e.target.value })); }}
             placeholder="••••••••"
             autoComplete="new-password"
           />

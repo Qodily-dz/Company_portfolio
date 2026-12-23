@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/shell/SiteShell";
 import { Container } from "@/components/layout";
 import { Link } from "@/components/ui";
-import { ARTICLES, CATEGORIES } from "@/lib/insights";
+import { CATEGORIES } from "@/lib/insights";
+import { getPublicArticles } from "@/lib/insights-api";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { dateLocales, locales, toLocale, type Locale } from "@/lib/i18n/config";
@@ -63,6 +64,7 @@ export default async function InsightsPage({ params }: Props) {
   const { locale: localeValue } = await params;
   const locale = toLocale(localeValue);
   const dict = getDictionary(locale);
+  const { articles } = await getPublicArticles(locale);
   const url = `${siteConfig.url}/${locale}/insights`;
 
   return (
@@ -99,8 +101,9 @@ export default async function InsightsPage({ params }: Props) {
         <Container size="xl">
 
           {(() => {
-            const lead = ARTICLES[0];
-            const translated = dict.articles[lead.slug];
+            const lead = articles[0];
+            if (!lead) return null;
+            const translated = "source" in lead && lead.source === "api" ? undefined : dict.articles[lead.slug];
             const title = translated?.title ?? lead.title;
             const summary = translated?.summary ?? lead.summary;
 
@@ -120,8 +123,8 @@ export default async function InsightsPage({ params }: Props) {
           })()}
 
           <div className="border-b border-[#d8d8df]">
-            {ARTICLES.slice(1).map((article, i) => {
-              const translated = dict.articles[article.slug];
+            {articles.slice(1).map((article, i) => {
+              const translated = "source" in article && article.source === "api" ? undefined : dict.articles[article.slug];
               const title = translated?.title ?? article.title;
               const summary = translated?.summary ?? article.summary;
 

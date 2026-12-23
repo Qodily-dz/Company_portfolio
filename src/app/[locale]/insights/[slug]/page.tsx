@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/shell/SiteShell";
 import { Container } from "@/components/layout";
 import { Link } from "@/components/ui";
-import { ARTICLES, getArticleBySlug } from "@/lib/insights";
+import { ARTICLES } from "@/lib/insights";
+import { getPublicArticle } from "@/lib/insights-api";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { dateLocales, locales, toLocale, type Locale } from "@/lib/i18n/config";
@@ -31,14 +32,14 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale: localeValue, slug } = await params;
   const locale = toLocale(localeValue);
-  const article = getArticleBySlug(slug);
+  const { article, live } = await getPublicArticle(locale, slug);
   const dict = getDictionary(locale);
 
   if (!article) {
     return { title: "Article Not Found" };
   }
 
-  const translated = dict.articles[slug];
+  const translated = live ? undefined : dict.articles[slug];
   const title = translated?.title ?? article.title;
   const summary = translated?.summary ?? article.summary;
   const keywords = translated?.keywords ?? article.keywords;
@@ -81,8 +82,8 @@ function formatDate(iso: string, locale: Locale) {
   });
 }
 
-function getAdjacentArticles(slug: string) {
-  const idx = ARTICLES.findIndex((a) => a.slug === slug);
+function getAdjacentArticles(articles: typeof ARTICLES, slug: string) {
+  const idx = articles.findIndex((a) => a.slug === slug);
   const prev = idx > 0 ? ARTICLES[idx - 1] : null;
   const next = idx < ARTICLES.length - 1 ? ARTICLES[idx + 1] : null;
   return { prev, next };
@@ -91,20 +92,20 @@ function getAdjacentArticles(slug: string) {
 export default async function ArticlePage({ params }: Props) {
   const { locale: localeValue, slug } = await params;
   const locale = toLocale(localeValue);
-  const article = getArticleBySlug(slug);
+  const { article, articles, live } = await getPublicArticle(locale, slug);
   const dict = getDictionary(locale);
 
   if (!article) {
     notFound();
   }
 
-  const translated = dict.articles[slug];
+  const translated = live ? undefined : dict.articles[slug];
   const title = translated?.title ?? article.title;
   const summary = translated?.summary ?? article.summary;
   const body = translated?.body ?? article.body;
-  const { prev, next } = getAdjacentArticles(slug);
-  const prevTranslated = prev ? dict.articles[prev.slug] : null;
-  const nextTranslated = next ? dict.articles[next.slug] : null;
+  const { prev, next } = getAdjacentArticles(articles, slug);
+  const prevTranslated = prev && !live ? dict.articles[prev.slug] : null;
+  const nextTranslated = next && !live ? dict.articles[next.slug] : null;
 
   return (
     <SiteShell>

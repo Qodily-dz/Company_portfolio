@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { siteConfig } from "@/config/site";
 import { fetchSiteContent, localizedSiteContent } from "@/lib/site-content";
 import { fetchProjects } from "@/lib/work-api";
+import { getPublicArticles } from "@/lib/insights-api";
 import {
   localBusinessSchema,
   organizationSchema,
@@ -65,7 +66,7 @@ export default async function LocaleHome({
   const { locale: localeValue } = await params;
   const locale = toLocale(localeValue);
   const dict = getDictionary(locale);
-  const [config, projects] = await Promise.all([fetchSiteContent(), fetchProjects(locale)]);
+  const [config, projects, insights] = await Promise.all([fetchSiteContent(), fetchProjects(locale), getPublicArticles(locale)]);
   const url = `${siteConfig.url}/${locale}`;
   const seo = [
     organizationSchema(dict),
@@ -79,7 +80,7 @@ export default async function LocaleHome({
       {seo.map((data, i) => (
         <JsonLd key={i} data={data} />
       ))}
-      <PrecisionHome content={localizedSiteContent(config, locale)} contactEmail={config?.email} featuredProjects={projects.items.filter((project) => project.featured)} />
+      <PrecisionHome content={localizedSiteContent(config, locale)} contactEmail={config?.email} featuredProjects={projects.items.filter((project) => project.featured)} articles={insights.articles} />
     </SiteShell>
   );
 }

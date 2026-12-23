@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
@@ -180,21 +180,28 @@ export const fieldCls =
 export function Field({
   label,
   hint,
+  required = false,
+  error,
   children,
   className,
 }: {
   label: string;
   hint?: string;
+  required?: boolean;
+  error?: string;
   children: ReactNode;
   className?: string;
 }) {
+  const childRequired = isValidElement(children) && Boolean((children.props as { required?: boolean }).required);
+  const isRequired = required || childRequired;
   return (
     <label className={cn("flex flex-col gap-[7px] text-[11px] text-foreground-soft", className)}>
       <span className="flex items-center justify-between">
-        <span>{label}</span>
+        <span>{label}{isRequired && <span className="ml-1 text-error" aria-hidden="true">*</span>}</span>
         {hint && <span className="text-[10px] text-muted-more">{hint}</span>}
       </span>
       {children}
+      {error && <span role="alert" className="text-[11px] font-medium text-error">{error}</span>}
     </label>
   );
 }

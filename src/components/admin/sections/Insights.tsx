@@ -68,12 +68,25 @@ function buildPayload(d: Draft) {
     ])
   );
   return {
-    slug: d.slug,
+    slug: d.slug.trim().toLowerCase(),
     category: d.category,
     readTime: d.readTime,
     status: d.status,
     translations,
   };
+}
+
+function normalizeSlug(value: string) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+function apiFieldErrors(message: string): Record<string, string> {
+  try {
+    const parsed = JSON.parse(message) as { fieldErrors?: Record<string, string[]> };
+    return Object.fromEntries(Object.entries(parsed.fieldErrors || {}).map(([key, values]) => [key, values[0] || "Invalid value"]));
+  } catch {
+    return {};
+  }
 }
 
 export default function Insights() {
@@ -85,6 +98,7 @@ export default function Insights() {
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const load = async () => {
     try {
@@ -108,16 +122,29 @@ export default function Insights() {
 
   async function save() {
     if (!draft) return;
+    const slug = normalizeSlug(draft.slug);
+    const nextErrors: Record<string, string> = {};
+    if (!slug) nextErrors.slug = it("slugRequired", "Slug is required.");
+    if (!draft.readTime.trim()) nextErrors.readTime = it("readTimeRequired", "Read time is required.");
+    if (!draft.locales.en.title.trim()) nextErrors.title = it("titleRequired", "English title is required.");
+    if (!draft.locales.en.summary.trim()) nextErrors.summary = it("summaryRequired", "English summary is required.");
+    if (!draft.locales.en.body.trim()) nextErrors.body = it("bodyRequired", "English body is required.");
+    if (Object.keys(nextErrors).length) { setFieldErrors(nextErrors); setError(""); return; }
     setBusy(true);
     setError("");
+    setFieldErrors({});
     try {
-      const payload = buildPayload(draft);
+      const payload = buildPayload({ ...draft, slug });
       if (editingId) await adminApi.articleUpdate(editingId, payload);
       else await adminApi.articleCreate(payload);
       setDraft(null);
       await load();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Failed to save article.");
+      if (e instanceof ApiError) {
+        const parsed = apiFieldErrors(e.message);
+        setFieldErrors(parsed);
+        setError(Object.keys(parsed).length ? "Please fix the highlighted fields." : e.message);
+      } else setError("Failed to save article.");
     } finally {
       setBusy(false);
     }
@@ -198,6 +225,8 @@ export default function Insights() {
           busy={busy}
           onClose={() => setDraft(null)}
           onSave={save}
+          fieldErrors={fieldErrors}
+          clearFieldError={(key) => setFieldErrors((current) => { const next = { ...current }; delete next[key]; return next; })}
           update={(fn) => setDraft((d) => (d ? fn(d) : d))}
         />
       )}
@@ -211,6 +240,8 @@ function InsightsEditor({
   busy,
   onClose,
   onSave,
+  fieldErrors,
+  clearFieldError,
   update,
 }: {
   draft: Draft;
@@ -218,6 +249,8 @@ function InsightsEditor({
   busy: boolean;
   onClose: () => void;
   onSave: () => void;
+  fieldErrors: Record<string, string>;
+  clearFieldError: (key: string) => void;
   update: (fn: (d: Draft) => Draft) => void;
 }) {
   const locale = useAdminLocale();
@@ -239,11 +272,11 @@ function InsightsEditor({
       }
     >
       <div className="grid grid-cols-2 gap-[14px]">
-        <Field label={it("slug", "Slug")}>
-          <input className={fieldCls} value={draft.slug} onChange={(e) => update((d) => ({ ...d, slug: e.target.value }))} placeholder={it("slugPlaceholder", "the-case-for-simple-software")} />
+        <Field required error={fieldErrors.slug} label={it("slug", "Slug")}>
+          <input required aria-invalid={Boolean(fieldErrors.slug)} className={fieldCls} value={draft.slug} onChange={(e) => { clearFieldError("slug"); update((d) => ({ ...d, slug: e.target.value })); }} onBlur={() => update((d) => ({ ...d, slug: normalizeSlug(d.slug) }))} placeholder={it("slugPlaceholder", "the-case-for-simple-software")} />
         </Field>
-        <Field label={it("readTime", "Read time")}>
-          <input className={fieldCls} value={draft.readTime} onChange={(e) => update((d) => ({ ...d, readTime: e.target.value }))} placeholder={it("readTimePlaceholder", "4 min read")} />
+        <Field required error={fieldErrors.readTime} label={it("readTime", "Read time")}>
+          <input required aria-invalid={Boolean(fieldErrors.readTime)} className={fieldCls} value={draft.readTime} onChange={(e) => { clearFieldError("readTime"); update((d) => ({ ...d, readTime: e.target.value })); }} placeholder={it("readTimePlaceholder", "4 min read")} />
         </Field>
         <Field label={it("category", "Category")}>
           <AdminSelect className={fieldCls} value={draft.category} onChange={(e) => update((d) => ({ ...d, category: e.target.value }))}>
@@ -280,23 +313,21 @@ function InsightsEditor({
         ))}
       </div>
 
-      <Field label={`Title (${locLabels[draft.locale]})`}>
+      <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.title : undefined} label={`Title (${locLabels[draft.locale]})`}>
         <input
           className={fieldCls}
           value={draft.locales[draft.locale].title}
-          onChange={(e) =>
-            update((d) => ({ ...d, locales: { ...d.locales, [d.locale]: { ...d.locales[d.locale], title: e.target.value } } }))
-          }
+          required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.title) : undefined}
+          onChange={(e) => { if (draft.locale === "en") clearFieldError("title"); update((d) => ({ ...d, locales: { ...d.locales, [d.locale]: { ...d.locales[d.locale], title: e.target.value } } })); }}
         />
       </Field>
-      <Field label={it("summary", "Summary")}>
+      <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.summary : undefined} label={it("summary", "Summary")}>
         <textarea
           rows={3}
           className={fieldCls}
           value={draft.locales[draft.locale].summary}
-          onChange={(e) =>
-            update((d) => ({ ...d, locales: { ...d.locales, [d.locale]: { ...d.locales[d.locale], summary: e.target.value } } }))
-          }
+          required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.summary) : undefined}
+          onChange={(e) => { if (draft.locale === "en") clearFieldError("summary"); update((d) => ({ ...d, locales: { ...d.locales, [d.locale]: { ...d.locales[d.locale], summary: e.target.value } } })); }}
         />
       </Field>
       <Field label={it("keywords", "Keywords")} hint={it("commaSeparated", "comma separated")}>
@@ -308,14 +339,13 @@ function InsightsEditor({
           }
         />
       </Field>
-      <Field label={it("body", "Body")} hint={it("oneParagraph", "one paragraph per line")}>
+      <Field required={draft.locale === "en"} error={draft.locale === "en" ? fieldErrors.body : undefined} label={it("body", "Body")} hint={it("oneParagraph", "one paragraph per line")}>
         <textarea
           rows={14}
           className={fieldCls}
           value={draft.locales[draft.locale].body}
-          onChange={(e) =>
-            update((d) => ({ ...d, locales: { ...d.locales, [d.locale]: { ...d.locales[d.locale], body: e.target.value } } }))
-          }
+          required={draft.locale === "en"} aria-invalid={draft.locale === "en" ? Boolean(fieldErrors.body) : undefined}
+          onChange={(e) => { if (draft.locale === "en") clearFieldError("body"); update((d) => ({ ...d, locales: { ...d.locales, [d.locale]: { ...d.locales[d.locale], body: e.target.value } } })); }}
         />
       </Field>
     </Drawer>

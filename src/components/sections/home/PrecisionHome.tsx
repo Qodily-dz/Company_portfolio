@@ -7,12 +7,12 @@ import { useLocale, useTranslations } from "@/lib/i18n";
 import { siteConfig } from "@/config/site";
 import { FEATURED_PROJECT_IDS, PROJECTS, getProjectBySlug, type Project } from "@/lib/work";
 import type { SiteTranslation } from "@/lib/site-content";
-import { ARTICLES } from "@/lib/insights";
+import { ARTICLES, type Article } from "@/lib/insights";
 import { FaqSection } from "@/components/sections/faq/FaqSection";
 
 const FEATURED_IDS = FEATURED_PROJECT_IDS;
 
-export function PrecisionHome({ content, contactEmail, featuredProjects = [] }: { content?: SiteTranslation; contactEmail?: string; featuredProjects?: Project[] }) {
+export function PrecisionHome({ content, contactEmail, featuredProjects = [], articles = ARTICLES }: { content?: SiteTranslation; contactEmail?: string; featuredProjects?: Project[]; articles?: Article[] }) {
   const dict = useTranslations();
   const locale = useLocale();
   const reduceMotion = useReducedMotion();
@@ -236,7 +236,7 @@ export function PrecisionHome({ content, contactEmail, featuredProjects = [] }: 
           </motion.div>
 
           <div className="mt-16 border-t border-border-strong">
-            {ARTICLES.slice(0, 3).map((article, index) => {
+            {articles.slice(0, 3).map((article, index) => {
               const translated = dict.articles[article.slug];
               const title = translated?.title ?? article.title;
               const summary = translated?.summary ?? article.summary;

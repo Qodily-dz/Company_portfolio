@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { locales } from "@/lib/i18n/config";
-import { ARTICLES } from "@/lib/insights";
 import { PROJECTS } from "@/lib/work";
+import { getPublicArticles } from "@/lib/insights-api";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteConfig.url;
+  const { articles } = await getPublicArticles("en");
 
   const languageAlternates = () =>
     Object.fromEntries(locales.map((l) => [l, `${base}/${l}`]));
@@ -67,7 +68,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Articles per locale
   for (const locale of locales) {
-    for (const article of ARTICLES) {
+    for (const article of articles) {
       entries.push({
         url: `${base}/${locale}/insights/${article.slug}`,
         lastModified: new Date(article.date),
