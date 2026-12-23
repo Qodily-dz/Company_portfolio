@@ -201,10 +201,11 @@ router.post("/pillars", async (req: Request, res: Response) => {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "pillar";
   const pillarId = `${baseId}-${randomUUID().slice(0, 8)}`;
+  const pillarOrder = Number.isFinite(Number(order)) ? Number(order) : 0;
 
   const { data: pillar, error } = await supabase
     .from("pillars")
-    .insert({ id: pillarId, order: Number.isFinite(Number(order)) ? Number(order) : 0 })
+    .insert({ id: pillarId, index: String(pillarOrder + 1).padStart(2, "0"), order: pillarOrder })
     .select()
     .single();
 

@@ -25,7 +25,8 @@ import { useTranslations } from "@/lib/i18n";
 export function Services() {
   const dict = useTranslations();
   const reduced = useReducedMotion();
-  const [active, setActive] = useState<PillarId>("build");
+  const [active, setActive] = useState("build");
+  const visualActive: PillarId = active === "design" || active === "grow" ? active : "build";
   const [Field, setField] = useState<ComponentType<{ active: PillarId }> | null>(
     null
   );
@@ -62,7 +63,7 @@ export function Services() {
               <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#201a8b_0%,#000000_58%)]" />
             }
           >
-            <Field active={active} />
+            <Field active={visualActive} />
           </WebGLBoundary>
         ) : (
           <div className="h-full w-full bg-[radial-gradient(120%_120%_at_50%_40%,#201a8b_0%,#000000_58%)]" />

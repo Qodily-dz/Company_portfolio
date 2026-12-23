@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Container } from "@/components/layout";
-import type { PillarId } from "@/lib/services";
 import { ServicesEnvironment } from "@/components/sections/services/ServicesEnvironment";
 import { useTranslations } from "@/lib/i18n";
 import { ServicePacks } from "@/components/services-page/ServicePacks";
@@ -10,7 +9,7 @@ import { ServicePacks } from "@/components/services-page/ServicePacks";
 /** A concise services page: explain the offer once, then let the work prove it. */
 export function ServicesPage() {
   const dict = useTranslations();
-  const [active, setActive] = useState<PillarId>("build");
+  const [active, setActive] = useState("build");
 
   return (
     <div aria-labelledby="services-page-title" className="overflow-hidden bg-background text-foreground">
