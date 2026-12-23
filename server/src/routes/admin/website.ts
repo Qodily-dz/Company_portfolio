@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import { randomUUID } from "node:crypto";
 import { supabase } from "../../lib/supabase.js";
 
 const router = Router();
@@ -186,10 +187,24 @@ router.delete("/services/:id", async (req: Request, res: Response) => {
 
 router.post("/pillars", async (req: Request, res: Response) => {
   const { name, order, translations } = req.body;
+  const label = typeof name === "string" ? name.trim() : "";
+  if (!label) return res.status(400).json({ error: "Pillar name is required" });
+
+  // `pillars` stores the canonical identity in `id`; it does not have a
+  // `name` column. The display name belongs in pillar_translations.label.
+  // Keep the id readable for links while adding a short random suffix so two
+  // pillars with the same label can still be created safely.
+  const baseId = label
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "pillar";
+  const pillarId = `${baseId}-${randomUUID().slice(0, 8)}`;
 
   const { data: pillar, error } = await supabase
     .from("pillars")
-    .insert({ name: name || "Pillar", order: order || 0 })
+    .insert({ id: pillarId, order: Number.isFinite(Number(order)) ? Number(order) : 0 })
     .select()
     .single();
 
@@ -199,11 +214,15 @@ router.post("/pillars", async (req: Request, res: Response) => {
     const inserts = Object.entries(translations).map(([locale, t]: [string, any]) => ({
       pillar_id: pillar.id,
       locale,
-      label: t.label,
+      label: typeof t?.label === "string" && t.label.trim() ? t.label.trim() : label,
       tagline: t.tagline || "",
       lede: t.lede || "",
     }));
-    await supabase.from("pillar_translations").insert(inserts);
+    const { error: translationsError } = await supabase.from("pillar_translations").insert(inserts);
+    if (translationsError) {
+      await supabase.from("pillars").delete().eq("id", pillar.id);
+      return res.status(500).json({ error: translationsError.message });
+    }
   }
 
   res.status(201).json({ data: pillar });
