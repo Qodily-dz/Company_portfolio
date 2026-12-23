@@ -23,11 +23,14 @@ router.get("/", async (req: Request, res: Response) => {
 
   if (error) return res.status(500).json({ error: error.message });
 
-  const shaped = (pillars || []).map((p) => {
+  const shaped = (pillars || []).map((p, position) => {
     const t = (p.translations || []).find((tr: any) => tr.locale === locale);
     return {
       id: p.id,
-      index: p.index,
+      // Keep numbering aligned with the order returned to the client. Older
+      // custom pillars may have the schema default (`01`), so trusting the
+      // stored value would produce duplicate numbers on the public page.
+      index: String(position + 1).padStart(2, "0"),
       label: t?.label || p.id,
       tagline: t?.tagline || "",
       lede: t?.lede || "",
