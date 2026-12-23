@@ -23,8 +23,6 @@ type PublicPillar = {
   services: string[];
 };
 
-const API = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
-
 function staticPillars(dict: Dictionary): PublicPillar[] {
   return PILLARS.map((pillar, index) => {
     const copy = dict.servicesData.pillars[index] ?? dict.servicesData.pillars[0];
@@ -46,11 +44,10 @@ export function ServicesEnvironment({ active, onChange, dict }: ServicesEnvironm
   const fallbackPillars = useMemo(() => staticPillars(dict), [dict]);
 
   useEffect(() => {
-    if (!API) return;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 4000);
 
-    fetch(`${API}/api/services?locale=${locale}`, { cache: "no-store", signal: controller.signal })
+    fetch(`/api/services?locale=${locale}`, { cache: "no-store", signal: controller.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
       .then((payload: { data?: PublicPillar[] }) => {
         if (!Array.isArray(payload.data) || payload.data.length === 0) return;
